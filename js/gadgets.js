@@ -80,7 +80,7 @@
     FX.light(x, y, R * 2.2, '#8fe9ff', 0.6);
     FX.burst(x, y, 30, '#bff4ff', 380);
     FX.shake(5);
-    GW.MapArt.decal(x, y, R * 0.45, '#1a4a5a', 0.35);
+    if (FX.Sheets && FX.Sheets.scorch) FX.Sheets.scorch(x, y, R * 0.5, 'frost', 0.55);
     let hit = false, kill = false;
     for (const z of GW.Zombies.list.slice()) {
       if (z.dead) continue;

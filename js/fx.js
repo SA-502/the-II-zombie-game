@@ -148,7 +148,7 @@
       FX.light(x, y, r * 2.4, color, 0.5);
       FX.burst(x, y, 6, '#ffffff', 260);
       FX.shake(Math.min(12, r / 12));
-      GW.MapArt.decal(x, y, r * 0.5, '#050308', 0.5);
+      if (Sh.scorch) Sh.scorch(x, y, r * 0.62, 'burn', 0.75);
       return;
     }
     FX.ring(x, y, r, color, 0.35, 6);
@@ -157,7 +157,7 @@
     FX.burst(x, y, 12, '#ffffff', 260);
     FX.smoke(x, y, 8);
     FX.shake(Math.min(12, r / 12));
-    GW.MapArt.decal(x, y, r * 0.5, '#050308', 0.5);
+    if (FX.Sheets && FX.Sheets.scorch) FX.Sheets.scorch(x, y, r * 0.62, 'burn', 0.75);
   };
 
   /**
