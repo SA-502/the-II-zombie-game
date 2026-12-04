@@ -1037,8 +1037,16 @@
 
   /** Ground hazards: spitter acid puddles and the shadows of globs in flight. */
   function drawHazards() {
+    const Sh = FX.Sheets;
+    if (Sh) Sh.draw(ctx, 'floor', inView); // blood splats
     for (const h of GW.Zombies.hazards) {
       if (!inView(h.x, h.y, h.r + 10)) continue;
+      // pixel-art puddle (js/fxsheets.js); the old ellipses if the sheet isn't loaded
+      if (Sh && Sh.has('acid')) {
+        const seed = (h.x * 7 + h.y * 13) | 0;
+        Sh.drawAt(ctx, 'acid', Sh.acidTime(h.max - h.t, h.t), h.x, h.y, h.r / Sh.def.acid.size, (seed & 3) * Math.PI / 2, (seed & 4) > 0);
+        continue;
+      }
       const a = Math.min(1, h.t / 0.6);
       ctx.globalAlpha = 0.55 * a;
       ctx.fillStyle = '#3f7a1c';
@@ -3087,6 +3095,12 @@
       }
     }
     ctx.globalAlpha = 1;
+    // pixel-art explosions (js/fxsheets.js): drawn normally, over the lighting, so they read in the dark
+    if (FX.Sheets && FX.Sheets.list.length) {
+      ctx.globalCompositeOperation = 'source-over';
+      FX.Sheets.draw(ctx, 'air', inView);
+      ctx.globalCompositeOperation = 'lighter';
+    }
     // glowing particles
     for (const p of FX.parts) {
       if (!p.glow || !inView(p.x, p.y, 10)) continue;

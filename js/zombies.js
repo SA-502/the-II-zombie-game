@@ -528,6 +528,7 @@
     if (z.type !== 'brute' && z.type !== 'boss' && !info.burn) z.stun = Math.max(z.stun, 0.12);
     const dir = info.dir === undefined ? Math.random() * U.TAU : info.dir;
     FX.blood(z.x, z.y, dir, info.crit ? 9 : 4, info.crit ? 320 : 220);
+    if (FX.splat && !info.burn && (info.crit || Math.random() < 0.25)) FX.splat(z.x, z.y, dir, info.crit ? 0.9 : 0.6);
     A.play('hit', { x: z.x, y: z.y });
     if (!info.explosive && !info.burn && z.type !== 'brute' && z.type !== 'boss' && z.state === 'chase') {
       z.kx += Math.cos(dir) * 45;
@@ -656,6 +657,7 @@
     const dir = info.dir === undefined ? Math.random() * U.TAU : info.dir;
     FX.corpse(z);
     FX.blood(z.x, z.y, dir, info.crit ? 22 : 12, 300);
+    if (FX.splat) FX.splat(z.x, z.y, dir, info.crit ? 1.3 : 1.05);
     GW.MapArt.decal(z.x, z.y, z.r * 1.5, '#5c0a16', 0.5);
     if (info.crit) FX.burst(z.x, z.y, 6, '#ffffff', 200);
     if (info.shock) FX.burst(z.x, z.y, 10, '#8fd8ff', 260);

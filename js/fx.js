@@ -141,6 +141,16 @@
 
   /** Explosion visuals (damage is handled by the weapons module). */
   FX.explosion = function (x, y, r, color) {
+    // the pixel-art sheet (js/fxsheets.js) when it's loaded: fire for blasts, green for bloaters; the lure keeps its pink pop
+    const sheet = color === '#ff4fd8' ? null : color === '#c8ff3a' ? 'explosionToxic' : 'explosion';
+    const Sh = FX.Sheets;
+    if (sheet && Sh && Sh.play(sheet, x, y, { scale: Math.max(0.85, r / Sh.def[sheet].size), angle: Math.floor(Math.random() * 4) * Math.PI / 2, flip: Math.random() < 0.5, layer: 'air' })) {
+      FX.light(x, y, r * 2.4, color, 0.5);
+      FX.burst(x, y, 6, '#ffffff', 260);
+      FX.shake(Math.min(12, r / 12));
+      GW.MapArt.decal(x, y, r * 0.5, '#050308', 0.5);
+      return;
+    }
     FX.ring(x, y, r, color, 0.35, 6);
     FX.light(x, y, r * 2.4, color, 0.4);
     FX.burst(x, y, 26, color, 420);

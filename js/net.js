@@ -911,6 +911,7 @@
     z.flash = 0.1;
     if (info.trap) return false; // traps run on the host
     FX.blood(z.x, z.y, dir, info.crit ? 9 : 4, info.crit ? 320 : 220);
+    if (FX.splat && !info.burn && (info.crit || Math.random() < 0.25)) FX.splat(z.x, z.y, dir, info.crit ? 0.9 : 0.6);
     A.play('hit', { x: z.x, y: z.y });
     let f = 0;
     if (info.crit) f |= F_CRIT;
