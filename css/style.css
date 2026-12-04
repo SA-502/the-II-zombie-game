@@ -1,3 +1,9 @@
+/* Safe areas (notch / Dynamic Island / home bar), named by the GAME's own edges. A phone held upright plays
+   sideways (body.sideways turns the whole game 90 degrees clockwise), so the game's left edge is the phone's TOP
+   (the Dynamic Island and status bar), its top is the phone's right, its right is the phone's bottom (home bar)
+   and its bottom is the phone's left. */
+:root { --sa-t: env(safe-area-inset-top, 0px); --sa-r: env(safe-area-inset-right, 0px); --sa-b: env(safe-area-inset-bottom, 0px); --sa-l: env(safe-area-inset-left, 0px); }
+body.sideways { --sa-t: env(safe-area-inset-right, 0px); --sa-r: env(safe-area-inset-bottom, 0px); --sa-b: env(safe-area-inset-left, 0px); --sa-l: env(safe-area-inset-top, 0px); }
 /* Fonts are served from this site (no third-party host), so the game starts even where Google is slow or blocked.
    Orbitron and Monoton: SIL Open Font License 1.1 (see fonts/LICENSE-*.txt). */
 @font-face { font-family: "Orbitron"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/orbitron-latin-500-normal.woff2") format("woff2"); }
@@ -48,7 +54,7 @@ html, body {
 /* frame-rate readout (F3 / SHOW FPS): one small pill at the bottom centre, where no HUD lives on phones or desktop.
    The dot says how it's going against the target (60, or the 30 fps battery-saver cap): green fine, yellow a bit slow, red really slow. */
 #fps {
-  position: absolute; left: 50%; bottom: max(4px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; padding: 2px 9px 2px 7px;
+  position: absolute; left: 50%; bottom: max(4px, var(--sa-b)); transform: translateX(-50%); margin: 0; padding: 2px 9px 2px 7px;
   display: flex; align-items: center; gap: 5px; pointer-events: none; white-space: nowrap; z-index: 5; direction: ltr;
   font: 700 10px/1.5 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; color: rgba(233, 217, 255, 0.85);
   background: rgba(4, 2, 12, 0.5); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px;
@@ -303,7 +309,7 @@ body.touch #game.playing #touch { display: block; }
 #stick-r .stick-base { border-color: rgba(255, 79, 216, 0.5); background: rgba(255, 79, 216, 0.07); box-shadow: 0 0 18px rgba(255, 79, 216, 0.25) inset; }
 .stick-knob { width: 54px; height: 54px; background: rgba(25, 240, 255, 0.45); box-shadow: 0 0 14px rgba(25, 240, 255, 0.7); }
 #stick-r .stick-knob { background: rgba(255, 79, 216, 0.5); box-shadow: 0 0 14px rgba(255, 79, 216, 0.8); }
-.tbtns { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); width: 0; height: 0; }
+.tbtns { position: absolute; right: max(10px, var(--sa-r)); bottom: max(10px, var(--sa-b)); width: 0; height: 0; }
 .tbtn {
   position: absolute; width: 58px; height: 58px; margin: 0; padding: 0; border-radius: 50%; touch-action: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -348,7 +354,7 @@ body.touch #game.playing #touch { display: block; }
 #tb-tac .tb-n { background: var(--tc, var(--yellow)); box-shadow: 0 0 8px var(--tc, var(--yellow)); }
 #tb-knife { --glow: rgba(255, 255, 255, 0.7); }
 /* sprint lock: see-through until it is on, then yellow with a padlock */
-#tb-sprint { left: calc(max(10px, env(safe-area-inset-left, 0px)) + 168px); bottom: 150px; color: rgba(255, 255, 255, 0.6);
+#tb-sprint { left: calc(max(10px, var(--sa-l)) + 168px); bottom: 150px; color: rgba(255, 255, 255, 0.6);
   background: rgba(8, 4, 20, 0.22); border-color: rgba(255, 225, 77, 0.35); box-shadow: none; --glow: rgba(255, 225, 77, 0.45); }
 #tb-sprint .tb-lock { display: none; width: 19px; padding: 3px; }
 #tb-sprint .tb-lock .ico { width: 100%; height: 100%; stroke: #140a24; filter: none; }
@@ -357,7 +363,7 @@ body.touch #game.playing #touch { display: block; }
 #tb-sprint.on.run .ico { animation: runbob 0.36s ease-in-out infinite; }
 @keyframes runbob { 50% { transform: translateY(-6%); } }
 /* a see-through button over the minimap: tap it for the big map (the corner arrows say so) */
-#tb-map { position: absolute; right: max(8px, env(safe-area-inset-right, 0px)); top: max(6px, env(safe-area-inset-top, 0px)); width: 124px; height: 97px;
+#tb-map { position: absolute; right: max(8px, var(--sa-r)); top: max(6px, var(--sa-t)); width: 124px; height: 97px;
   margin: 0; padding: 0; border: 0; background: transparent; touch-action: none; -webkit-tap-highlight-color: transparent; color: #fff; --glow: rgba(25, 240, 255, 0.9); }
 #tb-map .ico { position: absolute; left: 3px; bottom: 3px; width: 16px; height: 16px; stroke-width: 2.6; opacity: 0.75; }
 /* the left stick: a dashed outer ring marks where sprinting starts; it glows while you sprint */
@@ -368,15 +374,15 @@ body.touch #game.playing #touch { display: block; }
 .aim-toggle { display: none; }
 body.touch .aim-toggle { display: inline-block; }
 .tbtn.small { width: 42px; height: 42px; font-size: 13px; }
-#tb-pause { right: calc(max(12px, env(safe-area-inset-right, 0px)) + 136px); top: max(10px, env(safe-area-inset-top, 0px)); }
+#tb-pause { right: calc(max(12px, var(--sa-r)) + 136px); top: max(10px, var(--sa-t)); }
 
 /* the HUD moves out of the thumbs' way and shrinks */
-body.touch #hud-tr { right: max(8px, env(safe-area-inset-right, 0px)); top: max(6px, env(safe-area-inset-top, 0px)); }
+body.touch #hud-tr { right: max(8px, var(--sa-r)); top: max(6px, var(--sa-t)); }
 body.touch #minimap { width: 124px; height: 97px; }
 body.touch #minimap-legend { display: none; }
-body.touch #hud-tl { left: max(10px, env(safe-area-inset-left, 0px)); top: max(6px, env(safe-area-inset-top, 0px)); transform: scale(0.72); transform-origin: top left; }
-body.touch #hud-bl { left: max(8px, env(safe-area-inset-left, 0px)); top: 92px; bottom: auto; transform: scale(0.6); transform-origin: top left; }
-body.touch #hud-br { right: calc(max(8px, env(safe-area-inset-right, 0px)) + 186px); top: max(4px, env(safe-area-inset-top, 0px)); bottom: auto; transform: scale(0.5); transform-origin: top right; }
+body.touch #hud-tl { left: max(10px, var(--sa-l)); top: max(6px, var(--sa-t)); transform: scale(0.72); transform-origin: top left; }
+body.touch #hud-bl { left: max(8px, var(--sa-l)); top: 92px; bottom: auto; transform: scale(0.6); transform-origin: top left; }
+body.touch #hud-br { right: calc(max(8px, var(--sa-r)) + 186px); top: max(4px, var(--sa-t)); bottom: auto; transform: scale(0.5); transform-origin: top right; }
 body.touch #hud-br #score-pops { bottom: auto; top: 100%; }
 body.touch #prompt { bottom: auto; top: 28%; font-size: 12px; white-space: normal; max-width: 70vw; text-align: center; }
 body.touch #prompt .key { font-size: 0; padding: 2px 6px; }
@@ -410,7 +416,7 @@ body.sideways #game { inset: auto; top: 0; transform: rotate(90deg); transform-o
 @media (max-height: 430px) {
   .tbtn { width: 50px; height: 50px; font-size: 8px; }
   .tb-n { min-width: 17px; height: 17px; font-size: 10px; line-height: 17px; }
-  #tb-sprint { left: calc(max(10px, env(safe-area-inset-left, 0px)) + 166px); bottom: 128px; }
+  #tb-sprint { left: calc(max(10px, var(--sa-l)) + 166px); bottom: 128px; }
   .tbtn.big { width: 66px; height: 66px; font-size: 11px; }
   .tbtn.small { width: 38px; height: 38px; font-size: 12px; }
   #tb-knife { bottom: 6px; }
@@ -487,7 +493,7 @@ body.touch #ios-tip { font-size: 11px; }
 .mate.ping { font-size: 10px; letter-spacing: 0.15em; color: #cdb8ea; }
 
 /* ---------- Arabic ---------- */
-.lang-btn { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 5;
+.lang-btn { position: absolute; top: max(12px, var(--sa-t)); right: max(14px, var(--sa-r)); z-index: 5;
   padding: 7px 16px; font: 700 14px var(--font); color: #fff; background: rgba(10, 5, 24, 0.75); border: 1px solid var(--cyan); border-radius: 18px;
   box-shadow: 0 0 10px rgba(25, 240, 255, 0.45); cursor: pointer; pointer-events: auto; }
 .only-ar { display: none; }
