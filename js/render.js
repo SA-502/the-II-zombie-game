@@ -1803,12 +1803,25 @@
     return a;
   }
 
+  const SKIN_PX = 1.5, SKIN_F = 24; // art pixels -> game pixels, frame size (tools/pixelart/gen_player.py)
+  /** Draw one frame of a skin (row = skin, col = frame) centred on the origin, crisp. */
+  function skinFrame(im, row, col) {
+    const d = SKIN_F * SKIN_PX, sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, col * SKIN_F, row * SKIN_F, SKIN_F, SKIN_F, -d / 2, -d / 2, d, d);
+    ctx.imageSmoothingEnabled = sm;
+  }
+
   function drawPlayer(P) {
     const w = P.weapon();
     const pa = pAnim(P);
     const mv = U.clamp(pa.spd / 190, 0, 1.6); // 1 = walking, 1.5 = sprinting
     const sn = Math.sin(pa.ph), cs = Math.cos(pa.ph);
     const breath = Math.sin(R.time * 2.1) * (1 - Math.min(1, mv * 2));
+    // the pixel-art skin (assets/player/skins.webp); without it the old vector drawing is used
+    const skins = Art.sprite('player_skins');
+    const skinIdx = P.skin !== undefined ? P.skin : (((P.id | 0) % GW.SKINS.length) + GW.SKINS.length) % GW.SKINS.length;
+    const SK = GW.SKINS[skinIdx] || GW.SKINS[0];
     ctx.save();
     ctx.translate(P.x, P.y);
     ctx.globalAlpha = 0.4;
@@ -1816,12 +1829,26 @@
     ctx.beginPath();
     ctx.ellipse(2, 4, 14, 12, 0, 0, U.TAU);
     ctx.fill();
+    if (P.jacket) {
+      // co-op: each player keeps their colour as a ring on the ground, whatever skin they wear
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = P.jacket;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 17, 16, 0, 0, U.TAU);
+      ctx.stroke();
+    }
     ctx.globalAlpha = P.invuln > 0 && Math.sin(R.time * 30) > 0 ? 0.45 : 1;
     ctx.rotate(P.angle);
     ctx.scale(1.15, 1.15);
     const sliding = P.dashT > 0;
     // legs: they stride along the direction of travel, under the body
-    if (!sliding && mv > 0.04) {
+    if (skins && !sliding) {
+      ctx.save();
+      ctx.rotate(pa.rel);
+      skinFrame(skins, skinIdx, mv > 0.04 ? Math.floor((((pa.ph % U.TAU) + U.TAU) % U.TAU) / U.TAU * 8) % 8 : 8);
+      ctx.restore();
+    } else if (!sliding && mv > 0.04) {
       ctx.save();
       ctx.rotate(pa.rel);
       const st = 10.5 * Math.min(1.25, mv);
@@ -1857,23 +1884,26 @@
       const da = U.angDiff(P.angle, P.dashA || P.angle);
       ctx.rotate(da);
       ctx.globalAlpha *= 0.5;
-      ctx.fillStyle = P.jacket || '#23aebf';
+      ctx.fillStyle = P.jacket || SK.sleeve;
       ctx.fillRect(-34, -6, 26, 12);
       ctx.globalAlpha *= 0.5;
       ctx.fillRect(-48, -3, 16, 6);
       ctx.globalAlpha /= 0.25;
-      ctx.strokeStyle = '#231b33';
-      ctx.lineWidth = 4.4;
-      ctx.beginPath();
-      ctx.moveTo(2, 3);
-      ctx.lineTo(16, 5);
-      ctx.moveTo(-2, -3);
-      ctx.lineTo(7, -9);
-      ctx.stroke();
-      ctx.fillStyle = '#0f0d14';
-      ctx.beginPath();
-      ctx.ellipse(17, 5, 3.4, 2.4, 0.1, 0, U.TAU);
-      ctx.fill();
+      if (skins) skinFrame(skins, skinIdx, 9);
+      else {
+        ctx.strokeStyle = '#231b33';
+        ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(2, 3);
+        ctx.lineTo(16, 5);
+        ctx.moveTo(-2, -3);
+        ctx.lineTo(7, -9);
+        ctx.stroke();
+        ctx.fillStyle = '#0f0d14';
+        ctx.beginPath();
+        ctx.ellipse(17, 5, 3.4, 2.4, 0.1, 0, U.TAU);
+        ctx.fill();
+      }
       ctx.rotate(-da);
       ctx.scale(1.12, 0.86);
     }
@@ -1904,7 +1934,7 @@
       const side = P.swingSide || 1;
       const a = sw >= 0 ? (-1.35 + 2.7 * (1 - (1 - sw) * (1 - sw))) * side : 0.5;
       const hx = Math.cos(a) * 13, hy = Math.sin(a) * 13;
-      ctx.strokeStyle = '#1d8f9e';
+      ctx.strokeStyle = SK.sleeve;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(1, 9);
@@ -1958,10 +1988,8 @@
         ctx.lineWidth = 2;
         ctx.stroke();
       }
-      ctx.fillStyle = '#e0b890';
-      ctx.beginPath();
-      ctx.arc(hx, hy, 2.6, 0, U.TAU);
-      ctx.fill();
+      ctx.fillStyle = SK.hand;
+      ctx.fillRect(hx - 2.3, hy - 2.3, 4.6, 4.6);
     } else if (w && P.meleeT <= 0) {
       const s = w.s, len = s.len;
       const thick = s.cls === 'minigun' || s.cls === 'launcher' ? 7.5 : s.cls === 'lmg' || s.cls === 'shotgun' || s.cls === 'energy' || s.cls === 'flame' ? 6.5 : s.cls === 'pistol' ? 4.5 : 5.2;
@@ -1976,7 +2004,7 @@
         h2y = A[1] + (B[1] - A[1]) * t;
       }
       // arms reaching to the weapon
-      ctx.strokeStyle = '#1d8f9e';
+      ctx.strokeStyle = SK.sleeve;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(1, -9);
@@ -1984,12 +2012,22 @@
       ctx.moveTo(1, 9);
       ctx.lineTo(gx + 2, 2);
       ctx.stroke();
-      // weapon body
-      ctx.fillStyle = '#15131b';
-      ctx.fillRect(gx, -thick / 2, len + 4, thick);
-      ctx.fillStyle = '#2b2836';
-      ctx.fillRect(gx, -thick / 2, (len + 4) * 0.45, thick);
-      if (s.cls === 'sniper') ctx.fillRect(gx + 6, -thick / 2 - 2.5, 10, 2.5);
+      // weapon body: the pixel-art top-down sprite (assets/weapons/top_<id>.webp), else plain boxes
+      const spr = Art.sprite('wtop_' + w.id);
+      if (spr) {
+        const tw = spr.naturalWidth * 1.5, th = spr.naturalHeight * 1.5;
+        const gim = w.up ? Art.tinted('wtop_' + w.id, s.color, 0.4) || spr : spr;
+        const sm = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(gim, gx - 1.5, -th / 2, tw, th);
+        ctx.imageSmoothingEnabled = sm;
+      } else {
+        ctx.fillStyle = '#15131b';
+        ctx.fillRect(gx, -thick / 2, len + 4, thick);
+        ctx.fillStyle = '#2b2836';
+        ctx.fillRect(gx, -thick / 2, (len + 4) * 0.45, thick);
+        if (s.cls === 'sniper') ctx.fillRect(gx + 6, -thick / 2 - 2.5, 10, 2.5);
+      }
       if (s.cls === 'minigun') {
         // barrel cluster, spinning while it fires
         ctx.fillStyle = '#3a3646';
@@ -1997,32 +2035,32 @@
         for (let i = 0; i < 3; i++) ctx.fillRect(gx + len * 0.5, -3 + ((i + spin) % 3) * 2.2, len * 0.6, 1.3);
       } else if (s.cls === 'flame') {
         // fuel tank and a pilot light
-        ctx.fillStyle = '#7a2a12';
-        ctx.fillRect(gx + 3, thick / 2, 9, 4);
+        if (!spr) {
+          ctx.fillStyle = '#7a2a12';
+          ctx.fillRect(gx + 3, thick / 2, 9, 4);
+        }
         ctx.fillStyle = w.up ? s.color : '#ff9a2a';
         ctx.beginPath();
         ctx.arc(gx + len + 5, 0, 1.8 + Math.sin(R.time * 30) * 0.5, 0, U.TAU);
         ctx.fill();
-      } else if (s.cls === 'launcher') {
+      } else if (s.cls === 'launcher' && !spr) {
         ctx.fillStyle = '#3a3646';
         ctx.fillRect(gx + len * 0.3, -thick / 2 - 1.5, len * 0.4, thick + 3);
       }
-      if (w.up || s.cls === 'energy') {
+      if (!spr && (w.up || s.cls === 'energy')) {
         ctx.fillStyle = s.color;
         ctx.fillRect(gx + 2, -0.9, len + 1, 1.8);
       }
       // hands
-      ctx.fillStyle = '#e0b890';
-      ctx.beginPath();
-      ctx.arc(gx + 2, 2, 2.6, 0, U.TAU);
-      ctx.arc(h2x, h2y, 2.6, 0, U.TAU);
-      ctx.fill();
+      ctx.fillStyle = SK.hand;
+      ctx.fillRect(gx - 0.5, -0.5, 4.5, 4.5);
+      ctx.fillRect(h2x - 2.2, h2y - 2.2, 4.5, 4.5);
       if (reloading) {
         // the magazine: gone from the gun until the new one is slapped in, carried in the hand meanwhile
         ctx.fillStyle = '#3a3646';
         if (hand2 && hand2.mag) ctx.fillRect(h2x - 2, h2y - 1, 4, 6);
         if (magIn) ctx.fillRect(gx + 4, thick / 2 - 0.5, 3.5, 4.5);
-      } else if (s.cls !== 'energy' && s.cls !== 'flame' && s.cls !== 'minigun') {
+      } else if (!spr && s.cls !== 'energy' && s.cls !== 'flame' && s.cls !== 'minigun') {
         ctx.fillStyle = '#2b2836';
         ctx.fillRect(gx + 4, thick / 2 - 0.5, 3.5, 4.5);
       }
@@ -2030,7 +2068,7 @@
       // knife swing / empty hands
       const k = P.meleeT > 0 ? 1 - P.meleeT / 0.2 : 0.5;
       const a = -1.0 + k * 2.0;
-      ctx.strokeStyle = '#1d8f9e';
+      ctx.strokeStyle = SK.sleeve;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(1, 9);
@@ -2053,25 +2091,29 @@
       }
     }
     ctx.restore();
-    // torso (jacket): each co-op player wears their own colour
-    ctx.fillStyle = P.jacket || '#23aebf';
-    ctx.beginPath();
-    ctx.ellipse(-1, bob * 0.4, 8, 12.5, 0, 0, U.TAU);
-    ctx.fill();
-    ctx.fillStyle = '#ff4fd8';
-    ctx.fillRect(-5, -12 + bob * 0.4, 3, 24); // racing stripe
-    // head with cap
-    ctx.fillStyle = '#e0b890';
-    ctx.beginPath();
-    ctx.arc(1.5, 0, 6.4, 0, U.TAU);
-    ctx.fill();
-    ctx.fillStyle = '#231b33';
-    ctx.beginPath();
-    ctx.arc(0.5, 0, 6.6, Math.PI * 0.42, Math.PI * 1.58);
-    ctx.fill();
-    ctx.fillRect(1, -5.5, 5.5, 11);
-    ctx.fillStyle = '#ffe14d';
-    ctx.fillRect(5.5, -4.5, 1.6, 9);
+    // torso + head: the pixel-art skin, else the old vector body (each co-op player's colour rides on the ground ring)
+    if (skins) skinFrame(skins, skinIdx, 10);
+    else {
+      // torso (jacket): each co-op player wears their own colour
+      ctx.fillStyle = P.jacket || '#23aebf';
+      ctx.beginPath();
+      ctx.ellipse(-1, bob * 0.4, 8, 12.5, 0, 0, U.TAU);
+      ctx.fill();
+      ctx.fillStyle = '#ff4fd8';
+      ctx.fillRect(-5, -12 + bob * 0.4, 3, 24); // racing stripe
+      // head with cap
+      ctx.fillStyle = '#e0b890';
+      ctx.beginPath();
+      ctx.arc(1.5, 0, 6.4, 0, U.TAU);
+      ctx.fill();
+      ctx.fillStyle = '#231b33';
+      ctx.beginPath();
+      ctx.arc(0.5, 0, 6.6, Math.PI * 0.42, Math.PI * 1.58);
+      ctx.fill();
+      ctx.fillRect(1, -5.5, 5.5, 11);
+      ctx.fillStyle = '#ffe14d';
+      ctx.fillRect(5.5, -4.5, 1.6, 9);
+    }
     ctx.restore();
   }
 

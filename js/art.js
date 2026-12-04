@@ -190,9 +190,12 @@
     const im = tint ? Art.tinted(key, tint, 0.45) : Art.sprite(key);
     if (!im) return false;
     const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
-    const k = Math.min((w * 1.08) / iw, (w * 0.62) / ih);
+    const k = Math.min((w * 1.08) / iw, (w * 0.62) / ih, (w * 1.08) / 46); // one pixel size for every gun, so a pistol is smaller than a rifle
     const dw = iw * k, dh = ih * k;
+    const sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false; // pixel art: keep the pixels crisp
     ctx.drawImage(im, x - dw / 2, y - dh / 2, dw, dh);
+    ctx.imageSmoothingEnabled = sm;
     return true;
   };
 
