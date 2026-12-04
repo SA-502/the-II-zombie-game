@@ -436,6 +436,37 @@
     if ($('map-gemini')) $('map-gemini').addEventListener('click', () => pickMap('gemini'));
     if ($('map-frostfall')) $('map-frostfall').addEventListener('click', () => pickMap('frostfall'));
     syncMapBtns();
+    // character skins (pixel art): a button per skin on the title screen; the choice is saved on this device
+    function drawSkinPreviews() {
+      const atlas = GW.Assets.get('player_skins');
+      document.querySelectorAll('#skin-pick .skin-btn').forEach((b, i) => {
+        b.classList.toggle('on', GW.Player.skin === i);
+        const c = b.querySelector('canvas');
+        if (!atlas || c.dataset.done) return;
+        c.dataset.done = '1';
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, 48, 48);
+        g.drawImage(atlas, 8 * 24, i * 24, 24, 24, 0, 0, 48, 48); // legs standing
+        g.drawImage(atlas, 10 * 24, i * 24, 24, 24, 0, 0, 48, 48); // torso and head
+      });
+    }
+    const skinBox = $('skin-pick');
+    if (skinBox) {
+      GW.SKINS.forEach((sk, i) => {
+        const b = document.createElement('button');
+        b.className = 'skin-btn';
+        b.innerHTML = '<canvas width="48" height="48"></canvas><span></span>';
+        b.querySelector('span').textContent = sk.name;
+        b.addEventListener('click', () => {
+          GW.Player.setSkin(i);
+          drawSkinPreviews();
+        });
+        skinBox.appendChild(b);
+      });
+      drawSkinPreviews();
+      G.refreshSkins = drawSkinPreviews;
+    }
     $('btn-start').addEventListener('click', G.newGame);
     const coop = () => GW.Net && GW.Net.active;
     $('btn-again').addEventListener('click', () => (coop() ? GW.Net.again() : G.newGame()));
@@ -510,6 +541,7 @@
     // optional art from the art agent: apply it as soon as it arrives (the game never waits for it)
     GW.Assets.load().then((n) => {
       if (!n) return;
+      if (G.refreshSkins) G.refreshSkins();
       const logo = GW.Assets.get('logo');
       syncTitleBg();
       if (logo) {

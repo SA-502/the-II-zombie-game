@@ -313,12 +313,12 @@
     M.wallbuys = [
       { weapon: 'ranger', tx: 12, ty: 44, fx: 0, fy: 1 },     // HUB (750)
       { weapon: 'bulldog', tx: 19, ty: 65, fx: 0, fy: -1 },   // HUB (750)
-      { weapon: 'buzzsaw', tx: 4, ty: 29, fx: 1, fy: 0 },     // CHECKPOINT (1250)
-      { weapon: 'hornet', tx: 47, ty: 68, fx: 0, fy: -1 },    // OASIS (1500)
+      { weapon: 'sirocco', tx: 4, ty: 29, fx: 1, fy: 0 },     // CHECKPOINT (1250) desert exclusive
+      { weapon: 'mirage', tx: 47, ty: 68, fx: 0, fy: -1 },    // OASIS (1500) desert exclusive
       { weapon: 'kestrel', tx: 15, ty: 3, fx: 0, fy: 1 },     // AIRFIELD (1750)
       { weapon: 'sixgun', tx: 41, ty: 13, fx: 0, fy: 1 },     // BAZAAR (1750)
       { weapon: 'riptide', tx: 75, ty: 4, fx: 0, fy: 1 },     // GEN BUNKER (2000)
-      { weapon: 'boomstick', tx: 77, ty: 69, fx: 0, fy: -1 }, // SUNKEN RUINS (2000)
+      { weapon: 'dune', tx: 77, ty: 69, fx: 0, fy: -1 },      // SUNKEN RUINS (2000) desert exclusive
       { weapon: 'anvil', tx: 91, ty: 38, fx: -1, fy: 0 },     // OIL REFINERY (3000)
     ];
 

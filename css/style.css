@@ -531,6 +531,18 @@ html[lang="ar"] #prompt .cost, html[lang="ar"] #prompt .key { direction: ltr; un
 }
 html[lang="ar"] .mod-btn span { direction: rtl; }
 
+/* ---------- Skin picker (title screen): one pixel-art preview per skin ---------- */
+#skin-pick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 0 10px; }
+.skin-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 8px 4px; border-radius: 6px;
+  border: 1.5px solid rgba(255,255,255,0.28); background: rgba(14,10,22,0.75); color: rgba(255,255,255,0.78);
+  font-family: var(--font); font-size: 9px; font-weight: 700; letter-spacing: 1px; cursor: pointer;
+}
+.skin-btn canvas { width: 48px; height: 48px; image-rendering: pixelated; }
+.skin-btn:hover { border-color: #ffe14d; color: #fff; }
+.skin-btn.on { border-color: #e09a43; background: rgba(224,154,67,0.24); color: #fff; box-shadow: 0 0 12px rgba(224,154,67,0.35); }
+body.touch .skin-btn canvas { width: 40px; height: 40px; }
+
 /* ---------- Map Selector (Claude: Lumina Pier / Gemini: Dustline Outpost) ---------- */
 #map-pick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
 .map-btn {

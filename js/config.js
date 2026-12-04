@@ -248,9 +248,27 @@
       reload: 3.2, spread: 0, range: 700, kick: 6, len: 26, wonder: true, box: 0.8, color: '#8fd8ff',
       up: { name: 'Storm Sovereign', chain: 8, mag: 5, reserve: 20, rpm: 70, color: '#ffe14d' },
     },
+    // ---- Dustline Outpost exclusives (maps: ['gemini']): wall-buys and Prize Crate on that map only ----
+    sirocco: {
+      name: 'Sirocco SMG', cls: 'smg', auto: true, dmg: 38, rpm: 950, mag: 36, reserve: 288, reload: 1.7,
+      spread: 0.065, range: 850, crit: 1.8, kick: 1.4, len: 19, cost: 1250, box: 3, maps: ['gemini'], color: '#ffb14d',
+      up: { name: 'Simoom', dmg: 95, rpm: 1000, mag: 50, reserve: 400, color: '#ffb14d', tiers: [1, 1.9, 3.1] },
+    },
+    mirage: {
+      name: 'Mirage Scattergun', cls: 'shotgun', auto: false, dmg: 62, rpm: 150, mag: 5, reserve: 50, reload: 2.4,
+      spread: 0.18, pellets: 9, range: 420, crit: 1.5, kick: 6, len: 22, cost: 1500, box: 3, maps: ['gemini'], color: '#ffd426',
+      up: { name: 'Fata Morgana', dmg: 135, pellets: 11, mag: 7, reserve: 70, rpm: 170, range: 470, color: '#ffd426', tiers: [1, 1.8, 2.9] },
+    },
+    dune: {
+      name: 'Dune Marksman', cls: 'sniper', auto: false, dmg: 380, rpm: 120, mag: 7, reserve: 56, reload: 2.5,
+      spread: 0.006, range: 1900, pierce: 4, crit: 2.5, kick: 5, len: 30, cost: 2000, box: 2, maps: ['gemini'], color: '#ff7a1a',
+      up: { name: 'Dune Reaper', dmg: 900, rpm: 140, mag: 9, reserve: 72, pierce: 6, color: '#ff7a1a', tiers: [1, 1.7, 2.6] },
+    },
   };
   for (const id in W) W[id] = Object.assign({ id }, DEF, W[id]);
   GW.WEAPONS = W;
+  /** Some weapons exist on one map only (def.maps). */
+  GW.weaponOnMap = (def) => !def.maps || def.maps.indexOf(GW.Map.activeMap) >= 0;
 
   GW.PERKS = {
     thick: { id: 'thick', name: 'Thick Skin', cost: 2500, color: '#ff3355', desc: 'Max health 100 → 250' },

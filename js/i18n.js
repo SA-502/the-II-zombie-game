@@ -247,6 +247,8 @@
     'No game with code ': 'ما فيه لعبة بالكود ', 'That game is full (4 players)': 'اللعبة مليانة (4 لاعبين)',
     'That game has already started': 'اللعبة بدأت خلاص', 'Server is full, try again later': 'السيرفر مليان، جرّب بعدين',
     'Server error, try again': 'صار خطأ في السيرفر، جرّب مرة ثانية',
+    // character skins and the Dustline Outpost weapons
+    'DESERT RANGER': 'حارس الصحراء', 'NEON RUNNER': 'عدّاء النيون', 'NIGHT OPS': 'العمليات الليلية', 'ARCTIC SCOUT': 'كشّاف القطب',
     // shared words used by the co-op screens
     LEAVE: 'اطلع', YOU: 'أنت', KO: 'قتلة',
     BUTTONS: 'الأزرار', 'Drag a button to move it': 'اسحب أي زر وحطه وين ما تبي', SIZE: 'الحجم', 'SEE-THROUGH': 'الشفافية',
