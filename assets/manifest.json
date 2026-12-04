@@ -826,6 +826,21 @@
       "file": "player/skins.webp",
       "w": 288,
       "h": 96
+    },
+    "ap_heli": {
+      "file": "props/heli.webp",
+      "w": 128,
+      "h": 128
+    },
+    "ap_rotor": {
+      "file": "props/rotor.webp",
+      "w": 1024,
+      "h": 144
+    },
+    "ap_steam": {
+      "file": "props/steam.webp",
+      "w": 96,
+      "h": 16
     }
   }
 }

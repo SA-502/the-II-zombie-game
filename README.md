@@ -126,3 +126,5 @@ The simulation runs in fixed 1/60 s steps and rendering interpolates between the
 ## Art
 
 Environment and UI images are produced by a separate art agent following `docs/ART_BRIEF.md` (task: `docs/GEMINI_TASK.md`). They live in `assets/` with `assets/manifest.json`; any missing image falls back to the procedural art. Weapon icons (`assets/weapons/`) and top-down zombie sprites (`assets/zombies/`) were cut from Nano Banana renders on a green screen with `tools/prep_sprites.py`; Overclocked weapons are tinted in code.
+
+**Pixel art made from code.** Weapons (`assets/weapons/`), the four player skins (`assets/player/skins.webp`) and the animated Dustline props (`assets/props/`) are drawn by scripts in `tools/pixelart/` (`gen_weapons.py`, `gen_player.py`, `gen_props.py`, shared toolkit `px.py`; needs Python with Pillow and numpy). Re-run a script to regenerate its assets and manifest entries. The animated props (helicopter rotor, swaying palms and tents, tank lamps and steam) are drawn each frame by `js/animprops.js` from those small sprites, only when on screen.

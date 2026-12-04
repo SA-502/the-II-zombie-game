@@ -512,6 +512,7 @@
   function paintProp(g, p, topPass) {
     const x = p.tx * T, y = p.ty * T, w = p.w * T, h = p.h * T;
     const yOff = topPass ? -14 : 0;
+    if (topPass && GW.AnimProps && GW.AnimProps.owns(p.kind)) return; // drawn animated each frame (js/animprops.js)
     const assetKey = PROP_ASSET[p.kind];
     if (assetKey && GW.Assets && GW.Assets.get(assetKey)) {
       g.save();

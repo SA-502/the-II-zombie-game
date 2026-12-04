@@ -3388,6 +3388,7 @@
     if (inGame && P.alive) drawPlayer(P);
     else if (inGame && P.downed) drawDowned(P);
     blitTiles(MA.top, layerMask(masks, 'top', MA.top), 0, 0, 1); // wall tops + props: about a third of it is empty
+    if (GW.AnimProps) GW.AnimProps.draw(ctx, view, R.time); // helicopter rotor, palms, tent flaps, tank lamps (Dustline)
     if (upright) {
       // upright (side-view) zombies stand in front of the walls behind them: drawn over the wall
       // tops, back to front so the nearer ones overlap the farther ones
