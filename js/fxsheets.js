@@ -97,7 +97,7 @@
   /* scorch marks: pixel-art burn / frost / coal patches on the floor that fade away              */
   /* (they replace the old permanent black ellipses stamped into the floor layer)                  */
   /* ------------------------------------------------------------------ */
-  const MARK_N = 40, MARK_LIFE = { burn: 7, frost: 5, coal: 9 }, MARK_COLORS = {
+  const MARK_N = 40, MARK_LIFE = { burn: 5, frost: 4, coal: 7 }, MARK_COLORS = {
     burn: ['#07050b', '#150d17', '#2a1a22'],
     frost: ['#d8f8ff', '#9fe3f2', '#5bb7d0'],
     coal: ['#0b0503', '#1f0f08', '#3b1c0c'],
