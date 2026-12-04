@@ -4,6 +4,21 @@
   const GW = window.GW, U = GW.U, C = GW.CFG, M = GW.Map, FX = GW.FX, A = GW.Audio, In = GW.Input, Wp = GW.Weapons;
   const P = (GW.Player = { perks: {}, perkOrder: [], weapons: [], cur: 0, stats: {}, alive: false, x: 0, y: 0, r: C.PLAYER.radius, angle: 0 });
 
+  /* Skins: the order matches the rows of assets/player/skins.webp (tools/pixelart/gen_player.py). */
+  GW.SKINS = [
+    { id: 'ranger', name: 'DESERT RANGER', sleeve: '#a8854c', skin: '#e0b890', hand: '#e0b890' },
+    { id: 'neon', name: 'NEON RUNNER', sleeve: '#1d8f9e', skin: '#e0b890', hand: '#e0b890' },
+    { id: 'nightops', name: 'NIGHT OPS', sleeve: '#2e323e', skin: '#c99a76', hand: '#c99a76' },
+    { id: 'arctic', name: 'ARCTIC SCOUT', sleeve: '#b8c7d9', skin: '#f0c8a4', hand: '#f0c8a4' },
+  ];
+  const SKIN_KEY = 'gravewave.skin';
+  /** Pick the player's own skin (saved on this device). */
+  P.setSkin = function (i) {
+    P.skin = ((i | 0) + GW.SKINS.length) % GW.SKINS.length;
+    try { localStorage.setItem(SKIN_KEY, String(P.skin)); } catch (_) {}
+  };
+  try { P.skin = Math.max(0, Math.min(GW.SKINS.length - 1, parseInt(localStorage.getItem(SKIN_KEY), 10) || 0)); } catch (_) { P.skin = 0; }
+
   P.reset = function () {
     const PC = C.PLAYER;
     P.x = M.spawn.x;

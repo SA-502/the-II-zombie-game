@@ -1,19 +1,17 @@
 /* GRAVEWAVE — Web Audio: recorded CC0 sample SFX (assets/sfx, with synthesised fallbacks), voice limiting,
-   a master limiter, and a sequenced synthwave soundtrack */
+   and a master limiter. There is no music: only sound effects and ambience. */
 (function () {
   'use strict';
   const GW = window.GW, U = GW.U;
   const A = (GW.Audio = {
-    ctx: null, ready: false, musicVol: 0.55, sfxVol: 0.85, musicOn: true, listener: { x: 0, y: 0 },
+    ctx: null, ready: false, sfxVol: 0.85, listener: { x: 0, y: 0 },
   });
 
-  let ctx, master, sfxBus, musicBus, musicFilter, verb, noiseBuf, delayIn;
+  let ctx, master, sfxBus, verb, noiseBuf, delayIn;
   const last = {};
-  const BPM = 104;
   // phones (and iPads, which report as Macs) get a smaller voice budget and a shorter reverb
   const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ''));
 
-  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   /* ------------------------------------------------------------------ */
   /* setup                                                              */
@@ -91,15 +89,6 @@
     sfxBus.gain.value = A.sfxVol;
     sfxBus.connect(master);
 
-    musicBus = ctx.createGain();
-    musicBus.gain.value = A.musicOn ? A.musicVol : 0;
-    musicFilter = ctx.createBiquadFilter();
-    musicFilter.type = 'lowpass';
-    musicFilter.frequency.value = 750;
-    musicFilter.Q.value = 0.8;
-    musicBus.connect(musicFilter);
-    musicFilter.connect(master);
-
     // shared white-noise buffer
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
@@ -119,10 +108,10 @@
     verb.connect(vg);
     vg.connect(sfxBus);
 
-    // dotted-eighth echo for the arpeggio + lead
+    // a short echo some effects ask for (tone's `echo` option)
     delayIn = ctx.createGain();
     const dl = ctx.createDelay(1.5);
-    dl.delayTime.value = (60 / BPM) * 0.75;
+    dl.delayTime.value = 0.34;
     const fb = ctx.createGain();
     fb.gain.value = 0.36;
     const wet = ctx.createGain();
@@ -131,7 +120,7 @@
     dl.connect(fb);
     fb.connect(dl);
     dl.connect(wet);
-    wet.connect(musicBus);
+    wet.connect(sfxBus);
 
     try {
       setupHorde();
@@ -139,24 +128,14 @@
       horde.bus = null;
     }
     A.ready = true;
-    startMusic();
+    startTicker();
     loadSamples();
   };
 
-  A.setMusicVol = function (v) {
-    A.musicVol = v;
-    if (A.ready) musicBus.gain.setTargetAtTime(A.musicOn ? v : 0, ctx.currentTime, 0.05);
-  };
   A.setSfxVol = function (v) {
     A.sfxVol = v;
     if (A.ready) sfxBus.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
   };
-  A.toggleMusic = function () {
-    A.musicOn = !A.musicOn;
-    A.setMusicVol(A.musicVol);
-    return A.musicOn;
-  };
-
   /* ------------------------------------------------------------------ */
   /* synthesis primitives                                               */
   /* ------------------------------------------------------------------ */
@@ -208,6 +187,21 @@
       n.connect(s);
       s.connect(delayIn);
     }
+  }
+
+  /* Unpitched cues (no melodies): a metal tick, a low thud, a sweeping swish. */
+  function clink(t, vol, o) {
+    o = o || {};
+    noise({ t, dur: 0.07, vol, type: 'bandpass', f: U.rand(2200, 4200), q: 2.2, verb: o.verb, pan: o.pan });
+  }
+  function thud(t, vol, o) {
+    o = o || {};
+    tone({ t, type: 'sine', f: o.f || 130, f2: 42, dur: 0.22, vol, pan: o.pan, verb: o.verb });
+    noise({ t, dur: 0.05, vol: vol * 0.4, type: 'lowpass', f: 600, pan: o.pan });
+  }
+  function swish(t, dur, vol, up, o) {
+    o = o || {};
+    noise({ t, dur, vol, type: 'bandpass', f: up ? 500 : 5000, f2: up ? 5000 : 500, q: 1.4, a: dur * 0.3, sustain: true, verb: o.verb, pan: o.pan });
   }
 
   function envelope(g, t, o, dur, vol) {
@@ -466,7 +460,8 @@
       tone({ t, type: 'sawtooth', f: 40, f2: 420, dur: 1.8, vol: 0.3, lp: 300, lp2: 4000, sustain: true, a: 0.2, verb: 0.5 });
       tone({ t, type: 'square', f: 60, dur: 2.4, vol: 0.1, sustain: true, a: 0.5, lp: 500 });
       noise({ t: t + 0.1, dur: 0.12, vol: 0.5, type: 'lowpass', f: 400 });
-      [57, 64, 69, 76, 81].forEach((m, i) => tone({ t: t + 1.5 + i * 0.09, type: 'triangle', f: mtof(m), dur: 0.7, vol: 0.2, verb: 0.5 }));
+      swish(t + 1.5, 0.7, 0.22, true, { verb: 0.5 });
+      thud(t + 1.5, 0.25);
       for (let i = 0; i < 9; i++) noise({ t: t + 0.3 + i * 0.14, dur: 0.04, vol: 0.2, type: 'bandpass', f: U.rand(2000, 6000), q: 4 });
     },
     roundStart(t) {
@@ -481,11 +476,10 @@
       noise({ t: t + 1.2, dur: 1.6, vol: 0.12, type: 'bandpass', f: 300, f2: 2400, q: 2, a: 1.3, sustain: true });
     },
     roundEnd(t) {
-      [64, 67, 71, 76].forEach((m, i) => {
-        tone({ t: t + i * 0.16, type: 'triangle', f: mtof(m), dur: 0.9, vol: 0.2, verb: 0.6 });
-        tone({ t: t + i * 0.16, type: 'sine', f: mtof(m + 12), dur: 0.6, vol: 0.07 });
-      });
-      tone({ t: t + 0.64, type: 'sawtooth', f: mtof(52), dur: 1.6, vol: 0.12, lp: 900, lp2: 200, verb: 0.5 });
+      // two low thuds and a long breath out
+      thud(t, 0.32, { verb: 0.5 });
+      thud(t + 0.3, 0.26, { verb: 0.5 });
+      swish(t + 0.35, 1.3, 0.14, false, { verb: 0.5 });
     },
     special(t) {
       // air-raid style warble for special rounds
@@ -494,17 +488,18 @@
       tone({ t, type: 'sine', f: 49, dur: 2.6, vol: 0.3, sustain: true, a: 0.3 });
     },
     boxRoll(t) {
-      // wind-up music box that slows down as the roll settles
+      // a ratchet of ticks that slows down as the roll settles
       const notes = [72, 76, 79, 84, 79, 76, 72, 76, 79, 84, 88, 84, 79, 76, 79, 84, 88, 91];
       let at = t;
       notes.forEach((m, i) => {
-        tone({ t: at, type: 'triangle', f: mtof(m), dur: 0.35, vol: 0.13, verb: 0.3 });
-        tone({ t: at, type: 'sine', f: mtof(m + 12), dur: 0.2, vol: 0.05 });
+        clink(at, 0.17, { verb: 0.3 });
         at += 0.13 + i * 0.011;
       });
     },
     boxReady(t) {
-      [79, 84, 91].forEach((m, i) => tone({ t: t + i * 0.07, type: 'triangle', f: mtof(m), dur: 0.5, vol: 0.18, verb: 0.4 }));
+      clink(t, 0.24, { verb: 0.4 });
+      clink(t + 0.08, 0.24, { verb: 0.4 });
+      thud(t + 0.08, 0.22);
     },
     boxJester(t) {
       // descending cackle
@@ -514,17 +509,15 @@
       tone({ t: t + 1.0, type: 'sawtooth', f: 180, f2: 60, dur: 0.8, vol: 0.2, lp: 800, verb: 0.5 });
     },
     perk(t, s, p) {
-      // each perk gets its own little jingle from a shared scale
-      const sets = { thick: [60, 64, 67, 72], quick: [72, 67, 72, 76], burner: [67, 71, 74, 79], twin: [62, 62, 69, 74], wind: [64, 71, 68, 76] };
-      const seq = sets[p.id] || sets.thick;
+      // each perk gets its own rhythm of clinks (a bottle being put down)
+      const counts = { thick: 3, quick: 4, burner: 3, twin: 2, wind: 4 };
       noise({ t, dur: 0.25, vol: 0.14, type: 'bandpass', f: 500, f2: 2400, q: 2 }); // gulp
-      seq.forEach((m, i) => {
-        tone({ t: t + 0.2 + i * 0.11, type: 'square', f: mtof(m), dur: 0.22, vol: 0.11, lp: 2600, verb: 0.3 });
-        tone({ t: t + 0.2 + i * 0.11, type: 'triangle', f: mtof(m + 12), dur: 0.2, vol: 0.07 });
-      });
+      for (let i = 0; i < (counts[p.id] || 3); i++) clink(t + 0.2 + i * 0.11, 0.2, { verb: 0.3 });
+      thud(t + 0.2, 0.2);
     },
     powerup(t) {
-      [76, 80, 83, 88].forEach((m, i) => tone({ t: t + i * 0.06, type: 'triangle', f: mtof(m), dur: 0.5, vol: 0.2, verb: 0.5 }));
+      swish(t, 0.35, 0.2, true, { verb: 0.5 });
+      clink(t + 0.3, 0.24, { verb: 0.4 });
       tone({ t, type: 'sine', f: 110, f2: 220, dur: 0.4, vol: 0.2 });
     },
     powerupDrop(t, s) {
@@ -567,21 +560,18 @@
       }
     },
     papDone(t) {
-      [69, 73, 76, 81, 85].forEach((m, i) => {
-        tone({ t: t + i * 0.07, type: 'sawtooth', f: mtof(m), dur: 0.7, vol: 0.12, lp: 3500, verb: 0.6 });
-        tone({ t: t + i * 0.07, type: 'triangle', f: mtof(m + 12), dur: 0.5, vol: 0.08 });
-      });
+      swish(t, 0.5, 0.2, true, { verb: 0.6 });
+      for (let i = 0; i < 4; i++) clink(t + 0.3 + i * 0.07, 0.2, { verb: 0.5 });
+      thud(t + 0.3, 0.22);
     },
     secondWind(t) {
       tone({ t, type: 'sine', f: 60, f2: 240, dur: 0.6, vol: 0.5 });
       noise({ t, dur: 1.0, vol: 0.5, type: 'bandpass', f: 300, f2: 5000, q: 1, verb: 0.8 });
-      [64, 71, 76, 83].forEach((m, i) => tone({ t: t + 0.3 + i * 0.08, type: 'triangle', f: mtof(m), dur: 0.8, vol: 0.18, verb: 0.6 }));
+      for (let i = 0; i < 4; i++) clink(t + 0.3 + i * 0.08, 0.22, { verb: 0.6 });
     },
     gameOver(t) {
-      [57, 56, 53, 52, 45].forEach((m, i) => {
-        tone({ t: t + i * 0.42, type: 'sawtooth', f: mtof(m), dur: 1.2, vol: 0.2, lp: 1400, lp2: 300, verb: 0.8 });
-        tone({ t: t + i * 0.42, type: 'sine', f: mtof(m - 12), dur: 1.2, vol: 0.22 });
-      });
+      for (let i = 0; i < 5; i++) thud(t + i * 0.42, 0.3 - i * 0.03, { f: 120 - i * 14, verb: 0.8 });
+      swish(t, 2.1, 0.14, false, { verb: 0.8 });
     },
     ui(t) {
       tone({ t, type: 'triangle', f: 880, f2: 1320, dur: 0.08, vol: 0.14 });
@@ -636,7 +626,7 @@
       for (let i = 0; i < 6; i++) tone({ t: t + 0.05 + i * 0.05, type: 'triangle', f: U.rand(2600, 4200), dur: 0.12, vol: 0.06 * s.vol, pan: s.pan });
     },
     lure(t, s) {
-      [76, 79, 83, 88].forEach((m, i) => tone({ t: t + i * 0.07, type: 'square', f: mtof(m), dur: 0.14, vol: 0.08 * s.vol, pan: s.pan, lp: 3000, echo: 0.3 }));
+      for (let i = 0; i < 4; i++) clink(t + i * 0.07, 0.12 * s.vol, { pan: s.pan });
     },
     lureBeep(t, s, p) {
       tone({ t, type: 'square', f: 880 * (p.pitch || 1), dur: 0.06, vol: 0.09 * s.vol, pan: s.pan, lp: 3500 });
@@ -650,11 +640,12 @@
       noise({ t, dur: 0.1, vol: 0.15 * s.vol, type: 'bandpass', f: 2000, q: 2, pan: s.pan });
     },
     pal(t, s) {
-      [60, 67, 72, 79].forEach((m, i) => tone({ t: t + i * 0.06, type: 'square', f: mtof(m), dur: 0.12, vol: 0.1 * s.vol, pan: s.pan, lp: 2500 }));
+      for (let i = 0; i < 3; i++) clink(t + i * 0.06, 0.16 * s.vol, { pan: s.pan });
       tone({ t, type: 'sawtooth', f: 100, f2: 400, dur: 0.35, vol: 0.12 * s.vol, pan: s.pan, lp: 1200 });
     },
     palBye(t, s) {
-      [79, 72, 67, 60].forEach((m, i) => tone({ t: t + i * 0.06, type: 'square', f: mtof(m), dur: 0.1, vol: 0.08 * s.vol, pan: s.pan, lp: 2500 }));
+      swish(t, 0.25, 0.14 * s.vol, false, { pan: s.pan });
+      clink(t, 0.12 * s.vol, { pan: s.pan });
     },
     allyShot(t, s, p) {
       tone({ t, type: 'square', f: p.sentry ? 1400 : 1100, f2: 300, dur: 0.06, vol: 0.12 * s.vol, pan: s.pan, lp: 4000 });
@@ -1234,22 +1225,16 @@
     },
     tierUp(t, s, p) {
       const tier = U.clamp(Math.round(p.tier || 1), 1, 3);
-      const notes = [60, 64, 67, 72, 76, 79, 84].slice(0, [4, 5, 7][tier - 1]);
+      const nClinks = [4, 5, 7][tier - 1];
       const sp = 0.09 - tier * 0.012;
       noise({ t, dur: 0.25 + tier * 0.15, vol: 0.12, type: 'bandpass', f: 400, f2: 4000 + tier * 1500, q: 1.5, a: 0.15 });
-      notes.forEach((m, i) => {
-        tone({ t: t + i * sp, type: 'sawtooth', f: mtof(m), dur: 0.35, vol: 0.08, lp: 3200, verb: 0.3 });
-        tone({ t: t + i * sp, type: 'triangle', f: mtof(m + 12), dur: 0.3, vol: 0.06 });
-      });
-      const end = t + notes.length * sp;
-      const chord = tier === 1 ? [72, 79] : tier === 2 ? [72, 76, 79] : [72, 76, 79, 84];
-      chord.forEach((m) => {
-        tone({ t: end, type: 'sawtooth', f: mtof(m), dur: 0.5 + tier * 0.4, vol: 0.06, lp: 2400 + tier * 800, detune: -8, verb: 0.5, a: 0.02 });
-        if (tier > 1) tone({ t: end, type: 'sawtooth', f: mtof(m), dur: 0.5 + tier * 0.4, vol: 0.05, lp: 2400 + tier * 800, detune: 8, a: 0.02 });
-      });
+      for (let i = 0; i < nClinks; i++) clink(t + i * sp, 0.16, { verb: 0.3 });
+      const end = t + nClinks * sp;
+      swish(end, 0.5 + tier * 0.3, 0.1 + tier * 0.03, true, { verb: 0.5 });
+      thud(end, 0.18 + tier * 0.05, { verb: 0.4 });
       if (tier === 3) {
         tone({ t: end, type: 'sine', f: 65.4, f2: 49, dur: 1.4, vol: 0.4 });
-        [96, 100, 103].forEach((m, i) => tone({ t: end + 0.1 + i * 0.07, type: 'sine', f: mtof(m), dur: 0.8, vol: 0.05, echo: 0.4 }));
+        for (let i = 0; i < 3; i++) clink(end + 0.1 + i * 0.07, 0.12, { verb: 0.4 });
       }
     },
     modCycle(t) {
@@ -1771,37 +1756,16 @@
   });
 
   /* ------------------------------------------------------------------ */
-  /* synthwave sequencer                                                */
+  /* upkeep timer: sample warm-up, the horde's ambience and voice clean-up (no music)  */
   /* ------------------------------------------------------------------ */
-  const CHORDS = {
-    Am: { root: 45, tones: [57, 60, 64] },
-    F: { root: 41, tones: [57, 60, 65] },
-    C: { root: 48, tones: [55, 60, 64] },
-    G: { root: 43, tones: [55, 59, 62] },
-    Em: { root: 40, tones: [55, 59, 64] },
-  };
-  const PROG = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'Em'];
-  const ARP = [0, 1, 2, 1, 3, 2, 1, 2, 0, 1, 2, 3, 2, 1, 2, 1];
-  const LEAD = [
-    [[0, 76, 6], [6, 74, 2], [8, 72, 6], [14, 74, 2]],
-    [[0, 72, 8], [8, 69, 8]],
-    [[0, 67, 6], [6, 72, 2], [8, 76, 6], [14, 79, 2]],
-    [[0, 74, 12], [12, 71, 4]],
-    [[0, 76, 6], [6, 81, 2], [8, 79, 6], [14, 76, 2]],
-    [[0, 77, 8], [8, 72, 8]],
-    [[0, 76, 6], [6, 72, 2], [8, 67, 8]],
-    [[0, 71, 8], [8, 76, 8]],
-  ];
-  const music = { step: 0, next: 0, power: false, timer: null };
+  let upkeepTimer = null;
 
-  function startMusic() {
-    music.next = ctx.currentTime + 0.1;
-    music.step = 0;
-    if (music.timer) clearInterval(music.timer);
-    music.timer = setInterval(schedule, 60);
+  function startTicker() {
+    if (upkeepTimer) clearInterval(upkeepTimer);
+    upkeepTimer = setInterval(upkeep, 60);
   }
 
-  function schedule() {
+  function upkeep() {
     if (!A.ready || ctx.state !== 'running') return;
     try {
       if (warmQueue.length) warmTick();
@@ -1810,82 +1774,5 @@
     } catch (e) {
       /* ambience is optional */
     }
-    const stepDur = 60 / BPM / 4;
-    if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.05; // tab was throttled
-    while (music.next < ctx.currentTime + 0.25) {
-      playStep(music.step, music.next, stepDur);
-      music.next += stepDur;
-      music.step++;
-    }
   }
-
-  function playStep(step, t, sd) {
-    const s16 = step % 16;
-    const bar = Math.floor(step / 16) % 8;
-    const loop = Math.floor(step / 128);
-    const ch = CHORDS[PROG[bar]];
-    const on = music.power;
-    const dest = musicBus;
-
-    // pad: a slow detuned chord wash on every bar
-    if (s16 === 0) {
-      for (const m of ch.tones) {
-        tone({ t, type: 'sawtooth', f: mtof(m), dur: sd * 16.5, vol: 0.035, lp: 1100, a: 0.5, sustain: true, r: 0.5, detune: -9, dest });
-        tone({ t, type: 'sawtooth', f: mtof(m), dur: sd * 16.5, vol: 0.035, lp: 1100, a: 0.5, sustain: true, r: 0.5, detune: 9, dest });
-      }
-      tone({ t, type: 'sine', f: mtof(ch.root - 12), dur: sd * 16, vol: 0.12, a: 0.3, sustain: true, r: 0.4, dest });
-    }
-
-    // bass: driving eighths once the power is on, a slow pulse before
-    if (on ? s16 % 2 === 0 : s16 % 8 === 0) {
-      const oct = on && (s16 === 6 || s16 === 14) ? 12 : 0;
-      tone({ t, type: 'sawtooth', f: mtof(ch.root + oct), dur: on ? sd * 1.7 : sd * 6, vol: 0.2, lp: on ? 900 : 420, lp2: 160, q: 4, dest });
-      tone({ t, type: 'square', f: mtof(ch.root - 12 + oct), dur: on ? sd * 1.7 : sd * 6, vol: 0.07, lp: 300, dest });
-    }
-
-    // arpeggio
-    if (on || s16 % 4 === 0) {
-      const idx = ARP[s16];
-      const m = idx === 3 ? ch.tones[0] + 12 : ch.tones[idx];
-      tone({ t, type: 'square', f: mtof(m + 12), dur: sd * 1.5, vol: on ? 0.05 : 0.04, lp: 2600, lp2: 700, dest, echo: 0.5 });
-    }
-
-    if (on) {
-      // drums: four-on-the-floor kick, gated snare on 2 and 4, eighth hats
-      if (s16 % 4 === 0) {
-        tone({ t, type: 'sine', f: 150, f2: 42, dur: 0.24, vol: 0.5, dest });
-        noise({ t, dur: 0.02, vol: 0.1, type: 'highpass', f: 2500, dest });
-      }
-      const fill = bar === 7 && s16 >= 13;
-      if (s16 === 4 || s16 === 12 || fill) {
-        noise({ t, dur: 0.24, vol: fill ? 0.16 : 0.26, type: 'bandpass', f: 1900, q: 0.7, dest });
-        tone({ t, type: 'triangle', f: 210, f2: 120, dur: 0.12, vol: 0.16, dest });
-      }
-      if (s16 % 2 === 0) noise({ t, dur: s16 % 4 === 2 ? 0.11 : 0.035, vol: s16 % 4 === 2 ? 0.06 : 0.045, type: 'highpass', f: 7500, dest });
-
-      // lead melody on alternating 8-bar phrases
-      if (loop % 2 === 1) {
-        for (const n of LEAD[bar]) {
-          if (n[0] === s16) {
-            tone({ t, type: 'sawtooth', f: mtof(n[1]), dur: sd * n[2] * 0.95, vol: 0.055, lp: 3200, a: 0.02, sustain: true, r: 0.08, vib: 4, dest, echo: 0.6 });
-            tone({ t, type: 'square', f: mtof(n[1]), dur: sd * n[2] * 0.95, vol: 0.02, lp: 2400, a: 0.02, sustain: true, r: 0.08, detune: 8, dest });
-          }
-        }
-      }
-    }
-  }
-
-  /** Power state drives the mix: muffled and sparse before, full band after. */
-  A.setPower = function (on, instant) {
-    music.power = on;
-    if (!A.ready) return;
-    const t = ctx.currentTime;
-    musicFilter.frequency.cancelScheduledValues(t);
-    if (instant) {
-      musicFilter.frequency.setValueAtTime(on ? 16000 : 750, t);
-    } else {
-      musicFilter.frequency.setValueAtTime(musicFilter.frequency.value, t);
-      musicFilter.frequency.exponentialRampToValueAtTime(on ? 16000 : 750, t + (on ? 2.2 : 0.6));
-    }
-  };
 })();

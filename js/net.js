@@ -534,7 +534,6 @@
     GW.HUD.show(false);
     $('game').classList.remove('playing');
     A.setHorde(0);
-    A.setPower(false);
     GW.Player.alive = false;
     GW.Player.downed = false;
     GW.Zombies.list.length = 0;

@@ -1,119 +1,846 @@
 {
   "version": 1,
   "assets": {
-    "title_bg": { "file": "ui/title_bg.webp", "w": 1920, "h": 1080 },
-    "logo": { "file": "ui/logo.png", "w": 1600, "h": 400 },
-    "icon_512": { "file": "ui/icon_512.png", "w": 512, "h": 512 },
-    "icon_192": { "file": "ui/icon_192.png", "w": 192, "h": 192 },
-    "boss_card": { "file": "ui/boss_card.png", "w": 1024, "h": 1024 },
-    "perk_icon_thick": { "file": "ui/perk_icon_thick.png", "w": 128, "h": 128 },
-    "perk_icon_quick": { "file": "ui/perk_icon_quick.png", "w": 128, "h": 128 },
-    "perk_icon_burner": { "file": "ui/perk_icon_burner.png", "w": 128, "h": 128 },
-    "perk_icon_twin": { "file": "ui/perk_icon_twin.png", "w": 128, "h": 128 },
-    "perk_icon_wind": { "file": "ui/perk_icon_wind.png", "w": 128, "h": 128 },
-
-    "floor_plaza": { "file": "floors/plaza.webp", "w": 384, "h": 384, "tile": true },
-    "floor_arcade": { "file": "floors/arcade.webp", "w": 384, "h": 384, "tile": true },
-    "floor_aquarium": { "file": "floors/aquarium.webp", "w": 384, "h": 384, "tile": true },
-    "floor_speedway": { "file": "floors/speedway.webp", "w": 384, "h": 384, "tile": true },
-    "floor_substation": { "file": "floors/substation.webp", "w": 384, "h": 384, "tile": true },
-    "floor_stage": { "file": "floors/stage.webp", "w": 384, "h": 384, "tile": true },
-    "floor_starwheel": { "file": "floors/starwheel.webp", "w": 384, "h": 384, "tile": true },
-    "floor_manor": { "file": "floors/manor.webp", "w": 384, "h": 384, "tile": true },
-    "floor_pier": { "file": "floors/pier.webp", "w": 384, "h": 384, "tile": true },
-    "water": { "file": "floors/water.webp", "w": 384, "h": 384, "tile": true },
-    "wall_top": { "file": "floors/wall_top.webp", "w": 384, "h": 384, "tile": true },
-
-    "cabinet": { "file": "props/cabinet.png", "w": 192, "h": 384, "tiles": [2, 4] },
-    "tank": { "file": "props/tank.png", "w": 192, "h": 192, "tiles": [2, 2] },
-    "generator": { "file": "props/generator.png", "w": 192, "h": 192, "tiles": [2, 2] },
-    "booth": { "file": "props/booth.png", "w": 192, "h": 192, "tiles": [2, 2] },
-    "tires": { "file": "props/tires.png", "w": 480, "h": 192, "tiles": [5, 2] },
-    "fountain": { "file": "props/fountain.png", "w": 192, "h": 192, "tiles": [2, 2] },
-    "wheelbase": { "file": "props/wheelbase.png", "w": 288, "h": 288, "tiles": [3, 3] },
-    "bench": { "file": "props/bench.png", "w": 192, "h": 96, "tiles": [2, 1] },
-    "crate": { "file": "props/crate.png", "w": 192, "h": 96, "tiles": [2, 1] },
-    "hockey": { "file": "props/hockey.png", "w": 192, "h": 96, "tiles": [2, 1] },
-    "counter": { "file": "props/counter.png", "w": 288, "h": 96, "tiles": [3, 1] },
-    "podium": { "file": "props/podium.png", "w": 96, "h": 192, "tiles": [1, 2] },
-    "coffin": { "file": "props/coffin.png", "w": 96, "h": 192, "tiles": [1, 2] },
-    "mirror": { "file": "props/mirror.png", "w": 96, "h": 192, "tiles": [1, 2] },
-    "barrel": { "file": "props/barrel.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "lamp": { "file": "props/lamp.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "pillar": { "file": "props/pillar.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "scare": { "file": "props/scare.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "coil": { "file": "props/coil.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "speaker": { "file": "props/speaker.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "kart": { "file": "props/kart.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "boat": { "file": "props/boat.png", "w": 288, "h": 96, "tiles": [3, 1] },
-    "box_closed": { "file": "props/box_closed.png", "w": 192, "h": 96, "tiles": [2, 1] },
-    "box_open": { "file": "props/box_open.png", "w": 192, "h": 96, "tiles": [2, 1] },
-    "pap": { "file": "props/pap.png", "w": 192, "h": 96, "tiles": [2, 1] },
-    "perk_thick": { "file": "props/perk_thick.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "perk_quick": { "file": "props/perk_quick.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "perk_burner": { "file": "props/perk_burner.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "perk_twin": { "file": "props/perk_twin.png", "w": 96, "h": 96, "tiles": [1, 1] },
-    "perk_wind": { "file": "props/perk_wind.png", "w": 96, "h": 96, "tiles": [1, 1] },
-
-    "wpn_stinger": { "file": "weapons/stinger.webp", "w": 320, "h": 246 },
-    "wpn_ranger": { "file": "weapons/ranger.webp", "w": 320, "h": 120 },
-    "wpn_bulldog": { "file": "weapons/bulldog.webp", "w": 320, "h": 132 },
-    "wpn_buzzsaw": { "file": "weapons/buzzsaw.webp", "w": 320, "h": 187 },
-    "wpn_kestrel": { "file": "weapons/kestrel.webp", "w": 320, "h": 130 },
-    "wpn_riptide": { "file": "weapons/riptide.webp", "w": 320, "h": 158 },
-    "wpn_hornet": { "file": "weapons/hornet.webp", "w": 320, "h": 263 },
-    "wpn_anvil": { "file": "weapons/anvil.webp", "w": 320, "h": 117 },
-    "wpn_longshot": { "file": "weapons/longshot.webp", "w": 320, "h": 91 },
-    "wpn_boomstick": { "file": "weapons/boomstick.webp", "w": 320, "h": 109 },
-    "wpn_sixgun": { "file": "weapons/sixgun.webp", "w": 320, "h": 207 },
-    "wpn_quasar": { "file": "weapons/quasar.webp", "w": 320, "h": 193 },
-    "wpn_thumper": { "file": "weapons/thumper.webp", "w": 320, "h": 151 },
-    "wpn_ripper": { "file": "weapons/ripper.webp", "w": 320, "h": 152 },
-    "wpn_katana": { "file": "weapons/katana.webp", "w": 320, "h": 54 },
-    "wpn_axe": { "file": "weapons/axe.webp", "w": 320, "h": 319 },
-    "wpn_dragon": { "file": "weapons/dragon.webp", "w": 320, "h": 161 },
-    "wpn_photon": { "file": "weapons/photon.webp", "w": 320, "h": 133 },
-    "wpn_arccaster": { "file": "weapons/arccaster.webp", "w": 320, "h": 151 },
-    "wpn_knife": { "file": "weapons/knife.webp", "w": 320, "h": 77 },
-    "z_walker": { "file": "zombies/walker.webp", "w": 256, "h": 256 },
-    "z_helmet": { "file": "zombies/helmet.webp", "w": 256, "h": 256 },
-    "z_spitter": { "file": "zombies/spitter.webp", "w": 256, "h": 256 },
-    "z_bloater": { "file": "zombies/bloater.webp", "w": 256, "h": 256 },
-    "z_leaper": { "file": "zombies/leaper.webp", "w": 256, "h": 256 },
-    "z_brute": { "file": "zombies/brute.webp", "w": 256, "h": 256 },
-    "z_headliner": { "file": "zombies/headliner.webp", "w": 384, "h": 384 },
-    "zs_walker": { "file": "zombies/sheets/walker.webp", "w": 768, "h": 768 },
-    "zs_helmet": { "file": "zombies/sheets/helmet.webp", "w": 768, "h": 768 },
-    "zs_spitter": { "file": "zombies/sheets/spitter.webp", "w": 768, "h": 768 },
-    "zs_bloater": { "file": "zombies/sheets/bloater.webp", "w": 768, "h": 768 },
-    "zs_leaper": { "file": "zombies/sheets/leaper.webp", "w": 768, "h": 768 },
-    "zs_brute": { "file": "zombies/sheets/brute.webp", "w": 768, "h": 768 },
-
-    "gemini_sandstone": { "file": "gemini_map/sandstone.webp", "w": 384, "h": 384, "tile": true },
-    "gemini_concrete": { "file": "gemini_map/concrete.webp", "w": 384, "h": 384, "tile": true },
-    "gemini_asphalt": { "file": "gemini_map/asphalt.webp", "w": 384, "h": 384, "tile": true },
-    "gemini_wall_top": { "file": "gemini_map/wall_top.webp", "w": 384, "h": 384, "tile": true },
-    "gemini_oasis": { "file": "gemini_map/oasis.webp", "w": 384, "h": 384, "tile": true },
-    "gemini_title_bg": { "file": "gemini_map/title_bg_desert.webp", "w": 1280, "h": 720 },
-    "gemini_prop_humvee": { "file": "gemini_map/prop_humvee.png", "w": 288, "h": 192 },
-    "gemini_prop_heli": { "file": "gemini_map/prop_heli.png", "w": 384, "h": 384 },
-    "gemini_prop_sandbags": { "file": "gemini_map/prop_sandbags.png", "w": 192, "h": 192 },
-    "gemini_prop_tent": { "file": "gemini_map/prop_tent.png", "w": 288, "h": 288 },
-    "gemini_prop_crates": { "file": "gemini_map/prop_crates.png", "w": 192, "h": 192 },
-    "gemini_prop_barrels": { "file": "gemini_map/prop_barrels.png", "w": 144, "h": 144 },
-    "gemini_prop_oil_tank": { "file": "gemini_map/prop_oil_tank.png", "w": 288, "h": 288 },
-    "gemini_prop_palm": { "file": "gemini_map/prop_palm.png", "w": 240, "h": 240 },
-    "gemini_prop_ruin_pillar": { "file": "gemini_map/prop_ruin_pillar.png", "w": 192, "h": 192 },
-
-    "ff_concourse": { "file": "frostfall/concourse.webp", "w": 384, "h": 384, "tile": true },
-    "ff_platform": { "file": "frostfall/platform.webp", "w": 768, "h": 768, "tile": true },
-    "ff_ballast": { "file": "frostfall/ballast.webp", "w": 384, "h": 384, "tile": true },
-    "ff_cobble": { "file": "frostfall/cobble.webp", "w": 768, "h": 768, "tile": true },
-    "ff_yard": { "file": "frostfall/yard.webp", "w": 384, "h": 384, "tile": true },
-    "ff_boiler": { "file": "frostfall/boiler.webp", "w": 768, "h": 768, "tile": true },
-    "ff_shed": { "file": "frostfall/shed.webp", "w": 768, "h": 768, "tile": true },
-    "ff_snow": { "file": "frostfall/snow.webp", "w": 384, "h": 384, "tile": true },
-    "ff_ice": { "file": "frostfall/ice.webp", "w": 384, "h": 384, "tile": true },
-    "ff_roof": { "file": "frostfall/roof.webp", "w": 768, "h": 768, "tile": true }
+    "title_bg": {
+      "file": "ui/title_bg.webp",
+      "w": 1920,
+      "h": 1080
+    },
+    "logo": {
+      "file": "ui/logo.png",
+      "w": 1600,
+      "h": 400
+    },
+    "icon_512": {
+      "file": "ui/icon_512.png",
+      "w": 512,
+      "h": 512
+    },
+    "icon_192": {
+      "file": "ui/icon_192.png",
+      "w": 192,
+      "h": 192
+    },
+    "boss_card": {
+      "file": "ui/boss_card.png",
+      "w": 1024,
+      "h": 1024
+    },
+    "perk_icon_thick": {
+      "file": "ui/perk_icon_thick.png",
+      "w": 128,
+      "h": 128
+    },
+    "perk_icon_quick": {
+      "file": "ui/perk_icon_quick.png",
+      "w": 128,
+      "h": 128
+    },
+    "perk_icon_burner": {
+      "file": "ui/perk_icon_burner.png",
+      "w": 128,
+      "h": 128
+    },
+    "perk_icon_twin": {
+      "file": "ui/perk_icon_twin.png",
+      "w": 128,
+      "h": 128
+    },
+    "perk_icon_wind": {
+      "file": "ui/perk_icon_wind.png",
+      "w": 128,
+      "h": 128
+    },
+    "floor_plaza": {
+      "file": "floors/plaza.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_arcade": {
+      "file": "floors/arcade.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_aquarium": {
+      "file": "floors/aquarium.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_speedway": {
+      "file": "floors/speedway.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_substation": {
+      "file": "floors/substation.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_stage": {
+      "file": "floors/stage.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_starwheel": {
+      "file": "floors/starwheel.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_manor": {
+      "file": "floors/manor.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "floor_pier": {
+      "file": "floors/pier.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "water": {
+      "file": "floors/water.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "wall_top": {
+      "file": "floors/wall_top.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "cabinet": {
+      "file": "props/cabinet.png",
+      "w": 192,
+      "h": 384,
+      "tiles": [
+        2,
+        4
+      ]
+    },
+    "tank": {
+      "file": "props/tank.png",
+      "w": 192,
+      "h": 192,
+      "tiles": [
+        2,
+        2
+      ]
+    },
+    "generator": {
+      "file": "props/generator.png",
+      "w": 192,
+      "h": 192,
+      "tiles": [
+        2,
+        2
+      ]
+    },
+    "booth": {
+      "file": "props/booth.png",
+      "w": 192,
+      "h": 192,
+      "tiles": [
+        2,
+        2
+      ]
+    },
+    "tires": {
+      "file": "props/tires.png",
+      "w": 480,
+      "h": 192,
+      "tiles": [
+        5,
+        2
+      ]
+    },
+    "fountain": {
+      "file": "props/fountain.png",
+      "w": 192,
+      "h": 192,
+      "tiles": [
+        2,
+        2
+      ]
+    },
+    "wheelbase": {
+      "file": "props/wheelbase.png",
+      "w": 288,
+      "h": 288,
+      "tiles": [
+        3,
+        3
+      ]
+    },
+    "bench": {
+      "file": "props/bench.png",
+      "w": 192,
+      "h": 96,
+      "tiles": [
+        2,
+        1
+      ]
+    },
+    "crate": {
+      "file": "props/crate.png",
+      "w": 192,
+      "h": 96,
+      "tiles": [
+        2,
+        1
+      ]
+    },
+    "hockey": {
+      "file": "props/hockey.png",
+      "w": 192,
+      "h": 96,
+      "tiles": [
+        2,
+        1
+      ]
+    },
+    "counter": {
+      "file": "props/counter.png",
+      "w": 288,
+      "h": 96,
+      "tiles": [
+        3,
+        1
+      ]
+    },
+    "podium": {
+      "file": "props/podium.png",
+      "w": 96,
+      "h": 192,
+      "tiles": [
+        1,
+        2
+      ]
+    },
+    "coffin": {
+      "file": "props/coffin.png",
+      "w": 96,
+      "h": 192,
+      "tiles": [
+        1,
+        2
+      ]
+    },
+    "mirror": {
+      "file": "props/mirror.png",
+      "w": 96,
+      "h": 192,
+      "tiles": [
+        1,
+        2
+      ]
+    },
+    "barrel": {
+      "file": "props/barrel.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "lamp": {
+      "file": "props/lamp.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "pillar": {
+      "file": "props/pillar.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "scare": {
+      "file": "props/scare.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "coil": {
+      "file": "props/coil.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "speaker": {
+      "file": "props/speaker.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "kart": {
+      "file": "props/kart.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "boat": {
+      "file": "props/boat.png",
+      "w": 288,
+      "h": 96,
+      "tiles": [
+        3,
+        1
+      ]
+    },
+    "box_closed": {
+      "file": "props/box_closed.png",
+      "w": 192,
+      "h": 96,
+      "tiles": [
+        2,
+        1
+      ]
+    },
+    "box_open": {
+      "file": "props/box_open.png",
+      "w": 192,
+      "h": 96,
+      "tiles": [
+        2,
+        1
+      ]
+    },
+    "pap": {
+      "file": "props/pap.png",
+      "w": 192,
+      "h": 96,
+      "tiles": [
+        2,
+        1
+      ]
+    },
+    "perk_thick": {
+      "file": "props/perk_thick.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "perk_quick": {
+      "file": "props/perk_quick.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "perk_burner": {
+      "file": "props/perk_burner.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "perk_twin": {
+      "file": "props/perk_twin.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "perk_wind": {
+      "file": "props/perk_wind.png",
+      "w": 96,
+      "h": 96,
+      "tiles": [
+        1,
+        1
+      ]
+    },
+    "wpn_stinger": {
+      "file": "weapons/stinger.webp",
+      "w": 22,
+      "h": 18
+    },
+    "wpn_ranger": {
+      "file": "weapons/ranger.webp",
+      "w": 51,
+      "h": 22
+    },
+    "wpn_bulldog": {
+      "file": "weapons/bulldog.webp",
+      "w": 48,
+      "h": 16
+    },
+    "wpn_buzzsaw": {
+      "file": "weapons/buzzsaw.webp",
+      "w": 38,
+      "h": 19
+    },
+    "wpn_kestrel": {
+      "file": "weapons/kestrel.webp",
+      "w": 51,
+      "h": 20
+    },
+    "wpn_riptide": {
+      "file": "weapons/riptide.webp",
+      "w": 48,
+      "h": 18
+    },
+    "wpn_hornet": {
+      "file": "weapons/hornet.webp",
+      "w": 38,
+      "h": 19
+    },
+    "wpn_anvil": {
+      "file": "weapons/anvil.webp",
+      "w": 59,
+      "h": 24
+    },
+    "wpn_longshot": {
+      "file": "weapons/longshot.webp",
+      "w": 63,
+      "h": 20
+    },
+    "wpn_boomstick": {
+      "file": "weapons/boomstick.webp",
+      "w": 44,
+      "h": 10
+    },
+    "wpn_sixgun": {
+      "file": "weapons/sixgun.webp",
+      "w": 23,
+      "h": 17
+    },
+    "wpn_quasar": {
+      "file": "weapons/quasar.webp",
+      "w": 46,
+      "h": 21
+    },
+    "wpn_thumper": {
+      "file": "weapons/thumper.webp",
+      "w": 50,
+      "h": 21
+    },
+    "wpn_ripper": {
+      "file": "weapons/ripper.webp",
+      "w": 57,
+      "h": 21
+    },
+    "wpn_katana": {
+      "file": "weapons/katana.webp",
+      "w": 59,
+      "h": 12
+    },
+    "wpn_axe": {
+      "file": "weapons/axe.webp",
+      "w": 44,
+      "h": 21
+    },
+    "wpn_dragon": {
+      "file": "weapons/dragon.webp",
+      "w": 52,
+      "h": 20
+    },
+    "wpn_photon": {
+      "file": "weapons/photon.webp",
+      "w": 45,
+      "h": 17
+    },
+    "wpn_arccaster": {
+      "file": "weapons/arccaster.webp",
+      "w": 45,
+      "h": 19
+    },
+    "wpn_knife": {
+      "file": "weapons/knife.webp",
+      "w": 34,
+      "h": 8
+    },
+    "z_walker": {
+      "file": "zombies/walker.webp",
+      "w": 256,
+      "h": 256
+    },
+    "z_helmet": {
+      "file": "zombies/helmet.webp",
+      "w": 256,
+      "h": 256
+    },
+    "z_spitter": {
+      "file": "zombies/spitter.webp",
+      "w": 256,
+      "h": 256
+    },
+    "z_bloater": {
+      "file": "zombies/bloater.webp",
+      "w": 256,
+      "h": 256
+    },
+    "z_leaper": {
+      "file": "zombies/leaper.webp",
+      "w": 256,
+      "h": 256
+    },
+    "z_brute": {
+      "file": "zombies/brute.webp",
+      "w": 256,
+      "h": 256
+    },
+    "z_headliner": {
+      "file": "zombies/headliner.webp",
+      "w": 384,
+      "h": 384
+    },
+    "zs_walker": {
+      "file": "zombies/sheets/walker.webp",
+      "w": 768,
+      "h": 768
+    },
+    "zs_helmet": {
+      "file": "zombies/sheets/helmet.webp",
+      "w": 768,
+      "h": 768
+    },
+    "zs_spitter": {
+      "file": "zombies/sheets/spitter.webp",
+      "w": 768,
+      "h": 768
+    },
+    "zs_bloater": {
+      "file": "zombies/sheets/bloater.webp",
+      "w": 768,
+      "h": 768
+    },
+    "zs_leaper": {
+      "file": "zombies/sheets/leaper.webp",
+      "w": 768,
+      "h": 768
+    },
+    "zs_brute": {
+      "file": "zombies/sheets/brute.webp",
+      "w": 768,
+      "h": 768
+    },
+    "gemini_sandstone": {
+      "file": "gemini_map/sandstone.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "gemini_concrete": {
+      "file": "gemini_map/concrete.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "gemini_asphalt": {
+      "file": "gemini_map/asphalt.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "gemini_wall_top": {
+      "file": "gemini_map/wall_top.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "gemini_oasis": {
+      "file": "gemini_map/oasis.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "gemini_title_bg": {
+      "file": "gemini_map/title_bg_desert.webp",
+      "w": 1280,
+      "h": 720
+    },
+    "gemini_prop_humvee": {
+      "file": "gemini_map/prop_humvee.png",
+      "w": 288,
+      "h": 192
+    },
+    "gemini_prop_heli": {
+      "file": "gemini_map/prop_heli.png",
+      "w": 384,
+      "h": 384
+    },
+    "gemini_prop_sandbags": {
+      "file": "gemini_map/prop_sandbags.png",
+      "w": 192,
+      "h": 192
+    },
+    "gemini_prop_tent": {
+      "file": "gemini_map/prop_tent.png",
+      "w": 288,
+      "h": 288
+    },
+    "gemini_prop_crates": {
+      "file": "gemini_map/prop_crates.png",
+      "w": 192,
+      "h": 192
+    },
+    "gemini_prop_barrels": {
+      "file": "gemini_map/prop_barrels.png",
+      "w": 144,
+      "h": 144
+    },
+    "gemini_prop_oil_tank": {
+      "file": "gemini_map/prop_oil_tank.png",
+      "w": 288,
+      "h": 288
+    },
+    "gemini_prop_palm": {
+      "file": "gemini_map/prop_palm.png",
+      "w": 240,
+      "h": 240
+    },
+    "gemini_prop_ruin_pillar": {
+      "file": "gemini_map/prop_ruin_pillar.png",
+      "w": 192,
+      "h": 192
+    },
+    "ff_concourse": {
+      "file": "frostfall/concourse.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "ff_platform": {
+      "file": "frostfall/platform.webp",
+      "w": 768,
+      "h": 768,
+      "tile": true
+    },
+    "ff_ballast": {
+      "file": "frostfall/ballast.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "ff_cobble": {
+      "file": "frostfall/cobble.webp",
+      "w": 768,
+      "h": 768,
+      "tile": true
+    },
+    "ff_yard": {
+      "file": "frostfall/yard.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "ff_boiler": {
+      "file": "frostfall/boiler.webp",
+      "w": 768,
+      "h": 768,
+      "tile": true
+    },
+    "ff_shed": {
+      "file": "frostfall/shed.webp",
+      "w": 768,
+      "h": 768,
+      "tile": true
+    },
+    "ff_snow": {
+      "file": "frostfall/snow.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "ff_ice": {
+      "file": "frostfall/ice.webp",
+      "w": 384,
+      "h": 384,
+      "tile": true
+    },
+    "ff_roof": {
+      "file": "frostfall/roof.webp",
+      "w": 768,
+      "h": 768,
+      "tile": true
+    },
+    "wtop_stinger": {
+      "file": "weapons/top_stinger.webp",
+      "w": 15,
+      "h": 13
+    },
+    "wtop_sixgun": {
+      "file": "weapons/top_sixgun.webp",
+      "w": 17,
+      "h": 13
+    },
+    "wtop_ranger": {
+      "file": "weapons/top_ranger.webp",
+      "w": 22,
+      "h": 13
+    },
+    "wtop_kestrel": {
+      "file": "weapons/top_kestrel.webp",
+      "w": 22,
+      "h": 13
+    },
+    "wtop_bulldog": {
+      "file": "weapons/top_bulldog.webp",
+      "w": 21,
+      "h": 13
+    },
+    "wtop_riptide": {
+      "file": "weapons/top_riptide.webp",
+      "w": 20,
+      "h": 13
+    },
+    "wtop_boomstick": {
+      "file": "weapons/top_boomstick.webp",
+      "w": 18,
+      "h": 13
+    },
+    "wtop_buzzsaw": {
+      "file": "weapons/top_buzzsaw.webp",
+      "w": 17,
+      "h": 13
+    },
+    "wtop_hornet": {
+      "file": "weapons/top_hornet.webp",
+      "w": 16,
+      "h": 13
+    },
+    "wtop_anvil": {
+      "file": "weapons/top_anvil.webp",
+      "w": 25,
+      "h": 13
+    },
+    "wtop_longshot": {
+      "file": "weapons/top_longshot.webp",
+      "w": 27,
+      "h": 13
+    },
+    "wtop_thumper": {
+      "file": "weapons/top_thumper.webp",
+      "w": 19,
+      "h": 13
+    },
+    "wtop_ripper": {
+      "file": "weapons/top_ripper.webp",
+      "w": 25,
+      "h": 13
+    },
+    "wtop_katana": {
+      "file": "weapons/top_katana.webp",
+      "w": 25,
+      "h": 13
+    },
+    "wtop_axe": {
+      "file": "weapons/top_axe.webp",
+      "w": 22,
+      "h": 13
+    },
+    "wtop_knife": {
+      "file": "weapons/top_knife.webp",
+      "w": 14,
+      "h": 13
+    },
+    "wtop_dragon": {
+      "file": "weapons/top_dragon.webp",
+      "w": 22,
+      "h": 13
+    },
+    "wtop_quasar": {
+      "file": "weapons/top_quasar.webp",
+      "w": 18,
+      "h": 13
+    },
+    "wtop_photon": {
+      "file": "weapons/top_photon.webp",
+      "w": 17,
+      "h": 13
+    },
+    "wtop_arccaster": {
+      "file": "weapons/top_arccaster.webp",
+      "w": 22,
+      "h": 13
+    },
+    "wpn_sirocco": {
+      "file": "weapons/sirocco.webp",
+      "w": 38,
+      "h": 20
+    },
+    "wtop_sirocco": {
+      "file": "weapons/top_sirocco.webp",
+      "w": 17,
+      "h": 13
+    },
+    "wpn_mirage": {
+      "file": "weapons/mirage.webp",
+      "w": 50,
+      "h": 16
+    },
+    "wtop_mirage": {
+      "file": "weapons/top_mirage.webp",
+      "w": 19,
+      "h": 13
+    },
+    "wpn_dune": {
+      "file": "weapons/dune.webp",
+      "w": 63,
+      "h": 20
+    },
+    "wtop_dune": {
+      "file": "weapons/top_dune.webp",
+      "w": 25,
+      "h": 13
+    },
+    "player_skins": {
+      "file": "player/skins.webp",
+      "w": 288,
+      "h": 96
+    },
+    "ap_heli": {
+      "file": "props/heli.webp",
+      "w": 128,
+      "h": 128
+    },
+    "ap_rotor": {
+      "file": "props/rotor.webp",
+      "w": 1024,
+      "h": 144
+    },
+    "ap_steam": {
+      "file": "props/steam.webp",
+      "w": 96,
+      "h": 16
+    }
   }
 }

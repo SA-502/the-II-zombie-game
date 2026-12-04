@@ -264,3 +264,18 @@ A 40-round simulation gave 52 drops (first one around round 5), never more than 
 * The TTK table is generated from the live config by a small Node script that loads `js/config.js`
   and `GW.Weapons.tierStats`: hits-to-kill = `ceil(hp / damage per shot)`, time = `(hits - 1) x 60 / rpm`,
   sustained DPS = `damage x mag / (mag x 60 / rpm + reload)`.
+
+## Dustline Outpost weapons (map exclusives)
+
+Three guns exist on Dustline Outpost only (`maps: ['gemini']` in `js/config.js`; they sell on its walls and
+appear in its Prize Crate, nowhere else). They replace three wall-buys of the same price tier, so the
+order of the map's progression is unchanged:
+
+| Gun | Class | Price | Replaces | Numbers (damage / rate / mag) | Overclocked |
+|---|---|---|---|---|---|
+| Sirocco SMG | smg | 1250 | Buzzsaw | 38 / 950 rpm / 36 | Simoom: 95 / 1000 / 50 |
+| Mirage Scattergun | shotgun | 1500 | Hornet | 62 x 9 pellets / 150 rpm / 5 | Fata Morgana: 135 x 11 / 170 / 7 |
+| Dune Marksman | sniper | 2000 | Boomstick | 380 pierce 4 / 120 rpm / 7 | Dune Reaper: 900 pierce 6 / 140 / 9 |
+
+Buzzsaw, Hornet and Boomstick are still in the Prize Crate there. Pixel art for every weapon is generated
+by `tools/pixelart/gen_weapons.py`.

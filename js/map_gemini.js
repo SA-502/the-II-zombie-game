@@ -129,7 +129,11 @@
     // ---- 9 asymmetric desert compound zones ----
     carve(5, 45, 24, 20, Z.HUB);      // x5..28,  y45..64  SW Crash Site Gate (Start)
     carve(5, 20, 20, 21, Z.ARCADE);   // x5..24,  y20..40  W Checkpoint Road
-    carve(5, 4, 29, 12, Z.AQUA);      // x5..33,  y4..15   NW Helipad Apron
+    // NW Helipad Apron: x5..28 y4..15, plus its east wing x29..33 y4..12. The wing stops at y12 and the
+    // apron at x28 so a wall row (y13) and a wall column (x29, y14..15) separate it from the Bazaar
+    // (x30.., y14..): the doors are the only way through.
+    carve(5, 4, 24, 12, Z.AQUA);
+    carve(29, 4, 5, 9, Z.AQUA);
     carve(30, 14, 28, 20, Z.SPEED);   // x30..57, y14..33  Center-North Supply Bazaar
     carve(37, 38, 15, 10, Z.VAULT);   // x37..51, y38..47  Dead-Center Armory War Room (Overclocker Lockdown)
     carve(63, 5, 28, 17, Z.SUB);      // x63..90, y5..21   NE Diesel Generator Bunker (Main Power)
@@ -309,12 +313,12 @@
     M.wallbuys = [
       { weapon: 'ranger', tx: 12, ty: 44, fx: 0, fy: 1 },     // HUB (750)
       { weapon: 'bulldog', tx: 19, ty: 65, fx: 0, fy: -1 },   // HUB (750)
-      { weapon: 'buzzsaw', tx: 4, ty: 29, fx: 1, fy: 0 },     // CHECKPOINT (1250)
-      { weapon: 'hornet', tx: 47, ty: 68, fx: 0, fy: -1 },    // OASIS (1500)
+      { weapon: 'sirocco', tx: 4, ty: 29, fx: 1, fy: 0 },     // CHECKPOINT (1250) desert exclusive
+      { weapon: 'mirage', tx: 47, ty: 68, fx: 0, fy: -1 },    // OASIS (1500) desert exclusive
       { weapon: 'kestrel', tx: 15, ty: 3, fx: 0, fy: 1 },     // AIRFIELD (1750)
       { weapon: 'sixgun', tx: 41, ty: 13, fx: 0, fy: 1 },     // BAZAAR (1750)
       { weapon: 'riptide', tx: 75, ty: 4, fx: 0, fy: 1 },     // GEN BUNKER (2000)
-      { weapon: 'boomstick', tx: 77, ty: 69, fx: 0, fy: -1 }, // SUNKEN RUINS (2000)
+      { weapon: 'dune', tx: 77, ty: 69, fx: 0, fy: -1 },      // SUNKEN RUINS (2000) desert exclusive
       { weapon: 'anvil', tx: 91, ty: 38, fx: -1, fy: 0 },     // OIL REFINERY (3000)
     ];
 
@@ -508,6 +512,7 @@
   function paintProp(g, p, topPass) {
     const x = p.tx * T, y = p.ty * T, w = p.w * T, h = p.h * T;
     const yOff = topPass ? -14 : 0;
+    if (topPass && GW.AnimProps && GW.AnimProps.owns(p.kind)) return; // drawn animated each frame (js/animprops.js)
     const assetKey = PROP_ASSET[p.kind];
     if (assetKey && GW.Assets && GW.Assets.get(assetKey)) {
       g.save();

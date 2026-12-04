@@ -151,7 +151,7 @@
     FX.burst(z.x, z.y, 36, '#ffb14d', 420);
     FX.smoke(z.x, z.y, 8);
     FX.shake(13);
-    GW.MapArt.decal(z.x, z.y, S.radius * 0.45, '#050308', 0.5);
+    if (FX.Sheets && FX.Sheets.scorch) FX.Sheets.scorch(z.x, z.y, S.radius * 0.5, 'burn', 0.75);
     A.play('bossSlam', { x: z.x, y: z.y });
     const d = U.dist(P.x, P.y, z.x, z.y);
     if (P.alive && d < S.radius + P.r * 0.5 && !GW.Gadgets.shielded(P)) {

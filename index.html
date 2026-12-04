@@ -179,8 +179,8 @@
       <button id="map-lumina" class="map-btn on">LUMINA PIER</button>
       <button id="map-gemini" class="map-btn">DUSTLINE OUTPOST · GEMINI</button>
       <button id="map-frostfall" class="map-btn">FROSTFALL JUNCTION <span style="color:#3dff8b;font-size:9px;vertical-align:top">NEW</span></button>
-      <a id="map-arena" class="map-btn" href="arena.html">ARENA · PVP</a>
     </div>
+    <div id="skin-pick" aria-label="Character skin"></div>
     <button id="btn-start" class="neon-btn">START SHIFT</button>
     <button id="btn-coop" class="neon-btn coop">CO-OP</button>
     <button id="btn-full" class="neon-btn alt hidden">FULL SCREEN</button>
@@ -214,7 +214,6 @@
       <div><b>T</b> tactical</div>
       <div><b>X</b> deploy sentry</div>
       <div><b>ESC</b> pause</div>
-      <div><b>M</b> music on/off</div>
     </div>
     <div class="tip">Earn points. Open the park. Restore the power. Overclock everything. Don't die.</div>
   </div>
@@ -257,7 +256,6 @@
   <div id="pause" class="screen hidden">
     <h2 class="screen-head">PAUSED</h2>
     <div class="sliders">
-      <label>MUSIC <input id="vol-music" type="range" min="0" max="100" value="55"></label>
       <label>SFX <input id="vol-sfx" type="range" min="0" max="100" value="85"></label>
     </div>
     <label class="opt"><input id="opt-fps" type="checkbox"> SHOW FPS <span class="dim">(F3)</span></label>
@@ -274,7 +272,7 @@
     <div class="controls small">
       <div><b>F</b> buy / interact</div><div><b>R</b> reload</div><div><b>Q</b> swap</div>
       <div><b>V</b> knife</div><div><b>G</b> grenade</div><div><b>SHIFT</b> sprint</div>
-      <div><b>T</b> tactical</div><div><b>X</b> deploy sentry</div><div><b>M</b> music</div>
+      <div><b>T</b> tactical</div><div><b>X</b> deploy sentry</div>
     </div>
   </div>
 
@@ -307,6 +305,7 @@
 <script src="js/mapart.js"></script>
 <script src="js/map_gemini.js"></script>
 <script src="js/map_frostfall.js"></script>
+<script src="js/animprops.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/fxsheets.js"></script>
 <script src="js/weapons.js"></script>

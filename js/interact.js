@@ -25,7 +25,6 @@
     I.zonePower = M.zones.map(() => false);
     I.zoneLevel = M.zones.map(() => 0);
     I.zoneT = M.zones.map(() => 0);
-    I.musicPowered = false;
     I.fuses = placeFuses();
     I.current = null;
     I.prompt = null;
@@ -266,7 +265,7 @@
     const cands = [];
     for (const id in GW.WEAPONS) {
       const def = GW.WEAPONS[id];
-      if (def.box > 0 && p.hasWeapon(id) < 0 && !(I.pap.weapon && I.pap.weapon.id === id)) cands.push(def);
+      if (def.box > 0 && GW.weaponOnMap(def) && p.hasWeapon(id) < 0 && !(I.pap.weapon && I.pap.weapon.id === id)) cands.push(def);
     }
     const pick = U.weighted(cands, (d) => d.box);
     return pick ? pick.id : 'ranger';
@@ -449,7 +448,7 @@
       if (b.cycleT <= 0) {
         const prog = 1 - b.t / 4.0;
         b.cycleT = U.lerp(0.06, 0.34, prog * prog);
-        const ids = Object.keys(GW.WEAPONS).filter((id) => GW.WEAPONS[id].box > 0 && id !== b.display);
+        const ids = Object.keys(GW.WEAPONS).filter((id) => GW.WEAPONS[id].box > 0 && id !== b.display && GW.weaponOnMap(GW.WEAPONS[id]));
         b.display = U.pick(ids);
       }
       if (b.t <= 0) {
@@ -559,16 +558,6 @@
       I.zoneLevel[z] += (target - I.zoneLevel[z]) * Math.min(1, dt * 22);
     }
     for (const f of I.fuses) f.t += dt;
-    // the full soundtrack plays only where the lights are on
-    const pz = M.zoneAt(P.x, P.y);
-    if (pz >= 0) {
-      const on = I.powered(pz);
-      if (on !== I.musicPowered) {
-        I.musicPowered = on;
-        A.setPower(on);
-      }
-    }
-
     for (const d of M.doors) if (d.open && d.openT < 1) d.openT = Math.min(1, d.openT + dt * 1.7);
 
     updateBox(dt);

@@ -92,6 +92,104 @@
     return A0 + (ph < span ? ph : span * 2 - ph);
   };
 
+
+  /* ------------------------------------------------------------------ */
+  /* scorch marks: pixel-art burn / frost / coal patches on the floor that fade away              */
+  /* (they replace the old permanent black ellipses stamped into the floor layer)                  */
+  /* ------------------------------------------------------------------ */
+  const MARK_N = 40, MARK_LIFE = { burn: 5, frost: 4, coal: 7 }, MARK_COLORS = {
+    burn: ['#07050b', '#150d17', '#2a1a22'],
+    frost: ['#d8f8ff', '#9fe3f2', '#5bb7d0'],
+    coal: ['#0b0503', '#1f0f08', '#3b1c0c'],
+  };
+  const markArt = {};
+  S.marks = [];
+  S.maxMarks = 14;
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** One 40x40 pixel patch, made once per kind and variant: a ragged dark core, a dithered rim, a few flecks. */
+  function makeMark(kind, v) {
+    const key = kind + v;
+    if (markArt[key]) return markArt[key];
+    const c = document.createElement('canvas');
+    c.width = c.height = MARK_N;
+    const g = c.getContext('2d'), R = rng(1000 + v * 97 + kind.length * 13), C = MARK_COLORS[kind];
+    const lobes = [];
+    for (let i = 0; i < 5; i++) lobes.push({ a: R() * 6.283, d: R() * 5, r: 7 + R() * 5 });
+    for (let y = 0; y < MARK_N; y++)
+      for (let x = 0; x < MARK_N; x++) {
+        const px = x - 19.5, py = y - 19.5;
+        let m = 0;
+        for (const l of lobes) {
+          const dx = px - Math.cos(l.a) * l.d, dy = py - Math.sin(l.a) * l.d;
+          m = Math.max(m, 1 - Math.hypot(dx, dy) / l.r);
+        }
+        m += (R() - 0.5) * 0.16;
+        if (m > 0.55) g.fillStyle = C[0];
+        else if (m > 0.3) g.fillStyle = C[1];
+        else if (m > 0.12 && (x + y) % 2 === 0) g.fillStyle = C[2]; // checkerboard rim: the pixel-art "soft edge"
+        else continue;
+        g.fillRect(x, y, 1, 1);
+      }
+    for (let i = 0; i < 7; i++) {
+      const a = R() * 6.283, d = 12 + R() * 7;
+      g.fillStyle = C[1];
+      g.fillRect(Math.round(19.5 + Math.cos(a) * d), Math.round(19.5 + Math.sin(a) * d), 1 + (R() < 0.3 ? 1 : 0), 1);
+    }
+    return (markArt[key] = c);
+  }
+
+  /** A fading mark on the floor. kind: 'burn' (explosions), 'frost' (cryo), 'coal' (fire trap). r = radius in game pixels. */
+  S.scorch = function (x, y, r, kind, alpha) {
+    kind = MARK_COLORS[kind] ? kind : 'burn';
+    if (S.marks.length >= S.maxMarks) S.marks.shift();
+    const v = Math.floor(Math.random() * 3);
+    S.marks.push({ x, y, r, kind, v, t: 0, life: MARK_LIFE[kind], a: alpha === undefined ? 0.8 : alpha, ang: Math.floor(Math.random() * 4) * Math.PI / 2 });
+    return true;
+  };
+
+  function drawMarks(ctx, inView) {
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    for (const m of S.marks) {
+      if (inView && !inView(m.x, m.y, m.r)) continue;
+      const left = m.life - m.t, fade = Math.min(1, left / 2.5, 0.3 + m.t * 6); // quick in, slow out
+      if (fade <= 0.02) continue;
+      const sz = m.r * 2.1;
+      ctx.save();
+      ctx.globalAlpha = m.a * fade;
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.ang);
+      ctx.drawImage(makeMark(m.kind, m.v), -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+    ctx.imageSmoothingEnabled = smooth;
+  }
+  const baseDraw = S.draw;
+  S.draw = function (ctx, layer, inView) {
+    if (layer === 'floor') drawMarks(ctx, inView); // under the blood
+    baseDraw(ctx, layer, inView);
+  };
+  const baseSUpdate = S.update;
+  S.update = function (dt) {
+    baseSUpdate(dt);
+    for (let i = S.marks.length - 1; i >= 0; i--) {
+      const m = S.marks[i];
+      m.t += dt;
+      if (m.t >= m.life) S.marks.splice(i, 1);
+    }
+  };
+
   // run with the other effects
   const baseUpdate = FX.update, baseReset = FX.reset;
   FX.update = function (dt) {
@@ -101,6 +199,7 @@
   FX.reset = function () {
     baseReset();
     S.list.length = 0;
+    S.marks.length = 0;
   };
 
   /**

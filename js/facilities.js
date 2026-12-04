@@ -142,7 +142,7 @@
       const killed = GW.Zombies.damage(z, dmg, { trap: true, dir: Math.random() * U.TAU, shock: tr.kind === 'zap' });
       if (killed) {
         tr.kills++;
-        if (tr.kind === 'fire') GW.MapArt.decal(z.x, z.y, 18, '#140804', 0.6);
+        if (tr.kind === 'fire' && FX.Sheets && FX.Sheets.scorch) FX.Sheets.scorch(z.x, z.y, 18, 'coal', 0.7);
       }
     }
     // and the player, if they stand in it

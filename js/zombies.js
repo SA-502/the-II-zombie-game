@@ -392,7 +392,6 @@
         if (Zs.hazards.length > 12) Zs.hazards.shift();
         Zs.hazards.push({ x: a.tx, y: a.ty, r: S.puddleR, t: S.puddleLife, max: S.puddleLife });
         FX.burst(a.tx, a.ty, 14, '#7dff5a', 200);
-        GW.MapArt.decal(a.tx, a.ty, S.puddleR * 0.6, '#1f3a10', 0.4);
         A.play('acidSplash', { x: a.tx, y: a.ty });
       }
     }
@@ -420,7 +419,6 @@
   function bloaterFx(z, radius) {
     FX.explosion(z.x, z.y, radius, '#c8ff3a');
     FX.blood(z.x, z.y, 0, 30, 380);
-    GW.MapArt.decal(z.x, z.y, radius * 0.5, '#3a3a10', 0.5);
     A.play('bloaterPop', { x: z.x, y: z.y });
   }
 
