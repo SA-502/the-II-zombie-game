@@ -25,7 +25,6 @@
     I.zonePower = M.zones.map(() => false);
     I.zoneLevel = M.zones.map(() => 0);
     I.zoneT = M.zones.map(() => 0);
-    I.musicPowered = false;
     I.fuses = placeFuses();
     I.current = null;
     I.prompt = null;
@@ -559,16 +558,6 @@
       I.zoneLevel[z] += (target - I.zoneLevel[z]) * Math.min(1, dt * 22);
     }
     for (const f of I.fuses) f.t += dt;
-    // the full soundtrack plays only where the lights are on
-    const pz = M.zoneAt(P.x, P.y);
-    if (pz >= 0) {
-      const on = I.powered(pz);
-      if (on !== I.musicPowered) {
-        I.musicPowered = on;
-        A.setPower(on);
-      }
-    }
-
     for (const d of M.doors) if (d.open && d.openT < 1) d.openT = Math.min(1, d.openT + dt * 1.7);
 
     updateBox(dt);

@@ -114,7 +114,6 @@
     G.timers.instakill = 0;
     G.time = 0;
     M.computeFlow(GW.Player.x, GW.Player.y);
-    A.setPower(false);
     In.clear();
     GW.Render.snap();
     GW.Render.lightsOut = 0;
@@ -224,7 +223,6 @@
     const survived = Math.max(0, D.round - 1);
     A.play('gameOver');
     A.setHorde(0);
-    A.setPower(false);
     FX.flash = 0.5;
     $('game').classList.remove('playing');
     GW.HUD.setPrompt('');
@@ -452,7 +450,6 @@
         GW.Touch.openEditor(() => (fromPause ? show('pause', true) : $('menu').classList.remove('hidden')));
       })
     );
-    $('vol-music').addEventListener('input', (e) => A.setMusicVol(e.target.value / 100));
     $('vol-sfx').addEventListener('input', (e) => A.setSfxVol(e.target.value / 100));
     $('opt-fps').checked = GW.Perf.show;
     $('opt-fps').addEventListener('change', (e) => GW.Perf.toggle(e.target.checked));
@@ -481,9 +478,6 @@
         if (G.state === 'playing') GW.HUD.toggleBigMap();
       } else if (code === 'F3' || code === 'Backquote') {
         GW.Perf.toggle();
-      } else if (code === 'KeyM') {
-        const on = A.toggleMusic();
-        if (G.state === 'playing') G.announce(on ? 'MUSIC ON' : 'MUSIC OFF', '', '#19f0ff');
       } else if ((code === 'Enter' || code === 'Space') && ((G.state === 'menu' && !$('menu').classList.contains('hidden')) || (G.state === 'gameover' && !$('gameover').classList.contains('hidden')))) {
         if (G.state === 'gameover' && GW.Net && GW.Net.active) GW.Net.again();
         else G.newGame();
@@ -493,7 +487,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) return;
       G.pause();
-      // the synthesized music and ambience keep the audio thread busy: stop it while nobody can hear it
+      // the synthesized ambience keeps the audio thread busy: stop it while nobody can hear it
       if (A.ctx && A.ctx.state === 'running') A.ctx.suspend().catch(() => {});
     });
 

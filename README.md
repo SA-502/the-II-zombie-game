@@ -42,7 +42,6 @@ The BUTTONS button (title screen and pause menu, phones) lets you drag every but
 | `T` | Tactical grenade (Cryo / Lure / Bubble) |
 | `X` | Deploy a carried Hover Sentry |
 | `Esc` / `P` | Pause (volume sliders) |
-| `M` | Music on/off |
 
 ## How it works
 
