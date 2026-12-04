@@ -129,7 +129,11 @@
     // ---- 9 asymmetric desert compound zones ----
     carve(5, 45, 24, 20, Z.HUB);      // x5..28,  y45..64  SW Crash Site Gate (Start)
     carve(5, 20, 20, 21, Z.ARCADE);   // x5..24,  y20..40  W Checkpoint Road
-    carve(5, 4, 29, 12, Z.AQUA);      // x5..33,  y4..15   NW Helipad Apron
+    // NW Helipad Apron: x5..28 y4..15, plus its east wing x29..33 y4..12. The wing stops at y12 and the
+    // apron at x28 so a wall row (y13) and a wall column (x29, y14..15) separate it from the Bazaar
+    // (x30.., y14..): the doors are the only way through.
+    carve(5, 4, 24, 12, Z.AQUA);
+    carve(29, 4, 5, 9, Z.AQUA);
     carve(30, 14, 28, 20, Z.SPEED);   // x30..57, y14..33  Center-North Supply Bazaar
     carve(37, 38, 15, 10, Z.VAULT);   // x37..51, y38..47  Dead-Center Armory War Room (Overclocker Lockdown)
     carve(63, 5, 28, 17, Z.SUB);      // x63..90, y5..21   NE Diesel Generator Bunker (Main Power)
