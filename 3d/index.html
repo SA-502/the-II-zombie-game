@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b121c">
 <title>Gravewave 3D</title>
-<meta name="claude:search" content="A top-down 3D zombie survival shooter prototype for the browser. You move a survivor with a rifle around a night-time graveyard with tombstones, crypts, wrecked cars and dead trees, and shoot waves of zombies, with explosive green barrels. Works with touch twin-sticks on a phone or WASD and mouse on a computer. Low-poly style, similar to top-down twin-stick shooters.">
+<meta name="claude:search" content="A top-down 3D zombie survival game for the browser. Open-ended survival with no rounds: a day and night cycle, noise that attracts zombies, loot crates, weapons that wear out and are repaired at a workbench, and a campfire base. Works with touch twin-sticks on a phone or WASD and mouse on a computer. Low-poly style.">
 <link rel="icon" href="data:,">
 <style>
   :root { --ui: #e9f1ff; --accent: #ff8a2a; --bad: #ff4d4d; --good: #5fe08a; }
@@ -55,7 +55,58 @@
     #hpWrap { min-width: 104px; padding: 6px 8px; } #stats { min-width: 84px; padding: 6px 8px; font-size: 12px; } #stats b { font-size: 16px; }
     #btns { flex-direction: column; gap: 6px; } .btn { padding: 6px 9px; font-size: 12px; white-space: nowrap; }
     .row { gap: 8px; }
+    #clock { min-width: 108px; padding: 6px 8px; } #clockTime { font-size: 17px; } #mini { width: 76px; height: 76px; }
+    .slot { width: 50px; height: 48px; } .slot svg { width: 30px; } .slot .db { width: 36px; }
+    .chip { padding: 3px 7px; font-size: 12px; }
   }
+  #hud { z-index: 3; }
+  .zone { z-index: 2; } .stick { z-index: 2; }
+  .col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .col.r { align-items: flex-end; }
+  #chips { display: flex; gap: 6px; direction: rtl; }
+  .chip { pointer-events: auto; display: flex; align-items: center; gap: 5px; background: rgba(8,14,24,.55); border: 1px solid rgba(160,190,255,.2);
+    border-radius: 10px; padding: 4px 9px; font-size: 13px; color: var(--ui); font-family: inherit; }
+  .chip b { font-size: 15px; color: #fff; }
+  .chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .chip.btnlike { cursor: pointer; } .chip.low b { color: var(--bad); }
+  #clock { text-align: center; min-width: 138px; direction: rtl; }
+  #clockTop { font-size: 12px; opacity: .85; display: flex; gap: 8px; justify-content: center; align-items: center; }
+  #clockTime { font-size: 20px; font-weight: 800; letter-spacing: 1px; direction: ltr; }
+  #phase { font-size: 11px; padding: 1px 8px; border-radius: 8px; background: rgba(255,255,255,.1); }
+  #noiseWrap { margin-top: 5px; display: flex; gap: 6px; align-items: center; font-size: 11px; opacity: .9; }
+  #noiseBar { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; direction: ltr; }
+  #noiseFill { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg,#5fe08a,#ffd34d 55%,#ff4d4d); }
+  #heatFill { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: #ff4d4d; }
+  #mini { width: 96px; height: 96px; border-radius: 50%; border: 1px solid rgba(160,190,255,.3); background: rgba(8,14,24,.55); }
+  #slots { z-index: 3; position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; direction: ltr; }
+  .slot { pointer-events: auto; width: 58px; height: 54px; border-radius: 10px; background: rgba(8,14,24,.62); border: 2px solid rgba(160,190,255,.22);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative; cursor: pointer; }
+  .slot.on { border-color: #fff; background: rgba(40,52,76,.8); box-shadow: 0 0 14px rgba(255,255,255,.2); }
+  .slot.empty { opacity: .35; pointer-events: none; }
+  .slot svg { width: 36px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .slot .k { position: absolute; top: 1px; left: 4px; font-size: 9px; opacity: .6; }
+  .slot .db { width: 44px; height: 5px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .slot .db i { display: block; height: 100%; width: 100%; transform-origin: left; background: #5fe08a; }
+  .slot.warn .db i { background: #ff4d4d; animation: blink .5s infinite alternate; }
+  @keyframes blink { from { opacity: 1; } to { opacity: .35; } }
+  .r-common { color: #cfd6df; } .r-uncommon { color: #7ee08a; } .r-rare { color: #6fb3ff; } .r-epic { color: #ffc24d; }
+  #search { position: fixed; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 64px); transform: translateX(-50%); min-width: 190px; text-align: center; font-size: 13px; z-index: 3; display: none; direction: rtl; }
+  #search.show { display: block; }
+  #searchBar { margin-top: 6px; height: 7px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; direction: ltr; }
+  #searchFill { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: #ffb347; }
+  #feed { position: fixed; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 112px); transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 4px; align-items: center; pointer-events: none; z-index: 3; width: 80%; }
+  .toast { padding: 4px 12px; border-radius: 10px; background: rgba(8,14,24,.72); border: 1px solid rgba(160,190,255,.25); font-size: 13px; animation: toast 2.6s forwards; text-align: center; }
+  .toast.rare { border-color: #ffc24d; color: #ffd98a; } .toast.bad { border-color: #ff4d4d; color: #ff9b9b; }
+  @keyframes toast { 0% { opacity: 0; transform: translateY(8px); } 8% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  #hordeArrow { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 3; display: none; }
+  #hordeArrow i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; display: block; }
+  #hordeArrow svg { width: 32px; height: 32px; fill: #ff4d4d; filter: drop-shadow(0 0 6px #ff0000); }
+  #darkTint { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,10,.55) 100%); opacity: 0; transition: opacity 1s; }
+  #healBar { position: fixed; left: 50%; top: 56%; transform: translateX(-50%); width: 110px; height: 7px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; z-index: 3; display: none; }
+  #healFill { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: #5fe08a; }
+  .over-grid { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .over-grid div { background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 16px; font-size: 14px; }
+  .over-grid b { display: block; font-size: 24px; }
   #fps { position: fixed; bottom: 6px; left: 8px; font: 11px monospace; opacity: .7; display: none; direction: ltr; }
 </style>
 </head>
@@ -64,21 +115,39 @@
 
 <div id="hud">
   <div class="row">
-    <div id="hpWrap" class="panel">
-      <div id="hpLabel"><span id="tHp">الصحة</span><span id="hpNum">100</span></div>
-      <div id="hpBar"><div id="hpFill"></div></div>
+    <div class="col">
+      <div id="hpWrap" class="panel">
+        <div id="hpLabel"><span id="tHp">الصحة</span><span id="hpNum">100</span></div>
+        <div id="hpBar"><div id="hpFill"></div></div>
+      </div>
+      <div id="chips">
+        <div class="chip" id="chipAmmo"><svg viewBox="0 0 24 24"><path d="M9 3h6v6H9zM8 9h8v12H8z"/></svg><b id="nAmmo">0</b></div>
+        <div class="chip" id="chipScrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><b id="nScrap">0</b></div>
+        <button class="chip btnlike" id="chipMed"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V6h6v2M4 13h16"/></svg><b id="nMed">0</b></button>
+      </div>
     </div>
-    <div id="stats" class="panel">
-      <div><span id="tWave">الموجة</span> <b id="wave">1</b></div>
-      <div><span id="tScore">النقاط</span> <b id="score">0</b></div>
+    <div id="clock" class="panel">
+      <div id="clockTop"><span><span id="tDay">اليوم</span> <b id="dayNo">1</b></span><span id="phase">النهار</span></div>
+      <div id="clockTime">08:00</div>
+      <div id="noiseWrap"><span id="tNoise">الضجيج</span><div id="noiseBar"><i id="noiseFill"></i></div></div>
     </div>
-    <div id="btns">
-      <a class="btn" id="btnMenu" href="../index.html" style="display:none;text-decoration:none">القائمة</a>
-      <button class="btn" id="btnLang">EN</button>
-      <button class="btn" id="btnAuto" style="display:none">تصويب تلقائي</button>
+    <div class="col r">
+      <div id="btns">
+        <a class="btn" id="btnMenu" href="../index.html" style="display:none;text-decoration:none">القائمة</a>
+        <button class="btn" id="btnTorch">الكشاف: ✓</button>
+        <button class="btn" id="btnLang">EN</button>
+        <button class="btn" id="btnAuto" style="display:none">تصويب تلقائي</button>
+      </div>
+      <canvas id="mini" width="192" height="192"></canvas>
     </div>
   </div>
 </div>
+<div id="darkTint"></div>
+<div id="slots"></div>
+<div id="search" class="panel"><div id="searchLabel">...</div><div id="searchBar"><i id="searchFill"></i></div></div>
+<div id="healBar"><i id="healFill"></i></div>
+<div id="feed"></div>
+<div id="hordeArrow"><i><svg viewBox="0 0 24 24"><path d="M12 2l9 18-9-5-9 5z"/></svg></i></div>
 <div id="banner"></div>
 <div id="hurt"></div>
 <div class="zone" id="zoneL"></div>
@@ -96,7 +165,7 @@
 </div>
 <div class="overlay hidden" id="over">
   <h1 id="tOver"></h1>
-  <p id="overStats"></p>
+  <div class="over-grid" id="overStats"></div>
   <button class="big" id="btnAgain"></button>
   <a class="menuLink" href="../index.html" style="display:none"></a>
 </div>
