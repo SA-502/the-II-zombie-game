@@ -29,6 +29,7 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
+  '.glb': 'model/gltf-binary',
   '.txt': 'text/plain; charset=utf-8',
 };
 // only the game itself is public; never the server code, docs, tools or git metadata
@@ -52,7 +53,10 @@ function resolve(urlPath) {
   const rel = path.relative(ROOT, full);
   if (rel.split(path.sep).some((part) => part.startsWith('.'))) return null; // dotfiles, .git
   const top = rel.includes(path.sep) ? rel.split(path.sep)[0] : '';
-  if (!PUBLIC_DIRS.has(top)) return null;
+  // the optional 3D map: only its page, bundle and models (never its source, package files or node_modules)
+  if (top === '3d') {
+    if (!/^3d\/(index\.html|game\.bundle\.js|models\/[\w-]+\.glb)$/.test(rel.split(path.sep).join('/'))) return null;
+  } else if (!PUBLIC_DIRS.has(top)) return null;
   if (!TYPES[path.extname(full).toLowerCase()]) return null;
   return full;
 }
@@ -65,7 +69,7 @@ const server = http.createServer((req, res) => {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found');
     const ext = path.extname(file).toLowerCase();
-    const isMedia = ['.png', '.webp', '.jpg', '.jpeg', '.svg', '.ico', '.woff2', '.mp3'].includes(ext);
+    const isMedia = ['.png', '.webp', '.jpg', '.jpeg', '.svg', '.ico', '.woff2', '.mp3', '.glb'].includes(ext);
     res.writeHead(200, {
       'Content-Type': TYPES[ext],
       'Content-Length': st.size,

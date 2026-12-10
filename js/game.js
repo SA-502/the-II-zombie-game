@@ -435,6 +435,8 @@
     if ($('map-lumina')) $('map-lumina').addEventListener('click', () => pickMap('lumina'));
     if ($('map-gemini')) $('map-gemini').addEventListener('click', () => pickMap('gemini'));
     if ($('map-frostfall')) $('map-frostfall').addEventListener('click', () => pickMap('frostfall'));
+    // the 3D map is its own page (Three.js); it opens beside the 2D maps and links back to this menu
+    if ($('map-3d')) $('map-3d').addEventListener('click', () => { location.href = '3d/index.html'; });
     syncMapBtns();
     // character skins (pixel art): a button per skin on the title screen; the choice is saved on this device
     function drawSkinPreviews() {

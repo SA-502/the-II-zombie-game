@@ -17,7 +17,7 @@ const TXT = {
     howTouch: 'اسحب في النصف الأيسر للحركة، وفي النصف الأيمن للتصويب والإطلاق. زر التصويب التلقائي يطلق على أقرب زومبي.',
     howDesk: 'WASD للحركة، الماوس للتصويب، والنقر للإطلاق. أطلق على البراميل الخضراء لتنفجر.',
     start: 'ابدأ', loading: 'جاري التحميل...', hp: 'الصحة', wave: 'الموجة', score: 'النقاط',
-    over: 'انتهت اللعبة', again: 'العب مرة ثانية', auto: 'تصويب تلقائي', lang: 'EN',
+    menu: 'القائمة', over: 'انتهت اللعبة', again: 'العب مرة ثانية', auto: 'تصويب تلقائي', lang: 'EN',
     overStats: (w, k, s) => `وصلت للموجة ${w} وقتلت ${k} زومبي بمجموع ${s} نقطة`,
     waveN: (n) => `الموجة ${n}`, clear: 'تم تنظيف الموجة', boom: 'انفجار!',
   },
@@ -26,7 +26,7 @@ const TXT = {
     howTouch: 'Drag on the left half to move, on the right half to aim and fire. Auto-aim shoots the nearest zombie.',
     howDesk: 'WASD to move, mouse to aim, click to fire. Shoot the green barrels to blow them up.',
     start: 'Start', loading: 'Loading...', hp: 'Health', wave: 'Wave', score: 'Score',
-    over: 'Game Over', again: 'Play again', auto: 'Auto-aim', lang: 'AR',
+    menu: 'Menu', over: 'Game Over', again: 'Play again', auto: 'Auto-aim', lang: 'AR',
     overStats: (w, k, s) => `You reached wave ${w}, killed ${k} zombies and scored ${s}`,
     waveN: (n) => `Wave ${n}`, clear: 'Wave cleared', boom: 'Boom!',
   },
@@ -40,7 +40,7 @@ function applyLang() {
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $('tHp').textContent = T().hp; $('tWave').textContent = T().wave; $('tScore').textContent = T().score;
   $('tSub').textContent = T().sub; $('tHow').textContent = IS_TOUCH ? T().howTouch : T().howDesk;
-  $('btnLang').textContent = T().lang; $('btnAuto').textContent = T().auto + ': ' + (autoAim ? '✓' : '✗');
+  $('btnMenu').textContent = T().menu; document.querySelectorAll('.menuLink').forEach((a) => { a.textContent = '← ' + T().menu; }); $('btnLang').textContent = T().lang; $('btnAuto').textContent = T().auto + ': ' + (autoAim ? '✓' : '✗');
   $('btnStart').textContent = assetsReady ? T().start : T().loading;
   $('btnAgain').textContent = T().again; $('tOver').textContent = T().over;
   try { localStorage.setItem('gw3dLang', lang); } catch (e) { /* private mode */ }
@@ -663,6 +663,7 @@ bindStick('zoneR', 'stickR', (x, y) => {
 
 $('btnStart').addEventListener('click', () => { if (assetsReady) startGame(); });
 $('btnAgain').addEventListener('click', startGame);
+if (/\/3d\/(index\.html)?$/.test(location.pathname)) { $('btnMenu').style.display = ''; document.querySelectorAll('.menuLink').forEach((a) => { a.style.display = ''; }); } // only when served beside the 2D game
 $('btnLang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; applyLang(); });
 if (IS_TOUCH || Q.has('touch')) $('btnAuto').style.display = '';
 $('btnAuto').addEventListener('click', () => { autoAim = !autoAim; $('btnAuto').classList.toggle('on', autoAim); applyLang(); });

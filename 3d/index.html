@@ -50,6 +50,7 @@
   .big { background: linear-gradient(180deg, #ff9d4a, #e2681a); color: #190b00; border: 0; border-radius: 14px; padding: 14px 40px;
     font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; pointer-events: auto; box-shadow: 0 6px 24px rgba(255,120,30,.35); }
   .big[disabled] { opacity: .5; }
+  .menuLink { margin-top: 16px; color: var(--ui); font-size: 15px; opacity: .85; text-decoration: underline; pointer-events: auto; }
   @media (max-width: 560px) {
     #hpWrap { min-width: 104px; padding: 6px 8px; } #stats { min-width: 84px; padding: 6px 8px; font-size: 12px; } #stats b { font-size: 16px; }
     #btns { flex-direction: column; gap: 6px; } .btn { padding: 6px 9px; font-size: 12px; white-space: nowrap; }
@@ -72,6 +73,7 @@
       <div><span id="tScore">النقاط</span> <b id="score">0</b></div>
     </div>
     <div id="btns">
+      <a class="btn" id="btnMenu" href="../index.html" style="display:none;text-decoration:none">القائمة</a>
       <button class="btn" id="btnLang">EN</button>
       <button class="btn" id="btnAuto" style="display:none">تصويب تلقائي</button>
     </div>
@@ -90,11 +92,13 @@
   <p id="tSub"></p>
   <p id="tHow"></p>
   <button class="big" id="btnStart" disabled>...</button>
+  <a class="menuLink" href="../index.html" style="display:none"></a>
 </div>
 <div class="overlay hidden" id="over">
   <h1 id="tOver"></h1>
   <p id="overStats"></p>
   <button class="big" id="btnAgain"></button>
+  <a class="menuLink" href="../index.html" style="display:none"></a>
 </div>
 
 <script src="game.bundle.js"></script>
