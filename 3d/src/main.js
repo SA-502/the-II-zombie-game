@@ -240,7 +240,7 @@ function bakeStatic(parts) { // parts: [{lit, glow, matrix}] -> two meshes
 }
 
 // ------------------------------------------------------------------ assets
-let assetsReady = false, autoAim = IS_TOUCH || Q.has('auto');
+let assetsReady = false, autoAim = Q.has('auto'); // aiming is manual by default (survival feel)
 const A = { zombie: null, player: null, props: {}, lamps: [] };
 const PROP_COLLIDERS = { // local (x, z, r) in metres
   Prop_Tombstone: [[0, 0, 0.5]], Prop_Obelisk: [[0, 0, 0.5]], Prop_Urn: [[0, 0, 0.45]], Prop_Ledger: [[0, 0.7, 0.5], [0, -0.3, 0.5]], Prop_TombstoneBroken: [[0, 0, 0.5]],
