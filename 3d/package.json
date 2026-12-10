@@ -1,0 +1,15 @@
+{
+  "name": "gravewave-3d-prototype",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Top-down 3D prototype for Gravewave. Models are made in Blender (see ../tools/blender3d) and exported as GLB.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2019 --outfile=game.bundle.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
