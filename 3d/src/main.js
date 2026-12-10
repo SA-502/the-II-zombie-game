@@ -195,7 +195,7 @@ function bakeStatic(parts) { // parts: [{lit, glow, matrix}] -> two meshes
 let assetsReady = false, autoAim = IS_TOUCH || Q.has('auto');
 const A = { zombie: null, player: null, props: {}, lamps: [] };
 const PROP_COLLIDERS = { // local (x, z, r) in metres
-  Prop_Tombstone: [[0, 0, 0.5]], Prop_Cross: [[0, 0, 0.38]], Prop_TombstoneBroken: [[0, 0, 0.5]],
+  Prop_Tombstone: [[0, 0, 0.5]], Prop_Obelisk: [[0, 0, 0.5]], Prop_Urn: [[0, 0, 0.45]], Prop_Ledger: [[0, 0.7, 0.5], [0, -0.3, 0.5]], Prop_TombstoneBroken: [[0, 0, 0.5]],
   Prop_DeadTree: [[0, 0, 0.34]], Prop_Crate: [[0, 0, 0.62]], Prop_Barrel: [[0, 0, 0.38]], Prop_BarrelToxic: [[0, 0, 0.38]],
   Prop_Car: [[0, -1.35, 1.05], [0, 0, 1.05], [0, 1.35, 1.05]], Prop_Lamp: [[0, 0, 0.2]],
   Prop_Rock1: [[0, 0, 0.8]], Prop_Rock2: [[0, 0, 0.5]], Prop_Fence: [[-0.9, 0, 0.35], [0, 0, 0.35], [0.9, 0, 0.35]],
@@ -311,7 +311,7 @@ function buildWorld() {
     for (let x = x0; x <= x1; x += 3.4) for (let z = z0; z <= z1; z += 3.6) {
       const px = x + rr(-0.6, 0.6), pz = z + rr(-0.6, 0.6);
       if (Math.hypot(px, pz) < 7 || !spotFree(px, pz, 1.2) || rng() < 0.28) continue;
-      const k = rng(); const type = k < 0.5 ? 'Prop_Tombstone' : k < 0.78 ? 'Prop_Cross' : 'Prop_TombstoneBroken';
+      const k = rng(); const type = k < 0.38 ? 'Prop_Tombstone' : k < 0.52 ? 'Prop_Obelisk' : k < 0.66 ? 'Prop_Urn' : k < 0.82 ? 'Prop_Ledger' : 'Prop_TombstoneBroken';
       placeStatic(type, px, pz, rr(-0.22, 0.22), rr(0.9, 1.15), { spacing: 1.0 });
     }
   }

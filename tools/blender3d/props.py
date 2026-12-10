@@ -34,16 +34,41 @@ box('T_Base', (0.9, 0.45, 0.14), (0, 0, 0.07), stone2, r, bevel=0.02)
 box('T_Slab', (0.7, 0.16, 0.85), (0, 0, 0.565), stone, r, bevel=0.02)
 cyl('T_Top', 0.35, 0.16, (0, 0, 0.99), stone, r, rot=(math.pi / 2, 0, 0), seg=10)
 box('T_Moss', (0.72, 0.18, 0.12), (0, 0, 0.20), moss, r)
-box('T_CrossV', (0.06, 0.02, 0.34), (0, -0.09, 0.66), darkm, r)
-box('T_CrossH', (0.2, 0.02, 0.06), (0, -0.09, 0.76), darkm, r)
+for i, (w, z) in enumerate(((0.34, 0.74), (0.26, 0.65), (0.30, 0.56))):
+    box('T_Line%d' % i, (w, 0.02, 0.035), (0, -0.09, z), darkm, r)
+box('T_Orn', (0.09, 0.02, 0.09), (0, -0.09, 0.88), darkm, r, rot=(0, math.pi / 4, 0))
 
-# --- Cross
-r = newprop('Prop_Cross')
-box('C_Base', (0.8, 0.5, 0.14), (0, 0, 0.07), stone2, r, bevel=0.02)
-p = pivot('C_Tilt', (0, 0, 0.14), r, (0, 0.06, 0.04))
-box('C_V', (0.16, 0.14, 1.25), (0, 0, 0.625), stone, p, bevel=0.02)
-box('C_H', (0.62, 0.14, 0.16), (0, 0, 0.95), stone, p, bevel=0.02)
-box('C_Moss', (0.18, 0.15, 0.2), (0, 0, 0.1), moss, p)
+# --- Obelisk (replaces the old cross)
+r = newprop('Prop_Obelisk')
+box('O_Base', (0.9, 0.9, 0.16), (0, 0, 0.08), stone2, r, bevel=0.02)
+box('O_Step', (0.7, 0.7, 0.14), (0, 0, 0.23), stone, r, bevel=0.02)
+box('O_Shaft', (0.42, 0.42, 1.3), (0, 0, 0.95), stone, r, taper=(0.72, 0.72))
+cyl('O_Tip', 0.21, 0.28, (0, 0, 1.74), stone, r, rot=(0, 0, math.pi / 4), seg=4, r2=0.0)
+box('O_Moss', (0.44, 0.44, 0.14), (0, 0, 0.34), moss, r)
+for i, z in enumerate((0.7, 0.95)):
+    box('O_Line%d' % i, (0.2, 0.02, 0.03), (0, -0.2, z), darkm, r)
+
+# --- Urn on a pedestal
+r = newprop('Prop_Urn')
+box('U_Base', (0.8, 0.8, 0.18), (0, 0, 0.09), stone2, r, bevel=0.02)
+box('U_Ped', (0.5, 0.5, 0.55), (0, 0, 0.455), stone, r, bevel=0.02)
+box('U_Cap', (0.64, 0.64, 0.1), (0, 0, 0.78), stone2, r, bevel=0.02)
+cyl('U_Low', 0.28, 0.28, (0, 0, 0.97), stone, r, seg=10, r2=0.15)
+cyl('U_Up', 0.17, 0.22, (0, 0, 1.22), stone, r, seg=10, r2=0.28)
+cyl('U_Neck', 0.13, 0.1, (0, 0, 1.38), stone, r, seg=10)
+cyl('U_Rim', 0.21, 0.06, (0, 0, 1.46), stone2, r, seg=10)
+box('U_Moss', (0.52, 0.52, 0.1), (0, 0, 0.25), moss, r)
+
+# --- Flat grave slab with a small arched headstone
+r = newprop('Prop_Ledger')
+earth = M('g_earth', '#4a3b2e', 1.0)
+box('G_Mound', (1.1, 2.1, 0.16), (0, 0.3, 0.08), earth, r, bevel=0.04)
+box('G_Slab', (0.85, 1.6, 0.1), (0, 0.35, 0.21), stone, r, bevel=0.02)
+box('G_Head', (0.9, 0.14, 0.5), (0, -0.78, 0.40), stone, r, bevel=0.02)
+cyl('G_Arch', 0.45, 0.14, (0, -0.78, 0.65), stone, r, rot=(math.pi / 2, 0, 0), seg=10)
+for i, w in enumerate((0.4, 0.3)):
+    box('G_Line%d' % i, (w, 0.02, 0.035), (0, -0.86, 0.48 - i * 0.09), darkm, r)
+box('G_Moss', (0.7, 1.0, 0.04), (0.05, 0.6, 0.27), moss, r)
 
 # --- Broken tombstone
 r = newprop('Prop_TombstoneBroken')
