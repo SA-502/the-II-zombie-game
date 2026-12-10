@@ -10,44 +10,47 @@ const Q = new URLSearchParams(location.search);
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (IS_TOUCH || Q.has('touch')) document.body.classList.add('touch');
 
-// ------------------------------------------------------------------ i18n
+// ------------------------------------------------------------------ settings (saved per browser)
+const DEFSET = { zoom: 1, pitch: 49, vol: 0.8, aim: false, lefty: false, quality: 'auto', fps: false, hints: true, lang: 'ar' };
+const SET = { ...DEFSET };
+try {
+  Object.assign(SET, JSON.parse(localStorage.getItem('gw3dSet') || '{}'));
+  const ol = localStorage.getItem('gw3dLang'); if (ol && !localStorage.getItem('gw3dSet')) SET.lang = ol;
+} catch (e) { /* storage blocked */ }
+if (Q.get('lang')) SET.lang = Q.get('lang');
+const saveSet = () => { try { localStorage.setItem('gw3dSet', JSON.stringify(SET)); } catch (e) { /* private mode */ } };
+let lang = SET.lang === 'en' ? 'en' : 'ar';
+const tr = (ar, en) => (lang === 'ar' ? ar : en);
+
+// ------------------------------------------------------------------ i18n (short UI strings; longer texts use tr())
 const TXT = {
   ar: {
-    sub: 'سرفايفل مفتوح بلا راوندات: نهار وليل، وضجيج يجذب الزومبي، وغنائم، وأسلحة تتآكل وتحتاج تصليح. الشخصيات والأغراض مصممة في بلندر.',
-    howTouch: 'اسحب يسارًا للحركة ويمينًا للتصويب والهجوم. قف جنب الصناديق لتفتيشها، وصلّح أسلحتك عند الورشة، واحذر: كل رصاصة ترفع الضجيج!',
-    howDesk: 'الحركة (WASD) · الماوس للتصويب والهجوم · (1-4) تبديل السلاح · (H) علاج · (F) الكشاف. قف قرب الصناديق لتفتيشها.',
-    start: 'ابدأ البقاء', loading: 'جاري التحميل...', hp: 'الصحة', day: 'اليوم', noise: 'الضجيج',
-    menu: 'القائمة', over: 'انتهى بقاؤك', again: 'ابدأ من جديد', auto: 'تصويب تلقائي', lang: 'EN', torch: 'الكشاف',
+    sub: 'سرفايفل مفتوح بلا راوندات: تبدأ بقبضتيك فقط في قاعدة مهجورة. اجمع الحطب، أشعل النار، أصلح الورشة واصنع سلاحك، وكل ليلة أصعب من اللي قبلها.',
+    howTouch: 'اسحب يسارًا للحركة ويمينًا للتصويب والهجوم. زر الإجراء للتفتيش والنار والورشة، والشنطة والصناعة من الأزرار فوق.',
+    howDesk: 'الحركة (WASD) · الماوس للتصويب والهجوم · (E) إجراء · (B) الشنطة · (C) الصناعة · (1-4) الأسلحة · (H) علاج · (F) الكشاف · (Esc) الإعدادات',
+    start: 'لعبة جديدة', startFirst: 'ابدأ البقاء', cont: 'متابعة', loading: 'جاري التحميل...', hp: 'الصحة', day: 'اليوم', noise: 'الضجيج',
+    hunger: 'جوع', thirst: 'عطش', energy: 'طاقة', obj: 'المهمة',
+    menu: 'القائمة', over: 'مِتّ', again: 'ارجع للقاعدة', torch: 'الكشاف', custom: 'تخصيص الشخصية', settings: 'الإعدادات',
     phase: { dawn: 'الفجر', day: 'النهار', dusk: 'الغروب', night: 'الليل' },
-    phaseMsg: { dawn: 'طلع الفجر... أخف الخطر', day: 'النهار. وقت التفتيش', dusk: 'الغروب قرب. ارجع للقاعدة', night: 'الليل نزل. الزومبي يطلعون من القبور' },
-    stats: { days: 'يوم', hours: 'ساعة', kills: 'زومبي', loot: 'صندوق', best: 'أفضل بقاء' },
-    search: 'تفتيش...', repair: 'تصليح...', heal: 'علاج...', full: 'الصحة كاملة', noMed: 'ما عندك علاج',
-    broke: (n) => `انكسر: ${n}!`, jam: 'تعطّل السلاح!', noAmmo: 'ما عندك ذخيرة', swapped: (a, b) => `استبدلت ${a} بـ ${b}`,
-    got: (n) => `+${n}`, horde: 'قطيع قادم! اتجه للأمان', empty: 'فاضي', rare: (n) => `سلاح نادر: ${n}!`,
-    w: { fists: 'قبضتين', pistol: 'مسدس', axe: 'فأس', katana: 'كاتانا', shotgun: 'شوتقن', rifle: 'رشاش' },
-    item: { ammo: 'ذخيرة', scrap: 'خردة', medkit: 'علاج' },
-    dead: 'يوم', warnLight: 'الكشاف يجذبهم',
+    phaseMsg: { dawn: 'طلع الفجر... أخف الخطر', day: 'النهار. وقت الجمع والتفتيش', dusk: 'الغروب قرب. ارجع للقاعدة', night: 'الليل نزل. الزومبي يطلعون من القبور' },
+    stats: { days: 'يوم', hours: 'ساعة', kills: 'زومبي', loot: 'تفتيش', best: 'أفضل بقاء', deaths: 'مرات الموت' },
+    broke: (n) => `انكسر: ${n}!`, jam: 'تعطّل السلاح!', noAmmo: 'ما عندك ذخيرة', horde: 'قطيع قادم! اتجه للأمان',
+    w: { fists: 'قبضتين', stick: 'عصا', spear: 'رمح', bat: 'مضرب مسامير', machete: 'ساطور', pistol: 'مسدس', axe: 'فأس', katana: 'كاتانا', shotgun: 'شوتقن', rifle: 'رشاش' },
   },
   en: {
-    sub: 'Open-ended survival with no rounds: a day and night cycle, noise that attracts zombies, loot, and weapons that wear out and need repairs. Characters and props are made in Blender.',
-    howTouch: 'Drag left to move, right to aim and attack. Stand next to crates to search them, repair weapons at the workbench, and remember: every shot raises the noise!',
-    howDesk: 'WASD to move · mouse to aim and attack · 1-4 switch weapon · H heal · F flashlight. Stand near crates to search them.',
-    start: 'Start surviving', loading: 'Loading...', hp: 'Health', day: 'Day', noise: 'Noise',
-    menu: 'Menu', over: 'You did not make it', again: 'Start again', auto: 'Auto-aim', lang: 'AR', torch: 'Light',
+    sub: 'Open-ended survival with no rounds: you start with bare fists in an abandoned camp. Gather wood, light the fire, fix the workbench and craft your first weapon. Every night is harder than the last.',
+    howTouch: 'Drag left to move, right to aim and attack. The action button searches, tends the fire and uses stations. Bag and crafting are the buttons on top.',
+    howDesk: 'WASD move · mouse aim and attack · E action · B bag · C craft · 1-4 weapons · H heal · F flashlight · Esc settings',
+    start: 'New game', startFirst: 'Start surviving', cont: 'Continue', loading: 'Loading...', hp: 'Health', day: 'Day', noise: 'Noise',
+    hunger: 'Food', thirst: 'Water', energy: 'Rest', obj: 'Goal',
+    menu: 'Menu', over: 'You died', again: 'Back to camp', torch: 'Light', custom: 'Customize', settings: 'Settings',
     phase: { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' },
     phaseMsg: { dawn: 'Dawn breaks... the danger fades', day: 'Daytime. Time to scavenge', dusk: 'Dusk is near. Head back to camp', night: 'Night falls. The dead rise from their graves' },
-    stats: { days: 'days', hours: 'hours', kills: 'zombies', loot: 'crates', best: 'Best survival' },
-    search: 'Searching...', repair: 'Repairing...', heal: 'Healing...', full: 'Health is full', noMed: 'No medkits',
-    broke: (n) => `${n} broke!`, jam: 'Weapon jammed!', noAmmo: 'Out of ammo', swapped: (a, b) => `Swapped ${a} for ${b}`,
-    got: (n) => `+${n}`, horde: 'A horde is coming! Find cover', empty: 'Empty', rare: (n) => `Rare weapon: ${n}!`,
-    w: { fists: 'Fists', pistol: 'Pistol', axe: 'Axe', katana: 'Katana', shotgun: 'Shotgun', rifle: 'Rifle' },
-    item: { ammo: 'ammo', scrap: 'scrap', medkit: 'medkit' },
-    dead: 'day', warnLight: 'Light attracts them',
+    stats: { days: 'days', hours: 'hours', kills: 'zombies', loot: 'searches', best: 'Best survival', deaths: 'deaths' },
+    broke: (n) => `${n} broke!`, jam: 'Weapon jammed!', noAmmo: 'Out of ammo', horde: 'A horde is coming! Find cover',
+    w: { fists: 'Fists', stick: 'Stick', spear: 'Spear', bat: 'Nail bat', machete: 'Machete', pistol: 'Pistol', axe: 'Axe', katana: 'Katana', shotgun: 'Shotgun', rifle: 'Rifle' },
   },
 };
-let lang = Q.get('lang') || 'ar';
-try { lang = Q.get('lang') || localStorage.getItem('gw3dLang') || 'ar'; } catch (e) { /* storage blocked */ }
-if (!TXT[lang]) lang = 'ar';
 const T = () => TXT[lang];
 
 // ------------------------------------------------------------------ utils
@@ -63,10 +66,10 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const irand = (a, b) => Math.floor(rand(a, b + 1));
 
 // ------------------------------------------------------------------ audio (tiny synthesized sfx, no music)
-let ac = null;
+let ac = null, master = null;
 function unlockAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!ac && AC) { try { ac = new AC(); } catch (e) { ac = null; } }
+  if (!ac && AC) { try { ac = new AC(); master = ac.createGain(); master.gain.value = SET.vol; master.connect(ac.destination); } catch (e) { ac = null; master = null; } }
   if (ac && ac.state === 'suspended') ac.resume();
 }
 function noiseBurst(dur, f0, f1, vol, type = 'lowpass') {
@@ -76,13 +79,13 @@ function noiseBurst(dur, f0, f1, vol, type = 'lowpass') {
   const s = ac.createBufferSource(); s.buffer = buf;
   const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, ac.currentTime); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), ac.currentTime + dur);
   const g = ac.createGain(); g.gain.value = vol;
-  s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  s.connect(f); f.connect(g); g.connect(master); s.start();
 }
 function tone(dur, f0, f1, vol, wave = 'sawtooth') {
   if (!ac || ac.state !== 'running') return;
   const o = ac.createOscillator(); o.type = wave; o.frequency.setValueAtTime(f0, ac.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), ac.currentTime + dur);
   const g = ac.createGain(); g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+  o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur);
 }
 const sfx = {
   pistol: () => noiseBurst(0.07, 2400, 500, 0.16),
@@ -104,6 +107,10 @@ const sfx = {
   tick: () => noiseBurst(0.04, 1800, 900, 0.05, 'bandpass'),
   dawn: () => { tone(0.9, 392, 523, 0.05, 'sine'); },
   dusk: () => { tone(0.9, 330, 247, 0.05, 'sine'); },
+  craft: () => { noiseBurst(0.06, 1800, 700, 0.14, 'bandpass'); setTimeout(() => noiseBurst(0.05, 2200, 900, 0.12, 'bandpass'), 90); },
+  eat: () => { noiseBurst(0.08, 900, 500, 0.08, 'bandpass'); },
+  drink: () => { tone(0.18, 420, 300, 0.05, 'sine'); },
+  build: () => { noiseBurst(0.12, 700, 200, 0.2); setTimeout(() => noiseBurst(0.1, 600, 180, 0.18), 120); },
 };
 
 // ------------------------------------------------------------------ renderer / scene / sky
@@ -240,7 +247,7 @@ function bakeStatic(parts) { // parts: [{lit, glow, matrix}] -> two meshes
 }
 
 // ------------------------------------------------------------------ assets
-let assetsReady = false, autoAim = Q.has('auto'); // aiming is manual by default (survival feel)
+let assetsReady = false; // aiming is manual by default (survival feel)
 const A = { zombie: null, player: null, props: {}, lamps: [] };
 const PROP_COLLIDERS = { // local (x, z, r) in metres
   Prop_Tombstone: [[0, 0, 0.5]], Prop_Obelisk: [[0, 0, 0.5]], Prop_Urn: [[0, 0, 0.45]], Prop_Ledger: [[0, 0.7, 0.5], [0, -0.3, 0.5]], Prop_TombstoneBroken: [[0, 0, 0.5]],
@@ -275,7 +282,7 @@ async function loadAssets() {
   const [zg, pg, rg] = await Promise.all(['zombie', 'player', 'props'].map(loadGLB));
   A.zombieClips = zg.animations; A.playerClips = pg.animations;
   for (let i = 0; i < ZTINT.length; i++) ZPROTO.push(bakeRig(zg.scene.clone(true), { tint: ZTINT[i] }));
-  A.playerProto = bakeRig(pg.scene.clone(true), { cast: true });
+  A.playerSrc = pg.scene; A.playerProto = buildPlayerProto();
   rg.scene.updateMatrixWorld(true);
   for (const node of rg.scene.children) {
     const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
@@ -340,55 +347,232 @@ function addBarrel(x, z) {
   addCollider(c); barrels.push(c); spots.push({ x, z, r: 1.1 });
 }
 
+
+// ------------------------------------------------------------------ balance table (one place to tune the economy)
+const DAY_LEN = parseFloat(Q.get('daylen')) || 600; // real seconds for 24 in-game hours
+const START_H = Q.has('hour') ? parseFloat(Q.get('hour')) : 7.5;
+const CFG = {
+  hungerH: 1.7, thirstH: 3.3, energyH: 1.3,          // need drain per in-game hour (0-100 scale)
+  sleepGain: 12, sleepHp: 3.5, sleepSpeed: 1.3, sleepDrain: 0.6,       // while sleeping: energy/hour, hp/hour, game-hours per real second
+  starve: 0.25, dehydrate: 0.35, exhaust: 0.1,         // hp per second when a need is at zero
+  fuelPerWood: 3, fuelMax: 12, fireHeal: 0.7,           // campfire: hours per wood, tank, hp/s when resting by it
+  respawnH: 30, nodeRespawnH: 48, corpseH: 24, repairLoss: 0.06, repairFloor: 0.45,                       // containers and forage nodes refill after this many in-game hours
+  bagBase: 8, bagUp: 4, waterRefillH: 8, waterMax: 3,
+  autosave: 8,
+};
+const SD = 24 / DAY_LEN; // game hours per real second
+
+// ------------------------------------------------------------------ items (bag stacks)
+const ITEM = {
+  wood: { ar: 'حطب', en: 'Wood', st: 10, col: '#b9824a' },
+  scrap: { ar: 'خردة', en: 'Scrap', st: 10, col: '#9aa6b3' },
+  cloth: { ar: 'قماش', en: 'Cloth', st: 10, col: '#e2d6b8' },
+  nails: { ar: 'مسامير', en: 'Nails', st: 20, col: '#8a929c' },
+  ammo: { ar: 'ذخيرة', en: 'Ammo', st: 30, col: '#e5c15a' },
+  can: { ar: 'معلّبات', en: 'Canned food', st: 4, col: '#d98b3a', use: { hunger: 38 } },
+  dates: { ar: 'تمر', en: 'Dates', st: 6, col: '#8a5230', use: { hunger: 9, thirst: 2 } },
+  meat_raw: { ar: 'لحم نيء', en: 'Raw meat', st: 3, col: '#d86a6a', use: { hunger: 12, hp: -8 } },
+  meat_cooked: { ar: 'لحم مشوي', en: 'Grilled meat', st: 3, col: '#b5683a', use: { hunger: 35, hp: 6 } },
+  water_dirty: { ar: 'ماء غير نظيف', en: 'Dirty water', st: 3, col: '#8a8f55', use: { thirst: 25, hp: -6 } },
+  water_clean: { ar: 'ماء نظيف', en: 'Clean water', st: 3, col: '#6fc3ff', use: { thirst: 45 } },
+  bandage: { ar: 'ضمادة', en: 'Bandage', st: 5, col: '#f1efe6', use: { hp: 16, time: 0.9 } },
+  medkit: { ar: 'علبة إسعاف', en: 'Medkit', st: 2, col: '#e5504a', use: { hp: 45, time: 1.5 } },
+};
+const itemName = (id) => ITEM[id][lang];
+const useHint = (id) => { const u = ITEM[id].use; if (!u) return ''; const p = []; if (u.hunger) p.push(`${tr('جوع', 'food')} +${u.hunger}`); if (u.thirst) p.push(`${tr('عطش', 'water')} +${u.thirst}`); if (u.hp) p.push(`${tr('صحة', 'hp')} ${u.hp > 0 ? '+' : ''}${u.hp}`); return p.join(' · '); };
+
+// generic stack lists (the bag and the storage chest share these)
+function stackAdd(list, cap, id, n) {
+  const st = ITEM[id].st; let left = n;
+  for (const s of list) if (s.id === id && s.n < st && left > 0) { const k = Math.min(st - s.n, left); s.n += k; left -= k; }
+  while (left > 0 && list.length < cap) { const k = Math.min(st, left); list.push({ id, n: k }); left -= k; }
+  return n - left;
+}
+function stackTake(list, id, n) {
+  let left = n;
+  for (let i = list.length - 1; i >= 0 && left > 0; i--) { const s = list[i]; if (s.id !== id) continue; const k = Math.min(s.n, left); s.n -= k; left -= k; if (s.n <= 0) list.splice(i, 1); }
+  return n - left;
+}
+const stackCount = (list, id) => list.reduce((a, s) => a + (s.id === id ? s.n : 0), 0);
+const hasAll = (cost) => Object.keys(cost).every((k) => bagCount(k) >= cost[k]);
+const costHtml = (cost) => Object.keys(cost).map((k) => { const h = bagCount(k); return `<b class="${h >= cost[k] ? 'ok' : 'no'}">${itemName(k)} ${h}/${cost[k]}</b>`; }).join(' · ');
+
+// ------------------------------------------------------------------ recipes and upgrade costs
+const RECIPES = [
+  { id: 'stick', st: 'hand', ar: 'عصا', en: 'Stick', dar: 'سلاح بدائي. تتكسر بسرعة', den: 'A crude weapon. Breaks fast', cost: { wood: 2 }, out: { w: 'stick' } },
+  { id: 'bandage', st: 'hand', ar: 'ضمادة', en: 'Bandage', dar: 'من قماش. تعالج قليل', den: 'Made from cloth. Heals a little', cost: { cloth: 1 }, out: { i: 'bandage', n: 1 } },
+  { id: 'boil', st: 'fire', ar: 'غلي الماء', en: 'Boil water', dar: 'عند النار المشتعلة', den: 'Needs a lit campfire', cost: { water_dirty: 1 }, out: { i: 'water_clean', n: 1 } },
+  { id: 'grill', st: 'grill', ar: 'شوي اللحم', en: 'Grill meat', dar: 'عند الشواية والنار مشتعلة', den: 'At the grill, with the fire lit', cost: { meat_raw: 1 }, out: { i: 'meat_cooked', n: 1 } },
+  { id: 'nails', st: 'bench1', ar: 'مسامير', en: 'Nails', dar: 'خردة تتحول مسامير', den: 'Scrap into nails', cost: { scrap: 2 }, out: { i: 'nails', n: 3 } },
+  { id: 'spear', st: 'bench1', ar: 'رمح', en: 'Spear', dar: 'مدى طويل، ضربة مستقيمة', den: 'Long reach, narrow thrust', cost: { wood: 3, scrap: 1, cloth: 1 }, out: { w: 'spear' } },
+  { id: 'bat', st: 'bench1', ar: 'مضرب مسامير', en: 'Nail bat', dar: 'ضربة قوية وتدفع الزومبي', den: 'Heavy hits that shove them back', cost: { wood: 4, nails: 5 }, out: { w: 'bat' } },
+  { id: 'bag', st: 'bench1', once: 'bagUp', ar: 'حقيبة قماش', en: 'Canvas bag', dar: '+4 خانات في الشنطة', den: '+4 bag slots', cost: { cloth: 5, scrap: 2 }, out: { bag: 1 } },
+  { id: 'machete', st: 'bench2', ar: 'ساطور', en: 'Machete', dar: 'سريع وقوي ويتحمل', den: 'Fast, strong and durable', cost: { scrap: 8, wood: 2, cloth: 2 }, out: { w: 'machete' } },
+  { id: 'medkit', st: 'bench2', ar: 'علبة إسعاف', en: 'Medkit', dar: 'من 3 ضمادات', den: 'Built from 3 bandages', cost: { bandage: 3, scrap: 2 }, out: { i: 'medkit', n: 1 } },
+  { id: 'ammo', st: 'bench3', ar: 'ذخيرة ×4', en: 'Ammo x4', dar: 'صناعة يدوية بطيئة وغالية', den: 'Slow, expensive handloads', cost: { scrap: 3, cloth: 1 }, out: { i: 'ammo', n: 4 } },
+];
+const UPG = {
+  bench: [{ wood: 8, scrap: 3 }, { wood: 12, scrap: 8, nails: 8, cloth: 4 }, { wood: 20, scrap: 20, nails: 16, cloth: 8 }],
+  tent: [{ cloth: 4, wood: 3 }, { cloth: 6, wood: 4, nails: 2 }],
+  grill: { scrap: 4, wood: 6 }, storage: { wood: 8, nails: 4 }, sand: { cloth: 1, wood: 2 },
+};
+const REPAIR_RATE = [10, 16, 26]; // weapon durability restored per scrap, by workbench level
+
 // ------------------------------------------------------------------ loot containers
 const TIER = { common: 0xcfd6dd, uncommon: 0x7be08a, rare: 0x6fb4ff, epic: 0xffc24d };
 const CKIND = { // search time (s), prop, collider radius, ring tier, ring size
-  crate: { need: 1.1, prop: 'Prop_Crate', cr: 0.62, tier: 'common', ring: 1.0 },
-  bag: { need: 0.8, prop: 'Prop_Duffel', cr: 0.45, tier: 'uncommon', ring: 0.8 },
-  supply: { need: 1.4, prop: 'Prop_SupplyBox', cr: 0.6, tier: 'rare', ring: 1.0 },
-  chest: { need: 1.6, prop: 'Prop_Chest', cr: 0.55, tier: 'epic', ring: 1.0 },
-  car: { need: 1.3, prop: null, cr: 1.4, tier: 'common', ring: 1.9 },
-  start: { need: 0.6, prop: 'Prop_Crate', cr: 0.62, tier: 'epic', ring: 1.0 },
+  crate: { need: 1.2, prop: 'Prop_Crate', cr: 0.62, tier: 'common', ring: 1.0, ar: 'صندوق', en: 'Crate' },
+  bag: { need: 0.9, prop: 'Prop_Duffel', cr: 0.45, tier: 'uncommon', ring: 0.8, ar: 'شنطة', en: 'Duffel bag' },
+  supply: { need: 1.6, prop: 'Prop_SupplyBox', cr: 0.6, tier: 'rare', ring: 1.0, ar: 'صندوق إمداد', en: 'Supply box' },
+  chest: { need: 1.8, prop: 'Prop_Chest', cr: 0.55, tier: 'epic', ring: 1.0, ar: 'صندوق المقبرة', en: 'Crypt chest' },
+  car: { need: 1.5, prop: null, cr: 1.4, tier: 'common', ring: 1.9, ar: 'سيارة', en: 'Wreck' },
+  start: { need: 0.4, prop: 'Prop_Crate', cr: 0.62, tier: 'epic', ring: 1.0, ar: 'صندوق قديم', en: 'Old crate' },
+  corpse: { need: 0.5, prop: 'Prop_Duffel', cr: 0.45, tier: 'epic', ring: 1.0, ar: 'أغراضك', en: 'Your gear' },
 };
+// [item, chance, min, max]. Deliberately scarce: a full sweep of the map gives a few dozen items, not hundreds.
+const LOOT = {
+  crate: [['scrap', 0.30, 1, 2], ['wood', 0.35, 1, 2], ['cloth', 0.30, 1, 1], ['nails', 0.25, 2, 4], ['dates', 0.14, 1, 2], ['water_dirty', 0.12, 1, 1], ['can', 0.10, 1, 1], ['bandage', 0.10, 1, 1], ['ammo', 0.08, 3, 5]],
+  bag: [['cloth', 0.55, 1, 2], ['dates', 0.30, 1, 3], ['bandage', 0.25, 1, 1], ['can', 0.20, 1, 1], ['water_dirty', 0.20, 1, 1], ['nails', 0.20, 2, 3], ['ammo', 0.12, 3, 6], ['meat_raw', 0.08, 1, 1], ['medkit', 0.04, 1, 1]],
+  car: [['scrap', 0.70, 1, 3], ['nails', 0.40, 2, 5], ['ammo', 0.25, 4, 8], ['bandage', 0.20, 1, 1], ['can', 0.15, 1, 1], ['medkit', 0.06, 1, 1]],
+  supply: [['can', 0.70, 1, 2], ['water_clean', 0.50, 1, 2], ['bandage', 0.50, 1, 3], ['scrap', 0.50, 2, 4], ['nails', 0.40, 3, 6], ['ammo', 0.40, 6, 12], ['medkit', 0.20, 1, 1], ['meat_raw', 0.15, 1, 2]],
+  chest: [['ammo', 0.60, 8, 14], ['scrap', 0.70, 3, 5], ['medkit', 0.35, 1, 1], ['bandage', 0.50, 2, 3], ['can', 0.40, 1, 2]],
+};
+const LWEAP = { // weapon chance + weighted choices
+  crate: [0.025, [['axe', 1]]], car: [0.04, [['pistol', 4], ['bat', 1]]], supply: [0.14, [['axe', 3], ['pistol', 3], ['shotgun', 2], ['rifle', 2], ['katana', 1]]],
+  chest: [0.80, [['katana', 20], ['rifle', 25], ['shotgun', 25], ['pistol', 20], ['axe', 10]]],
+};
+function rollLoot(c) {
+  if (c.fixed) return c.fixed.map((x) => ({ ...x }));
+  const out = [], tbl = LOOT[c.kind] || [];
+  for (const [id, p, a, b] of tbl) if (Math.random() < p) out.push({ t: 'item', id, n: irand(a, b) });
+  const w = LWEAP[c.kind];
+  if (w && Math.random() < w[0]) { let t = Math.random() * w[1].reduce((s, q) => s + q[1], 0), id = w[1][0][0]; for (const q of w[1]) { t -= q[1]; if (t <= 0) { id = q[0]; break; } } out.push({ t: 'weapon', id, dur: Math.max(6, Math.round(WDEF[id].dur * rand(0.45, 0.9))) }); }
+  if (!out.length) out.push({ t: 'item', id: pick(['scrap', 'cloth', 'wood']), n: 1 });
+  return out;
+}
 const containers = [];
 const ringGeo = new THREE.RingGeometry(0.78, 1.0, 28).rotateX(-Math.PI / 2);
 const ringMats = {}; for (const k of Object.keys(TIER)) ringMats[k] = new THREE.MeshBasicMaterial({ color: TIER[k], transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, fog: false });
 const MAT_LOOTED = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x6a6a6a, roughness: 0.95 });
+function setGrey(g, on) { g.traverse((o) => { if (!o.isMesh) return; if (on && o.material === MAT_LIT) o.material = MAT_LOOTED; else if (!on && o.material === MAT_LOOTED) o.material = MAT_LIT; }); }
 function addContainer(kind, x, z, yaw = 0, opts = {}) {
-  const K = CKIND[kind]; let obj = null;
+  const K = CKIND[kind]; let obj = null, col = null;
   if (K.prop) {
     obj = propMesh(K.prop); obj.position.set(x, 0, z); obj.rotation.y = yaw; scene.add(obj);
-    addCollider({ x, z, r: K.cr, kind: 'container' });
+    col = { x, z, r: K.cr, kind: 'container' }; addCollider(col);
   }
   const ring = new THREE.Mesh(ringGeo, ringMats[K.tier]); ring.position.set(x, 0.06, z); ring.scale.setScalar(K.ring); scene.add(ring);
-  const c = { kind, K, x, z, obj, ring, looted: false, prog: 0, respT: 0, noised: false, respawn: opts.respawn !== false, fixed: opts.fixed || null, sr: K.cr + 1.5 };
-  containers.push(c); spots.push({ x, z, r: K.cr + 0.8 });
+  const c = { kind, K, x, z, obj, col, ring, looted: false, revealed: false, items: null, prog: 0, respH: 0, noised: false, respawn: opts.respawn !== false, fixed: opts.fixed || null, dyn: !!opts.dyn, sr: K.cr + 1.5 };
+  containers.push(c); if (!opts.dyn) spots.push({ x, z, r: K.cr + 0.8 });
   return c;
 }
 function setLooted(c, on) {
   c.looted = on; c.ring.visible = !on; c.prog = 0; c.noised = false;
-  if (c.obj) c.obj.traverse((o) => { if (o.isMesh && o.material === MAT_LIT) o.material = MAT_LOOTED; else if (o.isMesh && !on && o.material === MAT_LOOTED) o.material = MAT_LIT; });
-  if (on) c.respT = 420 + Math.random() * 120;
+  if (c.obj) setGrey(c.obj, on);
+  if (on) c.respH = S.totalH + CFG.respawnH * (0.9 + Math.random() * 0.3); else { c.revealed = false; c.items = null; }
+}
+function removeContainer(c) {
+  scene.remove(c.ring); if (c.obj) scene.remove(c.obj); if (c.col) c.col.dead = true;
+  const i = containers.indexOf(c); if (i >= 0) containers.splice(i, 1);
+}
+const cname = (c) => c.K[lang];
+
+
+// ------------------------------------------------------------------ small JS-built props (no crosses anywhere)
+const _mc = {};
+const mcol = (hex, em = 0) => _mc[hex + '|' + em] || (_mc[hex + '|' + em] = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8, metalness: 0.1, emissive: em ? hex : 0x000000, emissiveIntensity: em }));
+function bx(w, h, d, x, y, z, hex, em = 0, ry = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mcol(hex, em)); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; return m; }
+function mergedBoxes(list) { // [w,h,d,x,y,z,rotY,rotZ,colour] -> one vertex-coloured geometry
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  const gs = list.map(([w, h, d, x, y, z, ry, rz, col]) => {
+    const g = new THREE.BoxGeometry(w, h, d); g.deleteAttribute('uv');
+    g.applyMatrix4(new THREE.Matrix4().compose(v.set(x, y, z), q.setFromEuler(e.set(0, ry || 0, rz || 0)), s)); paint(g, new THREE.Color(col)); return g;
+  });
+  return mergeGeometries(gs, false);
+}
+function makeGrill() {
+  const g = new THREE.Group();
+  for (const [x, z] of [[-0.4, -0.22], [0.4, -0.22], [-0.4, 0.22], [0.4, 0.22]]) g.add(bx(0.06, 0.6, 0.06, x, 0.3, z, 0x3a3d42));
+  g.add(bx(0.95, 0.12, 0.5, 0, 0.5, 0, 0x1a1210)); g.add(bx(0.98, 0.05, 0.55, 0, 0.62, 0, 0x2a2c30));
+  for (let i = -3; i <= 3; i++) g.add(bx(0.025, 0.025, 0.5, i * 0.14, 0.66, 0, 0x8a9099));
+  const coal = bx(0.8, 0.03, 0.4, 0, 0.56, 0, 0xff5a1a, 1.2); coal.name = 'coal'; g.add(coal);
+  return g;
+}
+function makeBenchExtra() { // grows with workbench level: [] , L2 toolbox + vise, L3 anvil block + lamp
+  const g2 = new THREE.Group(), g3 = new THREE.Group();
+  g2.add(bx(0.5, 0.22, 0.3, -0.3, 1.0, 0.05, 0xb53a2a), bx(0.5, 0.04, 0.32, -0.3, 1.13, 0.05, 0x8a2a20), bx(0.18, 0.2, 0.2, 0.55, 1.0, -0.05, 0x40454c));
+  g3.add(bx(0.4, 0.3, 0.26, 1.35, 0.15, 0.1, 0x3a3d42), bx(0.5, 0.1, 0.3, 1.35, 0.33, 0.1, 0x5a5f66), bx(0.12, 0.2, 0.12, 0.2, 1.06, -0.25, 0x30343a), bx(0.22, 0.12, 0.22, 0.2, 1.24, -0.25, 0xffd27a, 1.4));
+  return [g2, g3];
 }
 
 // ------------------------------------------------------------------ build the map
 const risePts = []; // grave positions zombies climb out of at night
-const base = { x: 0, z: 0, flame: null, bench: { x: 4.5, z: -1.6 } };
+const BASE = { bench: { x: 4.5, z: -1.6, yaw: -0.25 }, tent: { x: -5, z: -3, yaw: 0.35 }, grill: { x: -2.2, z: -2.9, yaw: 0.2 }, store: { x: 3.4, z: -4.6, yaw: -0.4 }, barrel: { x: -3.1, z: 0.4 }, flame: null, sand: [], x: 0, z: 0 };
+const SITES = []; // things you can walk up to and press the action button on
+const NODES = []; // forage piles: branches, junk, rags
+const nodeInst = {};
+function placeDyn(type, x, z, yaw, scale = 1) { // a movable (non-merged) prop with its own colliders
+  const g = propMesh(type); g.position.set(x, 0, z); g.rotation.y = yaw; g.scale.setScalar(scale); scene.add(g);
+  const t = A.props[type], c = Math.cos(yaw), s = Math.sin(yaw), cols = [];
+  for (const [lx, lz, lr] of t.colliders) { const col = { x: x + (lx * c + lz * s) * scale, z: z + (-lx * s + lz * c) * scale, r: lr * scale, kind: type }; addCollider(col); cols.push(col); }
+  spots.push({ x, z, r: 1.5 });
+  return { obj: g, cols };
+}
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false, fog: false });
+const ghostBox = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ghostMat); m.position.set(x, y, z); return m; };
+function buildNodes() {
+  const defs = {
+    wood: { n: 30, geo: [[0.9, 0.05, 0.05, 0, 0.05, 0, 0.2, 0, '#6b4a2b'], [0.8, 0.05, 0.05, 0.05, 0.1, 0.08, 0.38, 0.05, '#7a5532'], [0.7, 0.045, 0.045, -0.05, 0.14, -0.07, 0.05, -0.03, '#5e4026'], [0.5, 0.04, 0.04, 0.1, 0.18, 0, 0.5, 0.08, '#7a5532']] },
+    scrap: { n: 12, geo: [[0.55, 0.05, 0.4, 0, 0.03, 0, 0.3, 0, '#7b858f'], [0.3, 0.2, 0.3, 0.1, 0.14, 0.05, -0.4, 0, '#5d636b'], [0.35, 0.04, 0.18, -0.15, 0.1, -0.1, 0.8, 0.2, '#9aa0a8']] },
+    cloth: { n: 14, geo: [[0.6, 0.03, 0.45, 0, 0.02, 0, 0.2, 0, '#d6c9a8'], [0.4, 0.05, 0.3, 0.1, 0.06, 0.05, -0.5, 0.1, '#a8423a'], [0.3, 0.09, 0.3, -0.12, 0.07, -0.1, 0.9, 0, '#c9bda0']] },
+  };
+  const yields = { wood: ['wood', 1, 2], scrap: ['scrap', 1, 2], cloth: ['cloth', 1, 2] };
+  for (const [type, d] of Object.entries(defs)) {
+    const im = new THREE.InstancedMesh(mergedBoxes(d.geo), MAT_LIT, d.n); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); nodeInst[type] = im;
+    const fixed = type === 'wood' ? [[5.5, 4.5], [-6.5, 5.2], [8.5, -5.5], [-9, -2.5], [1.8, -8.5], [-2.5, 8.8], [10.5, 3.0], [-11, 7.5]] : type === 'cloth' ? [[-8, -6.5], [7, 8.5], [11.5, -1]] : [[6.5, -8.5], [-5.5, -10.5], [12, 6]];
+    let n = 0, guard = 0;
+    while (n < d.n && guard++ < 1500) {
+      let x, z;
+      if (n < fixed.length) { x = fixed[n][0]; z = fixed[n][1]; } else { x = rr(-WORLD + 3, WORLD - 3); z = rr(-WORLD + 3, WORLD - 3); if (Math.hypot(x, z) < 14 || !spotFree(x, z, 1.2)) continue; }
+      spots.push({ x, z, r: 1.0 });
+      NODES.push({ type, y: yields[type], x, z, yaw: rr(0, 6.28), on: true, respH: 0, im, idx: n }); n++;
+    }
+  }
+  nodeRefresh();
+}
+const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _nv = new THREE.Vector3(), _ns = new THREE.Vector3(1, 1, 1), _nz = new THREE.Matrix4().makeScale(0, 0, 0);
+function nodeSet(n) { n.im.setMatrixAt(n.idx, n.on ? _nm.compose(_nv.set(n.x, 0, n.z), _nq.setFromAxisAngle(UP, n.yaw), _ns) : _nz); n.im.instanceMatrix.needsUpdate = true; }
+function nodeRefresh() { for (const n of NODES) nodeSet(n); }
+
 function buildWorld() {
-  // --- the base camp (campfire, workbench, tent, sandbags, a starter crate)
-  placeStatic('Prop_Campfire', 0, 0, 0, 1, { spacing: 1.6 });
-  placeStatic('Prop_Workbench', base.bench.x, base.bench.z, -0.25, 1, { spacing: 1.8 });
-  placeStatic('Prop_Tent', -5, -3, 0.35, 1, { spacing: 2.4 });
+  // --- the base camp: campfire (unlit), broken workbench, torn tent, a few sandbag slots, a starter crate
+  BASE.fireO = placeDyn('Prop_Campfire', 0, 0, 0); // dynamic so the embers can go cold
+  SITES.push({ kind: 'fire', x: 0, z: 0, r: 2.7 });
+  const bn = BASE.bench, tn = BASE.tent;
+  BASE.benchO = placeDyn('Prop_Workbench', bn.x, bn.z, bn.yaw); BASE.benchX = makeBenchExtra(); for (const g of BASE.benchX) { g.position.set(bn.x, 0, bn.z); g.rotation.y = bn.yaw; scene.add(g); }
+  SITES.push({ kind: 'bench', x: bn.x, z: bn.z, r: 3.0 });
+  BASE.tentO = placeDyn('Prop_Tent', tn.x, tn.z, tn.yaw);
+  SITES.push({ kind: 'tent', x: tn.x, z: tn.z, r: 3.0 });
+  const gr = BASE.grill; BASE.grillO = makeGrill(); BASE.grillO.position.set(gr.x, 0, gr.z); BASE.grillO.rotation.y = gr.yaw; scene.add(BASE.grillO);
+  BASE.grillG = ghostBox(1.0, 0.7, 0.55, gr.x, 0.35, gr.z); BASE.grillG.rotation.y = gr.yaw; scene.add(BASE.grillG);
+  BASE.grillCol = { x: gr.x, z: gr.z, r: 0.55, kind: 'grill' }; addCollider(BASE.grillCol);
+  SITES.push({ kind: 'grill', x: gr.x, z: gr.z, r: 2.3 });
+  const st = BASE.store; BASE.storeO = placeDyn('Prop_Chest', st.x, st.z, st.yaw, 1.15); BASE.storeG = ghostBox(1.1, 0.8, 0.8, st.x, 0.4, st.z); BASE.storeG.rotation.y = st.yaw; scene.add(BASE.storeG);
+  SITES.push({ kind: 'storage', x: st.x, z: st.z, r: 2.3 });
+  const br = BASE.barrel; BASE.barrelO = placeDyn('Prop_Barrel', br.x, br.z, 0); BASE.water = bx(0.5, 0.03, 0.5, br.x, 0.95, br.z, 0x4aa3df, 0.5); scene.add(BASE.water);
+  SITES.push({ kind: 'barrel', x: br.x, z: br.z, r: 2.1 });
+  let si = 0;
   for (let i = 0; i < 18; i++) {
     if ([2, 3, 8, 9, 14, 15].includes(i)) continue;
-    const a = (i * 20 + 5) * Math.PI / 180;
-    placeStatic('Prop_Sandbags', Math.cos(a) * 9, Math.sin(a) * 9, Math.atan2(-Math.cos(a), -Math.sin(a)), 1, { spacing: 1.2 });
+    const a = (i * 20 + 5) * Math.PI / 180, x = Math.cos(a) * 9, z = Math.sin(a) * 9, yaw = Math.atan2(-Math.cos(a), -Math.sin(a));
+    const d = placeDyn('Prop_Sandbags', x, z, yaw); const g = ghostBox(2.2, 0.35, 0.6, x, 0.18, z); g.rotation.y = yaw; scene.add(g);
+    const slot = { i: si, x, z, d, g }; BASE.sand.push(slot); SITES.push({ kind: 'sand', x, z, r: 2.4, i: si, slot }); si++;
   }
-  addContainer('start', 2.4, 3.3, 0.3, { respawn: false, fixed: [{ t: 'weapon', id: 'axe', f: 0.9 }, { t: 'medkit', n: 1 }, { t: 'ammo', n: 10 }] });
+  addContainer('start', 2.4, 3.3, 0.3, { respawn: false, fixed: [{ t: 'item', id: 'cloth', n: 2 }, { t: 'item', id: 'dates', n: 2 }, { t: 'item', id: 'water_dirty', n: 1 }] });
   for (const [x, z] of [[-3.4, 2.6], [6.4, 2.8]]) placeStatic('Prop_Lamp', x, z, rr(0, 6.28), 1, { spacing: 1.4 });
-  // the flame is a separate dynamic mesh so it can flicker
-  base.flame = propMesh('Prop_Flame'); scene.add(base.flame);
-  // --- crypts: landmarks, each with a locked-look chest in front
+  // the flame is a separate dynamic mesh so it can flicker (and go out)
+  BASE.flame = propMesh('Prop_Flame'); scene.add(BASE.flame);
+  // --- crypts: landmarks, each with a chest in front
   for (const [x, z, yaw, sc] of [[0, -31, 0, 1.15], [-35, 21, 0.25, 1.0], [37, 17, -0.3, 1.0]]) {
     placeStatic('Prop_Crypt', x, z, yaw, sc, { spacing: 4.6 });
     addContainer('chest', x + Math.sin(yaw) * 3.3, z + Math.cos(yaw) * 3.3, yaw);
@@ -403,7 +587,7 @@ function buildWorld() {
   // --- street lamps
   for (const [x, z] of [[-10, 0], [11, -3], [0, 14], [-8, -15], [12, -17], [-22, 4], [20, 3], [-4, 29], [14, 27], [-30, -24], [30, -24], [0, -17], [-37, 14], [38, -9], [1, -40], [-19, 38], [23, 40]])
     placeStatic('Prop_Lamp', x, z, rr(0, 6.28), 1, { spacing: 1.6 });
-  // --- supply clusters: two crates to search, a duffel, barrels
+  // --- supply clusters: two crates, a duffel, barrels
   const clusters = [[-18, -18], [18, -21], [-31, 8], [31, 0], [-8, 21], [9, 18], [-25, 32], [25, 32], [-41, -15], [41, -17], [-13, -40], [15, -41], [-39, 38], [39, 41]];
   for (const [x, z] of clusters) {
     addContainer('crate', x + rr(-1, 0.4), z + rr(-1.4, -0.4), rr(0, 6.28)); addContainer('crate', x + rr(0.6, 1.8), z + rr(0, 1.4), rr(0, 6.28));
@@ -430,42 +614,118 @@ function buildWorld() {
   n = 0; guard = 0;
   while (n < 34 && guard++ < 900) { const x = rr(-46, 46), z = rr(-46, 46); if (Math.hypot(x, z) < 11 || !spotFree(x, z, 1.2)) continue; placeStatic(rng() < 0.5 ? 'Prop_Rock1' : 'Prop_Rock2', x, z, rr(0, 6.28), rr(0.8, 1.3), { spacing: 1.0 }); n++; }
   scene.add(bakeStatic(staticParts));
+  buildNodes();
+}
+// make the camp match the saved / current state
+function applyBase() {
+  const b = S.base;
+  const bo = BASE.benchO.obj; setGrey(bo, b.bench === 0); bo.rotation.z = b.bench === 0 ? 0.16 : 0; bo.position.y = b.bench === 0 ? -0.05 : 0;
+  BASE.benchX[0].visible = b.bench >= 2; BASE.benchX[1].visible = b.bench >= 3;
+  const to = BASE.tentO.obj; setGrey(to, b.tent === 0); to.scale.set(1, b.tent === 0 ? 0.45 : 1, 1); to.rotation.z = b.tent === 0 ? 0.14 : 0;
+  BASE.grillO.visible = b.grill; BASE.grillG.visible = !b.grill; BASE.grillO.traverse((o) => { if (o.name === 'coal') o.visible = b.fire > 0; });
+  BASE.grillCol.dead = !b.grill;
+  BASE.fireO.obj.traverse((o) => { if (o.isMesh && o.material === MAT_GLOW) o.visible = b.fire > 0; });
+  BASE.storeO.obj.visible = b.storage; BASE.storeG.visible = !b.storage; for (const c of BASE.storeO.cols) c.dead = !b.storage;
+  for (const s of BASE.sand) { const on = b.sand.includes(s.i); s.d.obj.visible = on; s.g.visible = !on; for (const c of s.d.cols) c.dead = !on; }
+  BASE.water.visible = b.water > 0;
 }
 
 // ------------------------------------------------------------------ game state
-const DAY_LEN = parseFloat(Q.get('daylen')) || 420; // real seconds for 24 in-game hours
-const START_H = Q.has('hour') ? parseFloat(Q.get('hour')) : 8;
 const WDEF = {
-  fists: { kind: 'melee', dmg: 1, rate: 0.5, arc: 100, reach: 1.6, knock: 0.5, noise: 3, heat: 0.2, dur: 0, rank: 0, tier: 'common' },
-  pistol: { kind: 'gun', dmg: 2, rate: 0.34, noise: 20, heat: 1.2, ammo: 1, dur: 100, spread: 0.04, life: 0.75, speed: 42, rank: 1, tier: 'common', sfx: 'pistol', muzzle: 0.36 },
-  axe: { kind: 'melee', dmg: 3.2, rate: 0.55, arc: 130, reach: 2.1, knock: 0.9, noise: 6, heat: 0.5, dur: 70, rank: 2, tier: 'uncommon' },
-  katana: { kind: 'melee', dmg: 4.4, rate: 0.34, arc: 160, reach: 2.4, knock: 0.6, noise: 4, heat: 0.4, dur: 45, rank: 4, tier: 'epic' },
-  shotgun: { kind: 'gun', dmg: 1.1, pellets: 6, rate: 0.85, noise: 32, heat: 4, ammo: 2, durCost: 2, dur: 40, spread: 0.22, life: 0.3, speed: 42, rank: 3, tier: 'rare', sfx: 'shotgun', muzzle: 0.86 },
-  rifle: { kind: 'gun', dmg: 4.5, rate: 0.26, noise: 34, heat: 3, ammo: 1, dur: 55, spread: 0.025, life: 0.95, speed: 62, pierce: 1, rank: 3, tier: 'rare', sfx: 'rifle', muzzle: 0.68 },
+  fists: { kind: 'melee', dmg: 1.2, rate: 0.5, arc: 100, reach: 1.6, knock: 0.5, noise: 3, heat: 0.2, dur: 0, rank: 0, tier: 'common' },
+  stick: { kind: 'melee', dmg: 1.9, rate: 0.48, arc: 110, reach: 1.95, knock: 0.6, noise: 4, heat: 0.3, dur: 28, rank: 1, tier: 'common' },
+  spear: { kind: 'melee', dmg: 2.9, rate: 0.62, arc: 46, reach: 3.0, knock: 0.7, noise: 4, heat: 0.4, dur: 40, rank: 2, tier: 'uncommon' },
+  bat: { kind: 'melee', dmg: 3.1, rate: 0.5, arc: 125, reach: 2.0, knock: 1.4, noise: 6, heat: 0.5, dur: 70, rank: 2, tier: 'uncommon' },
+  machete: { kind: 'melee', dmg: 3.8, rate: 0.38, arc: 140, reach: 2.3, knock: 0.7, noise: 4, heat: 0.4, dur: 110, rank: 3, tier: 'rare' },
+  pistol: { kind: 'gun', dmg: 2, rate: 0.34, noise: 20, heat: 1.2, ammo: 1, dur: 100, spread: 0.04, life: 0.75, speed: 42, rank: 3, tier: 'common', sfx: 'pistol', muzzle: 0.36 },
+  axe: { kind: 'melee', dmg: 3.2, rate: 0.55, arc: 130, reach: 2.1, knock: 0.9, noise: 6, heat: 0.5, dur: 90, rank: 3, tier: 'uncommon' },
+  katana: { kind: 'melee', dmg: 4.4, rate: 0.34, arc: 160, reach: 2.4, knock: 0.6, noise: 4, heat: 0.4, dur: 70, rank: 5, tier: 'epic' },
+  shotgun: { kind: 'gun', dmg: 1.1, pellets: 6, rate: 0.85, noise: 32, heat: 4, ammo: 2, durCost: 2, dur: 40, spread: 0.22, life: 0.3, speed: 42, rank: 4, tier: 'rare', sfx: 'shotgun', muzzle: 0.86 },
+  rifle: { kind: 'gun', dmg: 4.5, rate: 0.26, noise: 34, heat: 3, ammo: 1, dur: 55, spread: 0.025, life: 0.95, speed: 62, pierce: 1, rank: 4, tier: 'rare', sfx: 'rifle', muzzle: 0.68 },
 };
+const newBase = () => ({ fire: 0, bench: 0, tent: 0, grill: false, storage: false, water: 1, waterH: 0, sand: [1, 7], store: [], bagUp: false });
 const S = {
-  running: false, over: false, hp: 100, kills: 0, shake: 0, t: 0, hurtT: 0,
-  ammo: 24, scrap: 8, med: 1, slots: [null, null, null, null], sel: 0, torch: true, jamT: 0, healT: 0, healFrom: 0, healTo: 0,
+  running: false, over: false, paused: false, hp: 100, hunger: 80, thirst: 70, energy: 90, kills: 0, deaths: 0, shake: 0, t: 0, hurtT: 0,
+  bag: [], bagCap: CFG.bagBase, slots: [null, null, null, null], sel: -1, torch: true, jamT: 0, healT: 0, healFrom: 0, healTo: 0, healDur: 1.4,
   startH: START_H, totalH: 0, clockH: START_H, phase: phaseOf(START_H), day: 1, heat: 0, hordeCd: 0, hordeT: 0, hordeDir: { x: 1, z: 0 }, noiseLvl: 0,
-  looted: 0, popT: 0, repT: 0, tickT: 0, searchC: null, aimedAt: null, started: 0,
+  looted: 0, popT: 0, tickT: 0, search: null, started: 0, got: {}, flags: {}, obj: 0, base: newBase(), sleep: null, act: null, actT: 0, saveT: 0, custom: false,
 };
 const zombies = []; const corpses = [];
 let player = null;
 const keys = new Set();
 const input = { mx: 0, mz: 0, ax: 0, az: 1, firing: false, manualAimT: 0 };
 const camTarget = new THREE.Vector3(), camLook = new THREE.Vector3();
+const bagUsed = () => S.bag.length;
+const bagCount = (id) => stackCount(S.bag, id);
+function bagAdd(id, n) { const a = stackAdd(S.bag, S.bagCap, id, n); if (a > 0) { S.got[id] = (S.got[id] || 0) + a; updateHud(); } return a; }
+function bagTake(id, n) { const a = stackTake(S.bag, id, n); updateHud(); return a; }
+const payCost = (cost) => { for (const k of Object.keys(cost)) bagTake(k, cost[k]); };
+
 const _hm = (c, e = 0, m = 0.35) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: m, emissive: e });
 function mkBox(w, h, d, x, y, z, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; return m; }
 function makeHeld() { // hand-held weapon models (plain boxes, no crosses anywhere), built in the rifle pivot's local space (+Z = forward)
-  const steel = _hm(0x9aa6b3, 0, 0.8), dark = _hm(0x23262b), wood = _hm(0x6b4a2b, 0, 0.05), blade = _hm(0xe3edf5, 0x1a2a3a, 0.9), grip = _hm(0x2c2f36);
+  const steel = _hm(0x9aa6b3, 0, 0.8), dark = _hm(0x23262b), wood = _hm(0x6b4a2b, 0, 0.05), blade = _hm(0xe3edf5, 0x1a2a3a, 0.9), grip = _hm(0x2c2f36), rope = _hm(0xc9b88a, 0, 0);
   const H = {};
   H.pistol = new THREE.Group(); H.pistol.add(mkBox(0.06, 0.09, 0.26, 0, 0.0, 0.2, dark), mkBox(0.05, 0.12, 0.07, 0, -0.09, 0.12, grip), mkBox(0.04, 0.04, 0.1, 0, 0.02, 0.33, steel));
   H.shotgun = new THREE.Group(); H.shotgun.add(mkBox(0.05, 0.06, 0.8, 0, 0.0, 0.46, steel), mkBox(0.06, 0.1, 0.34, 0, -0.01, 0.0, wood), mkBox(0.075, 0.07, 0.22, 0, -0.06, 0.4, wood), mkBox(0.05, 0.05, 0.5, 0, -0.07, 0.46, dark));
   H.axe = new THREE.Group(); H.axe.add(mkBox(0.05, 0.05, 0.95, 0, 0, 0.38, wood), mkBox(0.03, 0.22, 0.18, 0, 0.09, 0.78, steel), mkBox(0.06, 0.07, 0.07, 0, 0.0, 0.7, dark));
   H.katana = new THREE.Group(); H.katana.add(mkBox(0.025, 0.07, 1.0, 0, 0, 0.62, blade), mkBox(0.045, 0.045, 0.3, 0, 0, 0.0, grip));
   const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 14).rotateX(Math.PI / 2), steel); guard.position.set(0, 0, 0.16); H.katana.add(guard);
+  H.stick = new THREE.Group(); H.stick.add(mkBox(0.045, 0.045, 0.85, 0, 0, 0.36, wood), mkBox(0.06, 0.06, 0.05, 0.0, 0.0, 0.8, wood));
+  H.spear = new THREE.Group(); H.spear.add(mkBox(0.035, 0.035, 1.55, 0, 0, 0.55, wood), mkBox(0.05, 0.03, 0.26, 0, 0, 1.4, steel), mkBox(0.055, 0.05, 0.05, 0, 0, 1.22, rope));
+  H.bat = new THREE.Group(); H.bat.add(mkBox(0.04, 0.04, 0.35, 0, 0, 0.12, wood), mkBox(0.08, 0.08, 0.55, 0, 0, 0.62, wood), mkBox(0.03, 0.03, 0.03, 0.045, 0, 0.7, steel), mkBox(0.03, 0.03, 0.03, -0.045, 0.01, 0.6, steel), mkBox(0.03, 0.03, 0.03, 0, 0.045, 0.78, steel));
+  H.machete = new THREE.Group(); H.machete.add(mkBox(0.03, 0.11, 0.72, 0, 0, 0.58, blade), mkBox(0.045, 0.05, 0.26, 0, 0, 0.1, grip), mkBox(0.04, 0.04, 0.05, 0, 0.0, 0.2, steel));
   for (const k of Object.keys(H)) { H[k].visible = false; }
   return H;
+}
+
+// ------------------------------------------------------------------ look (character customisation)
+const SKINS = [null, '#f1c9a5', '#d9a47a', '#b97c52', '#8a5636', '#5b3a24'];
+const JACKETS = [null, '#3f6b4a', '#3a4f7a', '#7a3a3a', '#4a4a4f', '#c9b787'];
+const PANTS = [null, '#2f3a2c', '#2b3446', '#5a4a36', '#1e1e22', '#6b6e57'];
+const HEADS = ['helmet', 'cap', 'shemagh', 'ghutra', 'hair', 'none'];
+const HEAD_NAMES = { helmet: ['خوذة', 'Helmet'], cap: ['كاب', 'Cap'], shemagh: ['شماغ', 'Shemagh'], ghutra: ['غترة', 'Ghutra'], hair: ['شعر', 'Hair'], none: ['بدون', 'None'] };
+const DEFLOOK = { skin: 0, jacket: 0, pants: 0, head: 'helmet', vest: true, name: '' };
+const look = { ...DEFLOOK };
+try { Object.assign(look, JSON.parse(localStorage.getItem('gw3dLook') || '{}')); } catch (e) { /* storage blocked */ }
+const saveLook = () => { try { localStorage.setItem('gw3dLook', JSON.stringify(look)); } catch (e) { /* private mode */ } };
+const gm = (name, col) => new THREE.MeshStandardMaterial({ name, color: new THREE.Color(col), roughness: 0.85 });
+function headGear(kind) { // built in the neck's local space (head centre is about y 0.14, z 0.035, radius 0.125)
+  const out = [], add = (geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); out.push(m); return m; };
+  const sph = (r, ws = 14, hs = 10, phi = Math.PI * 2, th = Math.PI) => new THREE.SphereGeometry(r, ws, hs, 0, phi, 0, th);
+  if (kind === 'hair') { add(sph(0.138, 14, 10, Math.PI * 2, Math.PI * 0.55), gm('g_hair', '#1b1713'), 0, 0.16, 0.0); }
+  else if (kind === 'cap') {
+    add(sph(0.142, 14, 10, Math.PI * 2, Math.PI * 0.5), gm('g_cap', '#2f5d3a'), 0, 0.19, 0.0);
+    add(new THREE.BoxGeometry(0.2, 0.02, 0.14), gm('g_cap', '#2f5d3a'), 0, 0.2, 0.15);
+  } else if (kind === 'shemagh' || kind === 'ghutra') {
+    const base = kind === 'ghutra' ? '#f3f1ec' : '#c8342f', trim = kind === 'ghutra' ? '#e4e0d6' : '#f1ece4';
+    add(sph(0.148, 16, 12, Math.PI * 2, Math.PI * 0.62), gm('g_cloth', base), 0, 0.17, -0.005);
+    add(new THREE.BoxGeometry(0.34, 0.28, 0.06), gm('g_cloth', base), 0, 0.02, -0.13);       // back drape
+    add(new THREE.BoxGeometry(0.06, 0.24, 0.2), gm('g_cloth', base), 0.15, 0.04, -0.03);     // side drapes
+    add(new THREE.BoxGeometry(0.06, 0.24, 0.2), gm('g_cloth', base), -0.15, 0.04, -0.03);
+    add(new THREE.BoxGeometry(0.2, 0.012, 0.06), gm('g_trim', trim), 0, 0.2, 0.13);          // front fold
+    const ring = add(new THREE.TorusGeometry(0.14, 0.014, 6, 20), gm('g_igal', '#15161a'), 0, 0.23, -0.005, Math.PI / 2); ring.name = 'igal';
+  }
+  return out;
+}
+function buildPlayerProto() { // bakes the soldier GLB with the chosen colours and head gear
+  const root = A.playerSrc.clone(true), drop = [];
+  if (look.head !== 'helmet') drop.push('P_Helmet', 'P_Rim', 'P_Goggles', 'P_Strap');
+  if (!look.vest) drop.push('P_Vest', 'P_Pouch0', 'P_Pouch1', 'P_Pouch2');
+  for (const n of drop) { const o = root.getObjectByName(n); if (o && o.parent) o.parent.remove(o); }
+  const neck = root.getObjectByName('P_Neck');
+  if (neck) for (const m of headGear(look.head)) neck.add(m);
+  const sk = SKINS[look.skin], jk = JACKETS[look.jacket], pn = PANTS[look.pants];
+  const tint = (n, c) => { if (n === 'p_skin' && sk) c.set(sk); else if (n === 'p_jacket' && jk) c.set(jk); else if (n === 'p_pants' && pn) c.set(pn); };
+  return bakeRig(root, { tint, cast: true });
+}
+function rebuildPlayer() {
+  const old = player; const st = old ? { x: old.x, z: old.z, yaw: old.yaw } : null;
+  if (old) { scene.remove(old.obj); scene.remove(old.blob); old.obj.traverse((o) => { if (o.isMesh && o.geometry && o.material !== MAT_LIT) return; }); }
+  const prev = A.playerProto; A.playerProto = buildPlayerProto();
+  player = makePlayer(); if (st) Object.assign(player, st);
+  if (prev) prev.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+  player.obj.position.set(player.x, 0, player.z); setHeld();
 }
 function makePlayer() {
   const obj = A.playerProto.clone(true);
@@ -500,9 +760,9 @@ function setHeld() {
 
 // ------------------------------------------------------------------ zombies
 const ZTYPES = {
-  walker: { hp: 4, speed: 1.5, wander: 0.55, sight: 11, r: 0.5, dmg: 8, scale: 1.0, anim: 1.0 },
-  runner: { hp: 3, speed: 3.5, wander: 0.7, sight: 14, r: 0.45, dmg: 6, scale: 0.92, anim: 1.9 },
-  brute: { hp: 18, speed: 1.2, wander: 0.5, sight: 11, r: 0.85, dmg: 22, scale: 1.55, anim: 0.85 },
+  walker: { hp: 6, speed: 1.5, wander: 0.55, sight: 11, r: 0.5, dmg: 8, scale: 1.0, anim: 1.0 },
+  runner: { hp: 4, speed: 3.5, wander: 0.7, sight: 14, r: 0.45, dmg: 6, scale: 0.92, anim: 1.9 },
+  brute: { hp: 22, speed: 1.2, wander: 0.5, sight: 11, r: 0.85, dmg: 22, scale: 1.55, anim: 0.85 },
 };
 const alertTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.font = 'bold 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#fff'; g.strokeText('!', 32, 34); g.fillStyle = '#e8261f'; g.fillText('!', 32, 34); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const alerts = []; for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: alertTex, depthTest: false, transparent: true, fog: false })); sp.visible = false; sp.renderOrder = 10; scene.add(sp); alerts.push({ sp, t: 0, z: null }); }
@@ -654,10 +914,13 @@ function killZombie(z) {
   if (corpses.length > 14) { const old = corpses.shift(); removeZombie(old); }
 }
 function removeZombie(z) { scene.remove(z.obj); scene.remove(z.blob); z.matL.dispose(); const i = zombies.indexOf(z); if (i >= 0) zombies.splice(i, 1); }
+
+
+// ------------------------------------------------------------------ hurt / damage helpers
 function hurtPlayer(d) {
-  if (S.over) return; S.hp = Math.max(0, S.hp - d); S.hurtT = 0.35; S.shake = Math.min(0.6, S.shake + 0.25); sfx.hurt();
-  $('hurt').style.opacity = '1'; updateHud();
-  if (S.hp <= 0) gameOver();
+  if (S.over || S.sleep) return; S.hp = Math.max(0, S.hp - d); S.hurtT = 0.35; S.shake = Math.min(0.6, S.shake + 0.25); sfx.hurt();
+  $('hurt').style.opacity = '1'; if (P.fn) closePanel(); S.search = null; updateHud();
+  if (S.hp <= 0) die();
 }
 
 // ------------------------------------------------------------------ HUD helpers
@@ -670,12 +933,17 @@ function toast(txt, cls = '') {
 }
 const ICON = {
   fists: '<svg viewBox="0 0 36 20"><rect x="11" y="3" width="14" height="13" rx="4"/></svg>',
+  stick: '<svg viewBox="0 0 36 20"><path d="M7 18L29 4"/></svg>',
+  spear: '<svg viewBox="0 0 36 20"><path d="M5 18L27 6"/><path d="M26 2l7 5-8 2z"/></svg>',
+  bat: '<svg viewBox="0 0 36 20"><path d="M6 18L24 7"/><path d="M22 5l9 3-2 4z"/></svg>',
+  machete: '<svg viewBox="0 0 36 20"><path d="M6 17L20 8"/><path d="M19 7c5-4 10-4 12-1-4 4-9 6-12 8z"/></svg>',
   pistol: '<svg viewBox="0 0 36 20"><path d="M7 4h22v6H18l-2 7h-5l2-7H7z"/></svg>',
   axe: '<svg viewBox="0 0 36 20"><path d="M7 18L25 3"/><path d="M22 2c6 1 9 5 9 9-5-1-9-4-9-9z"/></svg>',
   katana: '<svg viewBox="0 0 36 20"><path d="M6 18L30 3"/><circle cx="8" cy="16" r="2.4"/></svg>',
   shotgun: '<svg viewBox="0 0 36 20"><path d="M3 8h30v4H13l-3 6H6l2-6H3z"/></svg>',
   rifle: '<svg viewBox="0 0 36 20"><path d="M2 9h32v3H15l-2 6H9l2-6H2z"/></svg>',
 };
+const wmax = (s) => s.max || WDEF[s.id].dur;
 function renderSlots() {
   const el = $('slots'); el.innerHTML = '';
   S.slots.forEach((s, i) => {
@@ -691,112 +959,365 @@ function updateSlotBars() {
   S.slots.forEach((s, i) => { const e = els[i]; if (!e) return; const r = s ? clamp(s.dur / WDEF[s.id].dur, 0, 1) : 0; e.querySelector('.db i').style.transform = `scaleX(${r})`; e.classList.toggle('warn', !!s && r < 0.25); });
 }
 function selectSlot(i) { if (!S.slots[i] || S.sel === i) return; S.sel = i; S.jamT = 0; setHeld(); renderSlots(); sfx.click(); }
+const hasGun = () => S.slots.some((s) => s && WDEF[s.id].kind === 'gun');
 function updateHud() {
   $('hpNum').textContent = Math.ceil(S.hp); $('hpFill').style.transform = `scaleX(${S.hp / 100})`;
-  $('nAmmo').textContent = S.ammo; $('nScrap').textContent = S.scrap; $('nMed').textContent = S.med;
-  $('chipAmmo').classList.toggle('low', S.ammo === 0); $('chipMed').classList.toggle('low', S.med === 0);
+  const ammo = bagCount('ammo'), med = bagCount('medkit') + bagCount('bandage');
+  $('nAmmo').textContent = ammo; $('nMed').textContent = med; $('nBag').textContent = `${S.bag.length}/${S.bagCap}`;
+  $('chipAmmo').style.display = hasGun() || ammo > 0 ? '' : 'none';
+  $('chipAmmo').classList.toggle('low', hasGun() && ammo === 0); $('chipMed').classList.toggle('low', med === 0); $('chipBag').classList.toggle('low', S.bag.length >= S.bagCap);
+  for (const [id, v] of [['nHunger', S.hunger], ['nThirst', S.thirst], ['nEnergy', S.energy]]) { const el = $(id); el.firstElementChild.nextElementSibling.firstElementChild.style.transform = `scaleX(${clamp(v / 100, 0, 1)})`; el.classList.toggle('low', v < 22); }
 }
 
-// ------------------------------------------------------------------ inventory
-function addWeapon(id, frac = 1) {
-  const d = WDEF[id], dur = Math.max(5, Math.round(d.dur * frac)), name = T().w[id];
-  const ex = S.slots.findIndex((s) => s && s.id === id);
-  if (ex >= 0) { const s = S.slots[ex]; s.dur = Math.min(d.dur, s.dur + Math.round(dur * 0.6)); toast(`${name} +`, 'rare'); }
-  else {
-    let idx = S.slots.findIndex((s) => !s);
-    if (idx < 0) {
-      let wi = -1, wr = 1e9; S.slots.forEach((s, i) => { const r = WDEF[s.id].rank * 10 + s.dur / WDEF[s.id].dur; if (r < wr) { wr = r; wi = i; } });
-      if (d.rank * 10 + frac > wr) { toast(T().swapped(T().w[S.slots[wi].id], name)); idx = wi; }
-      else { S.scrap = Math.min(99, S.scrap + 3); toast(`${T().got(3)} ${T().item.scrap}`); return; }
-    }
-    S.slots[idx] = { id, dur };
-    const cur = S.slots[S.sel];
-    if (!cur || S.sel === idx || d.rank > WDEF[cur.id].rank) S.sel = idx;
-    if (d.rank >= 3) toast(T().rare(name), 'rare'); else toast(`+ ${name}`);
-  }
-  sfx.pick(); setHeld(); renderSlots(); updateHud();
+// ------------------------------------------------------------------ inventory: weapons live in 4 hotbar slots, everything else in the bag
+function addWeapon(id, frac = 1, durAbs = null) {
+  const d = WDEF[id], dur = durAbs != null ? durAbs : Math.max(5, Math.round(d.dur * frac)), name = T().w[id];
+  const idx = S.slots.findIndex((s) => !s);
+  if (idx < 0) { toast(tr('خانات الأسلحة ممتلئة. ارمِ سلاحًا من الشنطة', 'Weapon slots are full. Drop one from the bag'), 'bad'); return false; }
+  S.slots[idx] = { id, dur, max: d.dur };
+  const cur = S.slots[S.sel];
+  if (!cur || d.rank > WDEF[cur.id].rank) S.sel = idx;
+  toast(d.rank >= 4 ? tr(`سلاح نادر: ${name}!`, `Rare weapon: ${name}!`) : `+ ${name}`, d.rank >= 4 ? 'rare' : '');
+  sfx.pick(); setHeld(); renderSlots(); updateHud(); return true;
 }
+function bestSlot() { let best = -1, br = -1; S.slots.forEach((q, j) => { if (q && WDEF[q.id].rank > br) { br = WDEF[q.id].rank; best = j; } }); return best; }
 function breakWeapon(i) {
   const s = S.slots[i]; if (!s) return; toast(T().broke(T().w[s.id]), 'bad'); sfx.snap(); S.slots[i] = null;
-  let best = -1, br = -1; S.slots.forEach((q, j) => { if (q && WDEF[q.id].rank > br) { br = WDEF[q.id].rank; best = j; } });
-  S.sel = best; S.jamT = 0; setHeld(); renderSlots();
+  S.sel = bestSlot(); S.jamT = 0; setHeld(); renderSlots();
 }
 function wear(item, n) { item.dur -= n; if (item.dur <= 0) breakWeapon(S.slots.indexOf(item)); else updateSlotBars(); }
-function useMedkit() {
-  if (!S.running || S.healT > 0) return;
-  if (S.hp >= 99.5) { toast(T().full); return; }
-  if (S.med <= 0) { toast(T().noMed, 'bad'); return; }
-  S.med--; S.healT = 1.4; S.healFrom = S.hp; S.healTo = Math.min(100, S.hp + 45); sfx.heal(); $('healBar').style.display = 'block'; updateHud();
+
+// ------------------------------------------------------------------ using items (food, water, heals)
+function useItem(id) {
+  const u = ITEM[id].use; if (!u || !S.running || S.sleep) return false;
+  if (S.healT > 0) return false;
+  const onlyHp = u.hp > 0 && !u.hunger && !u.thirst;
+  if (onlyHp && S.hp >= 99.5) { toast(tr('صحتك كاملة', 'Health is full')); return false; }
+  if (u.hunger && !u.thirst && !u.hp && S.hunger > 96) { toast(tr('مو جوعان', 'Not hungry')); return false; }
+  if (u.thirst && !u.hunger && !u.hp && S.thirst > 96) { toast(tr('مو عطشان', 'Not thirsty')); return false; }
+  if (!bagTake(id, 1)) return false;
+  if (u.hunger) S.hunger = clamp(S.hunger + u.hunger, 0, 100);
+  if (u.thirst) S.thirst = clamp(S.thirst + u.thirst, 0, 100);
+  if (u.hp > 0) { S.healT = u.time || 0.7; S.healDur = S.healT; S.healFrom = S.hp; S.healTo = Math.min(100, S.hp + u.hp); $('healBar').style.display = 'block'; sfx.heal(); }
+  else if (u.hp < 0) { S.hp = Math.max(1, S.hp + u.hp); S.hurtT = 0.3; $('hurt').style.opacity = '1'; sfx.hurt(); toast(tr('حسّيت بمغص...', 'Your stomach turns...'), 'bad'); }
+  if (u.hunger || u.thirst) { sfx.eat(); toast(`${itemName(id)}`); }
+  updateHud(); return true;
+}
+function quickHeal() { // H key / medkit chip
+  if (S.hp >= 99.5) { toast(tr('صحتك كاملة', 'Health is full')); return; }
+  const order = S.hp < 55 ? ['medkit', 'bandage'] : ['bandage', 'medkit'];
+  for (const id of order) if (bagCount(id) > 0) { useItem(id); return; }
+  toast(tr('ما عندك علاج', 'No healing items'), 'bad');
 }
 
-// ------------------------------------------------------------------ loot
-function rollLoot(c) {
-  if (c.fixed) return c.fixed;
-  const out = [], r = Math.random(), wp = (ids, ws) => { let t = Math.random() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < ids.length; i++) { t -= ws[i]; if (t <= 0) return ids[i]; } return ids[0]; };
-  switch (c.kind) {
-    case 'crate': out.push({ t: 'scrap', n: irand(1, 4) }, { t: 'ammo', n: irand(4, 10) }); if (r < 0.08) out.push({ t: 'medkit', n: 1 }); if (Math.random() < 0.04) out.push({ t: 'weapon', id: 'axe', f: rand(0.55, 1) }); break;
-    case 'bag': if (r < 0.35) out.push({ t: 'medkit', n: 1 }); out.push({ t: 'scrap', n: irand(1, 3) }, { t: 'ammo', n: irand(3, 6) }); break;
-    case 'car': out.push({ t: 'ammo', n: irand(6, 14) }, { t: 'scrap', n: irand(2, 6) }); if (r < 0.04) out.push({ t: 'weapon', id: 'shotgun', f: rand(0.55, 0.9) }); break;
-    case 'supply': out.push({ t: 'ammo', n: irand(10, 20) }, { t: 'scrap', n: irand(4, 8) }); if (r < 0.3) out.push({ t: 'medkit', n: 1 }); if (Math.random() < 0.25) out.push({ t: 'weapon', id: wp(['shotgun', 'rifle', 'katana', 'axe'], [4, 3, 1, 2]), f: rand(0.55, 1) }); break;
-    case 'chest': if (r < 0.85) out.push({ t: 'weapon', id: wp(['katana', 'rifle', 'shotgun'], [30, 35, 35]), f: rand(0.55, 1) }); out.push({ t: 'ammo', n: irand(10, 20) }, { t: 'scrap', n: irand(6, 10) }); break;
-    default: out.push({ t: 'scrap', n: 2 });
-  }
-  return out;
+// ------------------------------------------------------------------ panels (loot, bag, crafting, stations)
+const P = { fn: null, target: null };
+const PA = {};
+function openPanel(fn, target = null) { P.fn = fn; P.target = target; S.search = null; $('panel').classList.add('show'); renderPanel(); sfx.click(); }
+function closePanel() { P.fn = null; P.target = null; $('panel').classList.remove('show'); }
+function renderPanel() { if (P.fn) $('pCard').innerHTML = P.fn(); }
+$('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
+$('pCard').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; unlockAudio(); const f = PA[b.dataset.a]; if (f) f(b.dataset.i, b.dataset.j); if (P.fn) renderPanel(); });
+const row = (dot, name, sub, ct, btns) => `<div class="it"><i class="dot" style="background:${dot}"></i><div class="nm">${name}${sub ? `<small>${sub}</small>` : ''}</div>${ct ? `<span class="ct">${ct}</span>` : ''}${btns || ''}</div>`;
+const bt = (txt, a, i = '', cls = '', dis = false, j = '') => `<button class="${cls}" data-a="${a}" data-i="${i}" data-j="${j}"${dis ? ' disabled' : ''}>${txt}</button>`;
+const foot = (...b) => `<div class="cardfoot">${b.join('')}${bt(tr('إغلاق', 'Close'), 'close', '', 'cbtn')}</div>`;
+PA.close = () => closePanel();
+const pct = (s) => Math.round(s.dur / wmax(s) * 100) + '%';
+
+// ---- loot a container
+function pLoot(c) {
+  const rows = c.items.map((it, i) => (it.t === 'weapon'
+    ? row('#cbd5e1', T().w[it.id], `${tr('سلاح', 'Weapon')} · ${Math.round(it.dur / WDEF[it.id].dur * 100)}%`, '', bt(tr('خذ', 'Take'), 'take', i, 'go'))
+    : row(ITEM[it.id].col, itemName(it.id), '', '×' + it.n, bt(tr('خذ', 'Take'), 'take', i, 'go')))).join('') || `<div class="sub">${tr('فاضي', 'Empty')}</div>`;
+  return `<h2>${cname(c)}</h2><div class="sub">${tr('خذ اللي تحتاجه وخلّ الباقي', 'Take what you need, leave the rest')} · ${tr('الشنطة', 'Bag')} ${S.bag.length}/${S.bagCap}</div>${rows}${foot(bt(tr('خذ الكل', 'Take all'), 'takeAll', '', 'cbtn go', !c.items.length))}`;
 }
-function openContainer(c) {
-  setLooted(c, true); sfx.open(); S.looted++; if (c.kind !== 'start') makeNoise(c.x, c.z, 6, false);
-  for (const it of rollLoot(c)) {
-    if (it.t === 'ammo') { const n = Math.min(it.n, 99 - S.ammo); S.ammo += n; if (n > 0) toast(`${T().got(n)} ${T().item.ammo}`); }
-    else if (it.t === 'scrap') { const n = Math.min(it.n, 99 - S.scrap); S.scrap += n; if (n > 0) toast(`${T().got(n)} ${T().item.scrap}`); }
-    else if (it.t === 'medkit') { if (S.med < 5) { S.med++; toast(`${T().got(1)} ${T().item.medkit}`); sfx.pick(); } }
-    else if (it.t === 'weapon') addWeapon(it.id, it.f || 1);
-  }
+function afterTake(c) { if (!c.items.length) { finishContainer(c); closePanel(); } updateHud(); }
+PA.take = (i) => {
+  const c = P.target; const it = c.items[+i]; if (!it) return;
+  if (it.t === 'weapon') { if (addWeapon(it.id, 1, it.dur)) c.items.splice(+i, 1); }
+  else { const a = bagAdd(it.id, it.n); if (a > 0) { sfx.pick(); toast(`+${a} ${itemName(it.id)}`); it.n -= a; if (it.n <= 0) c.items.splice(+i, 1); } else toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); }
+  afterTake(c);
+};
+PA.takeAll = () => {
+  const c = P.target; for (let i = c.items.length - 1; i >= 0; i--) { const it = c.items[i]; if (it.t === 'weapon') { if (addWeapon(it.id, 1, it.dur)) c.items.splice(i, 1); } else { const a = bagAdd(it.id, it.n); if (a > 0) { it.n -= a; if (it.n <= 0) c.items.splice(i, 1); } } }
+  if (c.items.length) toast(tr('بقي أغراض ما اتسع لها مكان', 'Some items did not fit'), 'bad'); else sfx.pick();
+  afterTake(c);
+};
+function finishContainer(c) { if (c.kind === 'corpse') removeContainer(c); else setLooted(c, true); }
+function revealContainer(c) {
+  c.revealed = true; c.items = rollLoot(c); sfx.open();
+  if (c.kind !== 'corpse' && c.kind !== 'start') { S.looted++; makeNoise(c.x, c.z, 6, false); }
+  openPanel(() => pLoot(c), c);
+}
+
+// ---- bag
+function pBag() {
+  let h = `<h2>${tr('الشنطة', 'Bag')} <small style="opacity:.6;font-size:13px">${S.bag.length}/${S.bagCap}</small></h2>`;
+  h += `<div class="sub">${tr('جوع', 'Food')} ${Math.round(S.hunger)}% · ${tr('عطش', 'Water')} ${Math.round(S.thirst)}% · ${tr('طاقة', 'Rest')} ${Math.round(S.energy)}%</div>`;
+  if (!S.bag.length) h += `<div class="sub">${tr('الشنطة فاضية', 'The bag is empty')}</div>`;
+  S.bag.forEach((s, i) => { const u = ITEM[s.id].use; h += row(ITEM[s.id].col, itemName(s.id), u ? useHint(s.id) : '', '×' + s.n, (u ? bt(tr('استخدم', 'Use'), 'use', i, 'go') : '') + bt(tr('ارمِ', 'Drop'), 'drop', i)); });
+  const ws = S.slots.map((s, i) => (s ? row('#cbd5e1', T().w[s.id], `${tr('متانة', 'Durability')} ${pct(s)}`, '', bt(tr('ارمِ', 'Drop'), 'dropW', i)) : '')).join('');
+  if (ws) h += `<h3>${tr('الأسلحة', 'Weapons')}</h3>${ws}`;
+  return h + foot(bt(tr('الصناعة', 'Craft'), 'openCraft', '', 'cbtn'));
+}
+PA.use = (i) => { const s = S.bag[+i]; if (s) useItem(s.id); };
+PA.drop = (i) => { const s = S.bag[+i]; if (!s) return; S.bag.splice(+i, 1); toast(tr(`رميت ${itemName(s.id)}`, `Dropped ${itemName(s.id)}`)); updateHud(); };
+PA.dropW = (i) => { const s = S.slots[+i]; if (!s) return; S.slots[+i] = null; if (S.sel === +i) S.sel = bestSlot(); setHeld(); renderSlots(); updateHud(); };
+PA.openCraft = () => openPanel(() => pCraft());
+const openBag = () => { if (S.running && !S.sleep) openPanel(pBag); };
+
+// ---- crafting
+const nearSite = (kind, extra = 0.8) => SITES.find((s) => s.kind === kind && Math.hypot(s.x - player.x, s.z - player.z) < s.r + extra);
+function recipeState(r) {
+  const lvl = r.st.startsWith('bench') ? +r.st.slice(5) : 0;
+  if (lvl) { if (!nearSite('bench')) return { ok: false, why: tr('عند الورشة', 'At the workbench') }; if (S.base.bench < lvl) return { ok: false, why: tr(`الورشة مستوى ${lvl}`, `Workbench level ${lvl}`) }; }
+  if (r.st === 'fire') { if (!nearSite('fire')) return { ok: false, why: tr('عند النار', 'At the campfire') }; if (S.base.fire <= 0) return { ok: false, why: tr('أشعل النار أول', 'Light the fire first') }; }
+  if (r.st === 'grill') { if (!S.base.grill) return { ok: false, why: tr('ابنِ الشواية', 'Build the grill') }; if (!nearSite('grill')) return { ok: false, why: tr('عند الشواية', 'At the grill') }; if (S.base.fire <= 0) return { ok: false, why: tr('أشعل النار أول', 'Light the fire first') }; }
+  if (r.once && S.base[r.once]) return { ok: false, why: tr('تم', 'Done') };
+  if (r.out.w && !S.slots.some((s) => !s)) return { ok: false, why: tr('خانات الأسلحة ممتلئة', 'Weapon slots full') };
+  if (!hasAll(r.cost)) return { ok: false, why: '' };
+  return { ok: true, why: '' };
+}
+function recipeRow(r) {
+  const st = recipeState(r), locked = st.why && !hasAll(r.cost) === false && !st.ok;
+  return `<div class="it${!st.ok && st.why ? ' locked' : ''}"><i class="dot" style="background:${r.out.w ? '#cbd5e1' : r.out.i ? ITEM[r.out.i].col : '#e2d6b8'}"></i><div class="nm">${r[lang]}<small>${r[lang === 'ar' ? 'dar' : 'den']}</small><div class="req">${costHtml(r.cost)}${st.why ? ` · <b class="no">${st.why}</b>` : ''}</div></div>${bt(tr('اصنع', 'Craft'), 'craft', r.id, 'go', !st.ok)}</div>`;
+}
+function pCraft() {
+  let h = `<h2>${tr('الصناعة', 'Crafting')}</h2><div class="sub">${tr('الورشة والنار لها وصفات أكثر', 'The workbench and the fire unlock more')}</div>`;
+  if (nearSite('bench') && S.base.bench >= 1) h += benchExtras();
+  h += RECIPES.map(recipeRow).join('');
+  return h + foot();
+}
+PA.craft = (id) => {
+  const r = RECIPES.find((q) => q.id === id); if (!r || !recipeState(r).ok) return;
+  payCost(r.cost); sfx.craft();
+  if (r.out.w) { addWeapon(r.out.w, 1); S.flags.craftW = (S.flags.craftW || 0) + 1; if (r.out.w === 'stick') S.flags.stick = 1; if (r.out.w === 'spear' || r.out.w === 'bat' || r.out.w === 'machete') S.flags.wpn2 = 1; }
+  else if (r.out.bag) { S.base.bagUp = true; S.bagCap += CFG.bagUp; toast(tr(`+${CFG.bagUp} خانات في الشنطة`, `+${CFG.bagUp} bag slots`), 'rare'); }
+  else { const a = bagAdd(r.out.i, r.out.n); if (a < r.out.n) toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); else toast(`+${r.out.n} ${itemName(r.out.i)}`); }
   updateHud();
+};
+
+// ---- workbench: upgrade + repair
+function benchExtras() {
+  const L = S.base.bench; let h = '';
+  if (L < 3) { const cost = UPG.bench[L]; h += `<div class="it"><i class="dot" style="background:#ffb066"></i><div class="nm">${tr(`طوّر الورشة إلى مستوى ${L + 1}`, `Upgrade workbench to level ${L + 1}`)}<small>${[tr('وصفات أكثر وتصليح أسرع', 'More recipes, cheaper repairs'), tr('ساطور وعلبة إسعاف', 'Machete and medkits'), tr('ذخيرة وتصليح ممتاز', 'Ammo and the best repairs')][L]}</small><div class="req">${costHtml(cost)}</div></div>${bt(tr('طوّر', 'Upgrade'), 'upBench', '', 'go', !hasAll(cost))}</div>`; }
+  const rows = S.slots.map((s, i) => { if (!s) return ''; const miss = wmax(s) - s.dur, rate = REPAIR_RATE[L - 1], need = Math.ceil(miss / rate), floor = WDEF[s.id].dur * CFG.repairFloor; const capped = wmax(s) <= floor + 0.01; return row('#cbd5e1', T().w[s.id], `${pct(s)} · ${tr('الحد الأعلى', 'max')} ${Math.round(wmax(s) / WDEF[s.id].dur * 100)}%`, miss > 0.5 ? `${need} ${itemName('scrap')}` : '', bt(tr('صلّح', 'Repair'), 'repairW', i, 'go', miss < 0.5 || bagCount('scrap') < 1)); }).join('');
+  if (rows) h += `<h3>${tr('تصليح الأسلحة (كل تصليح ينقص المتانة القصوى قليلاً)', 'Repair weapons (each repair lowers the max a little)')}</h3>${rows}`;
+  return h + `<h3>${tr('وصفات', 'Recipes')}</h3>`;
+}
+PA.upBench = () => { const L = S.base.bench; if (L >= 3 || !hasAll(UPG.bench[L])) return; payCost(UPG.bench[L]); S.base.bench = L + 1; applyBase(); sfx.craft(); toast(L === 0 ? tr('أصلحت الورشة!', 'Workbench repaired!') : tr(`الورشة مستوى ${L + 1}`, `Workbench level ${L + 1}`), 'rare'); updateHud(); saveGame(); };
+PA.repairW = (i) => {
+  const s = S.slots[+i]; if (!s || !S.base.bench) return; const L = S.base.bench, rate = REPAIR_RATE[L - 1], miss = wmax(s) - s.dur; if (miss < 0.5) return;
+  const have = bagCount('scrap'); if (!have) return; const use = Math.min(Math.ceil(miss / rate), have);
+  s.dur = Math.min(wmax(s), s.dur + use * rate); bagTake('scrap', use);
+  s.max = Math.max(WDEF[s.id].dur * CFG.repairFloor, wmax(s) - WDEF[s.id].dur * CFG.repairLoss); s.dur = Math.min(s.dur, s.max);
+  sfx.craft(); updateSlotBars(); updateHud();
+};
+
+// ---- campfire
+function pFire() {
+  const f = S.base.fire, full = f >= CFG.fuelMax - 0.01;
+  let h = `<h2>${tr('النار', 'Campfire')}</h2><div class="sub">${f > 0 ? tr(`مشتعلة · باقي ${f.toFixed(1)} ساعة`, `Burning · ${f.toFixed(1)} h of fuel left`) : tr('مطفية. أضف حطب عشان تشتعل', 'Out. Add wood to light it')}</div>`;
+  h += `<div class="it"><i class="dot" style="background:#b9824a"></i><div class="nm">${tr('أضف حطب', 'Add wood')}<small>+${CFG.fuelPerWood} ${tr('ساعات', 'hours')} · ${tr('تعالج وتضيء وتغلي الماء', 'heals, lights and boils water')}</small><div class="req">${costHtml({ wood: 1 })}</div></div>${bt(tr('أضف', 'Add'), 'addWood', '', 'go', bagCount('wood') < 1 || full)}</div>`;
+  h += RECIPES.filter((r) => r.st === 'fire').map(recipeRow).join('');
+  return h + foot();
+}
+PA.addWood = () => { if (bagCount('wood') < 1 || S.base.fire >= CFG.fuelMax - 0.01) return; bagTake('wood', 1); const was = S.base.fire; S.base.fire = Math.min(CFG.fuelMax, S.base.fire + CFG.fuelPerWood); if (was <= 0) { S.flags.fire = 1; sfx.heal(); banner(tr('اشتعلت النار', 'The fire is lit'), 1400); } sfx.craft(); applyBase(); };
+
+// ---- tent: repair, upgrade, sleep, save
+function pTent() {
+  const L = S.base.tent; let h = `<h2>${tr('الخيمة', 'Tent')}</h2>`;
+  if (L === 0) { const c = UPG.tent[0]; h += `<div class="sub">${tr('ممزقة. أصلحها عشان تنام وتحفظ', 'Torn. Fix it to sleep and save')}</div><div class="it"><i class="dot" style="background:#e2d6b8"></i><div class="nm">${tr('أصلح الخيمة', 'Repair the tent')}<div class="req">${costHtml(c)}</div></div>${bt(tr('أصلح', 'Repair'), 'upTent', '', 'go', !hasAll(c))}</div>`; return h + foot(); }
+  h += `<div class="sub">${tr('نام عشان ترجع طاقتك وتقصّر الليل (يقل الجوع والعطش أبطأ)', 'Sleep to recover and skip the night (hunger and thirst drain slower)')}</div>`;
+  h += `<div class="it"><i class="dot" style="background:#b48be8"></i><div class="nm">${tr('نوم', 'Sleep')}<small>${tr('يحفظ التقدم عند الاستيقاظ', 'Saves when you wake up')}</small></div>${bt(tr('نام', 'Sleep'), 'sleep', '', 'go')}</div>`;
+  h += `<div class="it"><i class="dot" style="background:#5fe08a"></i><div class="nm">${tr('احفظ الآن', 'Save now')}</div>${bt(tr('احفظ', 'Save'), 'saveNow')}</div>`;
+  if (L < 2) { const c = UPG.tent[1]; h += `<div class="it"><i class="dot" style="background:#e2d6b8"></i><div class="nm">${tr('أضف سرير', 'Add a bed')}<small>${tr('نوم أريح: طاقة أسرع', 'Better rest: faster recovery')}</small><div class="req">${costHtml(c)}</div></div>${bt(tr('ابنِ', 'Build'), 'upTent', '', 'go', !hasAll(c))}</div>`; }
+  return h + foot();
+}
+PA.upTent = () => { const L = S.base.tent; if (L >= 2 || !hasAll(UPG.tent[L])) return; payCost(UPG.tent[L]); S.base.tent = L + 1; applyBase(); sfx.craft(); toast(L === 0 ? tr('أصلحت الخيمة!', 'Tent repaired!') : tr('أضفت سرير', 'Bed added'), 'rare'); updateHud(); saveGame(); };
+PA.saveNow = () => { saveGame(true); };
+PA.sleep = () => startSleep();
+
+// ---- build sites (grill / storage), storage chest, water barrel
+function pBuild(kind) {
+  const c = UPG[kind], ok = S.base.bench >= 1; const nm = kind === 'grill' ? tr('شواية', 'Grill') : tr('صندوق التخزين', 'Storage chest');
+  const sub = kind === 'grill' ? tr('اشوي اللحم عند النار', 'Cook meat over the fire') : tr(`12 خانة تنجو لو مت`, '12 slots that survive your death');
+  return `<h2>${tr('ابنِ', 'Build')} ${nm}</h2><div class="sub">${sub}${ok ? '' : ' · ' + tr('تحتاج الورشة مصلحة', 'Needs a repaired workbench')}</div><div class="it"><i class="dot" style="background:#ffb066"></i><div class="nm">${nm}<div class="req">${costHtml(c)}</div></div>${bt(tr('ابنِ', 'Build'), 'build', kind, 'go', !ok || !hasAll(c))}</div>${foot()}`;
+}
+PA.build = (kind) => { if (S.base.bench < 1 || !hasAll(UPG[kind])) return; payCost(UPG[kind]); S.base[kind === 'grill' ? 'grill' : 'storage'] = true; applyBase(); sfx.craft(); toast(tr('تم البناء', 'Built'), 'rare'); closePanel(); saveGame(); };
+function pGrill() { return `<h2>${tr('الشواية', 'Grill')}</h2><div class="sub">${S.base.fire > 0 ? tr('النار مشتعلة', 'The fire is lit') : tr('أشعل النار أول', 'Light the fire first')}</div>${RECIPES.filter((r) => r.st === 'grill').map(recipeRow).join('')}${foot()}`; }
+const STORE_CAP = 12;
+function pStore() {
+  let h = `<h2>${tr('صندوق التخزين', 'Storage')} <small style="opacity:.6;font-size:13px">${S.base.store.length}/${STORE_CAP}</small></h2><div class="sub">${tr('أغراضك هنا تنجو لو مت', 'Items here survive your death')}</div>`;
+  h += `<h3>${tr('في الصندوق', 'In storage')}</h3>` + (S.base.store.map((s, i) => row(ITEM[s.id].col, itemName(s.id), '', '×' + s.n, bt(tr('خذ', 'Take'), 'unstore', i, 'go'))).join('') || `<div class="sub">${tr('فاضي', 'Empty')}</div>`);
+  h += `<h3>${tr('في الشنطة', 'In your bag')}</h3>` + (S.bag.map((s, i) => row(ITEM[s.id].col, itemName(s.id), '', '×' + s.n, bt(tr('خزّن', 'Store'), 'store', i))).join('') || `<div class="sub">${tr('فاضية', 'Empty')}</div>`);
+  return h + foot();
+}
+PA.store = (i) => { const s = S.bag[+i]; if (!s) return; const a = stackAdd(S.base.store, STORE_CAP, s.id, s.n); if (!a) { toast(tr('الصندوق ممتلئ', 'Storage is full'), 'bad'); return; } s.n -= a; if (s.n <= 0) S.bag.splice(+i, 1); sfx.pick(); updateHud(); };
+PA.unstore = (i) => { const s = S.base.store[+i]; if (!s) return; const a = stackAdd(S.bag, S.bagCap, s.id, s.n); if (!a) { toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); return; } s.n -= a; if (s.n <= 0) S.base.store.splice(+i, 1); sfx.pick(); updateHud(); };
+
+// ------------------------------------------------------------------ the action button: one nearest thing to interact with
+function nearestAct() {
+  const p = player; let best = null, bd = 1e9;
+  const test = (kind, ref, x, z, r) => { const d = Math.hypot(x - p.x, z - p.z); if (d < r && d - r < bd) { bd = d - r; best = { kind, ref }; } };
+  for (const c of containers) if (!c.looted) test('cont', c, c.x, c.z, c.sr);
+  for (const n of NODES) if (n.on) test('node', n, n.x, n.z, 1.8);
+  for (const s of SITES) { if (s.kind === 'sand' && S.base.sand.includes(s.i)) continue; test(s.kind, s, s.x, s.z, s.r); }
+  return best;
+}
+const NODE_NAME = { wood: ['اجمع حطب', 'Gather wood'], scrap: ['اجمع خردة', 'Gather scrap'], cloth: ['اجمع قماش', 'Gather cloth'] };
+function actLabel(a) {
+  const b = S.base;
+  switch (a.kind) {
+    case 'cont': { const c = a.ref; return [c.kind === 'corpse' ? tr('استرجع أغراضك', 'Recover your gear') : c.revealed ? tr(`افتح ${cname(c)}`, `Open ${cname(c)}`) : tr(`فتّش ${cname(c)}`, `Search ${cname(c)}`), c.revealed ? '' : tr('قف ساكن أثناء التفتيش', 'Stand still while searching')]; }
+    case 'node': return [NODE_NAME[a.ref.type][lang === 'ar' ? 0 : 1], ''];
+    case 'fire': return [b.fire > 0 ? tr('النار', 'Campfire') : tr('أشعل النار', 'Light the fire'), b.fire > 0 ? tr(`باقي ${b.fire.toFixed(1)} س`, `${b.fire.toFixed(1)} h left`) : tr('تحتاج حطب', 'Needs wood')];
+    case 'bench': return [b.bench === 0 ? tr('أصلح الورشة', 'Repair workbench') : tr('الورشة', 'Workbench'), b.bench === 0 ? tr('مكسورة', 'Broken') : tr(`مستوى ${b.bench}`, `Level ${b.bench}`)];
+    case 'tent': return [b.tent === 0 ? tr('أصلح الخيمة', 'Repair the tent') : tr('الخيمة', 'Tent'), b.tent === 0 ? tr('ممزقة', 'Torn') : tr('نوم وحفظ', 'Sleep and save')];
+    case 'grill': return [b.grill ? tr('الشواية', 'Grill') : tr('ابنِ شواية', 'Build a grill'), ''];
+    case 'storage': return [b.storage ? tr('صندوق التخزين', 'Storage') : tr('ابنِ صندوق تخزين', 'Build storage'), ''];
+    case 'barrel': return [tr('برميل الماء', 'Water barrel'), tr(`${b.water} متوفر`, `${b.water} ready`)];
+    case 'sand': return [tr('ابنِ أكياس رمل', 'Build sandbags'), costText(UPG.sand)];
+  }
+  return ['', ''];
+}
+const costText = (c) => Object.keys(c).map((k) => `${c[k]} ${itemName(k)}`).join(' + ');
+function doAct() {
+  if (!S.running || S.over || S.sleep || P.fn || !S.act) return; const a = S.act, b = S.base; unlockAudio();
+  switch (a.kind) {
+    case 'cont': { const c = a.ref; if (c.revealed) { openPanel(() => pLoot(c), c); break; } S.search = { c, prog: 0 }; if (!c.noised) { c.noised = true; makeNoise(c.x, c.z, 5, false); } break; }
+    case 'node': { const n = a.ref; const [id, lo, hi] = n.y; let q = irand(lo, hi); if (id === 'scrap' && Math.random() < 0.5) q = 1; const got = bagAdd(id, q); if (!got) { toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); break; } n.on = false; n.respH = S.totalH + CFG.nodeRespawnH * rand(0.9, 1.2); nodeSet(n); sfx.pick(); toast(`+${got} ${itemName(id)}`); if (id === 'scrap' && Math.random() < 0.2) { const k = bagAdd('nails', irand(1, 2)); if (k) toast(`+${k} ${itemName('nails')}`); } break; }
+    case 'fire': openPanel(pFire); break;
+    case 'bench': openPanel(() => pCraft(), null); break;
+    case 'tent': openPanel(pTent); break;
+    case 'grill': openPanel(b.grill ? pGrill : () => pBuild('grill')); break;
+    case 'storage': openPanel(b.storage ? pStore : () => pBuild('storage')); break;
+    case 'barrel': { if (b.water <= 0) { toast(tr('البرميل فاضي. ينتظر المطر', 'The barrel is empty. Wait for rain'), 'bad'); break; } if (!bagAdd('water_dirty', 1)) { toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); break; } b.water--; applyBase(); sfx.pick(); toast(`+1 ${itemName('water_dirty')}`); break; }
+    case 'sand': { if (b.bench < 0) break; if (!hasAll(UPG.sand)) { toast(tr('تحتاج: ', 'Needs: ') + costText(UPG.sand), 'bad'); break; } payCost(UPG.sand); b.sand.push(a.ref.i); applyBase(); sfx.craft(); toast(tr('بنيت أكياس رمل', 'Sandbags built')); break; }
+  }
+}
+// bench uses the craft panel (it shows upgrades and repairs when you stand next to it)
+function updateAct(dt) {
+  S.actT -= dt; const btn = $('act');
+  if (S.search) { btn.style.display = 'none'; return; }
+  if (S.actT <= 0) { S.actT = 0.1; S.act = nearestAct(); }
+  if (!S.act || P.fn || !S.running || S.sleep) { btn.style.display = 'none'; return; }
+  const [l, s] = actLabel(S.act); btn.style.display = 'block';
+  btn.innerHTML = `${l}<kbd>E</kbd>${s ? `<small>${s}</small>` : ''}`;
+}
+// ------------------------------------------------------------------ search progress (manual: you start it, then stand still)
+function updateSearch(dt) {
+  const q = S.search, bar = $('search'); if (!q) { if (!S.showRepair) bar.style.display = 'none'; return; }
+  const c = q.c;
+  if (player.speed > 0.3 || Math.hypot(c.x - player.x, c.z - player.z) > c.sr + 0.6) { S.search = null; bar.style.display = 'none'; return; }
+  q.prog += dt; S.tickT -= dt; if (S.tickT <= 0) { S.tickT = 0.28; sfx.tick(); }
+  bar.style.display = 'block'; $('searchLabel').textContent = tr('تفتيش...', 'Searching...'); $('searchFill').style.transform = `scaleX(${clamp(q.prog / c.K.need, 0, 1)})`;
+  if (q.prog >= c.K.need) { S.search = null; bar.style.display = 'none'; revealContainer(c); }
 }
 function updateContainers(dt) {
-  const p = player; let near = null, nd = 1e9;
   for (const c of containers) {
-    if (c.looted) { if (c.respawn && (c.respT -= dt) <= 0 && Math.hypot(c.x - p.x, c.z - p.z) > 20) setLooted(c, false); continue; }
-    const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < c.sr && d < nd) { nd = d; near = c; }
+    if (c.looted) { if (c.respawn && S.totalH >= c.respH && Math.hypot(c.x - player.x, c.z - player.z) > 20) setLooted(c, false); }
+    else if (c.kind === 'corpse' && S.totalH >= c.expH) removeContainer(c);
   }
-  if (S.searchC && S.searchC !== near) S.searchC.prog = Math.max(0, S.searchC.prog - 0.3);
-  S.searchC = near;
-  if (near) {
-    if (p.speed < 0.3) {
-      if (!near.noised) { near.noised = true; makeNoise(near.x, near.z, 5, false); }
-      near.prog += dt; S.tickT -= dt; if (S.tickT <= 0) { S.tickT = 0.28; sfx.tick(); }
-      if (near.prog >= near.K.need) { openContainer(near); S.searchC = null; }
-    } else near.prog = Math.max(0, near.prog - dt * 0.6);
-  }
-  // pulse the glow rings
   const k = 0.42 + 0.22 * Math.sin(S.t * 3.2); for (const m of Object.values(ringMats)) m.opacity = k;
 }
-
-// ------------------------------------------------------------------ base: campfire heals, workbench repairs
-function updateBase(dt) {
-  const p = player; let bar = -1, label = '';
-  const dF = Math.hypot(p.x, p.z);
-  if (dF < 3.6 && S.hp < 100 && S.healT <= 0) { S.hp = Math.min(100, S.hp + 2 * dt); updateHud(); }
-  const dB = Math.hypot(p.x - base.bench.x, p.z - base.bench.z);
-  if (dB < 2.7) {
-    let t = null, tr = 2; const cw = S.slots[S.sel];
-    if (cw && cw.dur < WDEF[cw.id].dur) t = cw; else for (const s of S.slots) { if (!s) continue; const r = s.dur / WDEF[s.id].dur; if (r < 0.999 && r < tr) { tr = r; t = s; } }
-    if (t && S.scrap > 0) {
-      const mx = WDEF[t.id].dur, add = Math.min(25 * dt, mx - t.dur); t.dur += add; S.repAcc = (S.repAcc || 0) + add;
-      while (S.repAcc >= 10 && S.scrap > 0) { S.repAcc -= 10; S.scrap--; updateHud(); }
-      updateSlotBars(); S.repT -= dt; if (S.repT <= 0) { S.repT = 0.22; sfx.tick(); }
-      bar = t.dur / mx; label = T().repair;
-    }
-  }
-  if (!S.searchC && bar >= 0) { $('search').style.display = 'block'; $('searchLabel').textContent = label; $('searchFill').style.transform = `scaleX(${bar})`; S.showRepair = true; }
-  else S.showRepair = false;
+function updateNodes() { for (const n of NODES) if (!n.on && S.totalH >= n.respH) { n.on = true; nodeSet(n); } }
+// a panel that points at a place closes when you walk away
+function updatePanelDistance() {
+  if (!P.fn) return; const t = P.target; if (!t) { if (S.act === null && P.fn !== pBag && P.fn !== pCraft && false) closePanel(); return; }
+  if (t.x != null && Math.hypot(t.x - player.x, t.z - player.z) > (t.sr || 3) + 2.2) closePanel();
 }
 
+// ------------------------------------------------------------------ base + needs
+function updateBase(dt, hours) {
+  const b = S.base, p = player;
+  if (b.fire > 0) { b.fire = Math.max(0, b.fire - hours); if (b.fire <= 0) { toast(tr('انطفأت النار', 'The fire went out'), 'bad'); applyBase(); } }
+  if (b.water < CFG.waterMax) { b.waterH += hours; if (b.waterH >= CFG.waterRefillH) { b.waterH = 0; b.water++; applyBase(); } }
+  if (b.fire > 0 && Math.hypot(p.x, p.z) < 3.6 && S.hp < 100 && S.healT <= 0 && S.hunger > 15 && S.thirst > 15 && !S.sleep) { S.hp = Math.min(100, S.hp + CFG.fireHeal * dt); updateHud(); }
+}
+function updateNeeds(dt, hours) {
+  const sl = S.sleep ? CFG.sleepDrain : 1;
+  S.hunger = clamp(S.hunger - CFG.hungerH * hours * sl, 0, 100); S.thirst = clamp(S.thirst - CFG.thirstH * hours * sl, 0, 100);
+  S.energy = S.sleep ? clamp(S.energy + CFG.sleepGain * (S.base.tent >= 2 ? 1.25 : 1) * hours, 0, 100) : clamp(S.energy - CFG.energyH * hours, 0, 100);
+  let d = 0; if (S.hunger <= 0) d += CFG.starve; if (S.thirst <= 0) d += CFG.dehydrate; if (S.energy <= 0) d += CFG.exhaust;
+  if (S.sleep) { S.hp = Math.min(100, S.hp + CFG.sleepHp * hours); d = 0; }
+  if (d > 0 && !S.over) { S.hp = Math.max(0, S.hp - d * dt); S.noteT = (S.noteT || 0) - dt; if (S.noteT <= 0) { S.noteT = 6; toast(S.thirst <= 0 ? tr('عطشان! اشرب', 'Dehydrated! Drink') : S.hunger <= 0 ? tr('جوعان! كُل', 'Starving! Eat') : tr('منهك! نم', 'Exhausted! Sleep'), 'bad'); } if (S.hp <= 0) die(); }
+  S.needT = (S.needT || 0) - dt; if (S.needT <= 0) { S.needT = 0.5; updateHud(); }
+}
+// ------------------------------------------------------------------ sleeping (time-lapse)
+const fadeEl = document.createElement('div'); fadeEl.id = 'fade'; fadeEl.style.cssText = 'position:fixed;inset:0;z-index:6;background:#02040a;opacity:0;pointer-events:none;transition:opacity .6s;display:flex;align-items:center;justify-content:center;font-size:22px;color:#9fb4d8;letter-spacing:2px'; document.body.appendChild(fadeEl);
+function startSleep() {
+  if (zombies.some((z) => (z.state === 'chase' || z.state === 'attack') && Math.hypot(z.x - player.x, z.z - player.z) < 30)) { toast(tr('ما تقدر تنام والخطر قريب', 'You cannot sleep with danger close'), 'bad'); return; }
+  const night = S.phase === 'night' || S.phase === 'dusk';
+  if (!night && S.energy > 75) { toast(tr('مو متعب الحين', 'You are not tired'), 'bad'); return; }
+  closePanel();
+  const target = night ? clamp((6.5 - S.clockH + 24) % 24, 2, 10) : clamp((100 - S.energy) / CFG.sleepGain, 2, 6);
+  S.sleep = { left: target, total: target }; fadeEl.textContent = tr('نوم...', 'Sleeping...'); fadeEl.style.opacity = '1'; S.search = null;
+}
+function updateSleep(dt) {
+  const sl = S.sleep; const hrs = Math.min(sl.left, dt * CFG.sleepSpeed * (1 + 0)); sl.left -= hrs;
+  advanceClock(hrs); updateNeeds(dt, hrs); updateBase(dt, hrs); updateNodes(); updateContainers(dt);
+  if (sl.left <= 0.001) { S.sleep = null; fadeEl.style.opacity = '0'; for (const z of [...zombies]) if (z.state !== 'dead' && Math.hypot(z.x, z.z) < 18) removeZombie(z); S.heat = 0; banner(T().phaseMsg[S.phase], 2200); sfx.dawn(); saveGame(); }
+}
+
+// ------------------------------------------------------------------ objectives (the tutorial thread, then open goals)
+const OBJS = [
+  { ar: 'اجمع 3 حطب من الأغصان حول القاعدة', en: 'Gather 3 wood from the branches around camp', done: () => (S.got.wood || 0) >= 3 },
+  { ar: 'أشعل النار: افتحها وأضف حطب', en: 'Light the campfire: open it and add wood', done: () => !!S.flags.fire },
+  { ar: 'اصنع عصا: افتح الصناعة (C) وخذ 2 حطب', en: 'Craft a stick: open Crafting (C), it costs 2 wood', done: () => !!S.flags.stick },
+  { ar: 'أصلح الورشة (حطب وخردة)', en: 'Repair the workbench (wood and scrap)', done: () => S.base.bench >= 1 },
+  { ar: 'اصنع رمح أو مضرب مسامير', en: 'Craft a spear or a nail bat', done: () => !!S.flags.wpn2 },
+  { ar: 'فتّش 3 صناديق بره القاعدة', en: 'Search 3 containers outside camp', done: () => S.looted >= 3 },
+  { ar: 'أصلح الخيمة عشان تنام وتحفظ', en: 'Repair the tent so you can sleep and save', done: () => S.base.tent >= 1 },
+  { ar: 'ابنِ 4 أكياس رمل زيادة', en: 'Build 4 extra sandbag segments', done: () => S.base.sand.length >= 6 },
+  { ar: 'اصمد لين اليوم الثالث', en: 'Survive until day 3', done: () => S.day >= 3 },
+  { ar: 'طوّر الورشة للمستوى 2', en: 'Upgrade the workbench to level 2', done: () => S.base.bench >= 2 },
+  { ar: 'ابنِ الشواية وصندوق التخزين', en: 'Build the grill and the storage chest', done: () => S.base.grill && S.base.storage },
+  { ar: 'اصمد لين اليوم السادس', en: 'Survive until day 6', done: () => S.day >= 6 },
+];
+function updateObjectives() {
+  let i = S.obj; while (i < OBJS.length && OBJS[i].done()) i++;
+  if (i !== S.obj) { S.obj = i; toast(tr('✓ أنجزت المهمة', '✓ Goal complete'), 'rare'); sfx.pick(); }
+  const el = $('obj'); if (!SET.hints || !S.running) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  $('objS').innerHTML = S.obj >= OBJS.length ? tr('اصمد وطوّر قاعدتك. لا يوجد هدف نهائي', 'Survive and grow your camp. There is no final goal') : `<b>${S.obj + 1}/${OBJS.length}</b> ${OBJS[S.obj][lang]}`;
+}
+
+// ------------------------------------------------------------------ death: your gear stays in a bag where you fell
+function makeCorpse() {
+  const items = S.bag.map((s) => ({ t: 'item', id: s.id, n: s.n })); S.slots.forEach((s) => { if (s) items.push({ t: 'weapon', id: s.id, dur: Math.max(1, Math.round(s.dur)) }); });
+  if (!items.length) return;
+  const c = addContainer('corpse', clamp(player.x, -WORLD + 2, WORLD - 2), clamp(player.z, -WORLD + 2, WORLD - 2), 0.5, { dyn: true, respawn: false, fixed: items });
+  c.expH = S.totalH + CFG.corpseH; return c;
+}
+function die() {
+  if (S.over) return; S.over = true; S.running = false; S.deaths++; sfx.die(); closePanel(); S.search = null; $('healBar').style.display = 'none'; S.healT = 0;
+  makeCorpse();
+  S.bag.length = 0; S.slots = [null, null, null, null]; S.sel = -1; setHeld(); renderSlots(); updateHud();
+  let best = S.day; try { best = Math.max(S.day, parseInt(localStorage.getItem('gw3dBest') || '0', 10) || 0); localStorage.setItem('gw3dBest', String(best)); } catch (e) { /* storage blocked */ }
+  const st = T().stats;
+  $('overStats').innerHTML = `<div><b>${S.day}</b>${st.days}</div><div><b>${Math.floor(S.totalH)}</b>${st.hours}</div><div><b>${S.kills}</b>${st.kills}</div><div><b>${S.looted}</b>${st.loot}</div><div><b>${S.deaths}</b>${st.deaths}</div><div><b>${best}</b>${st.best}</div>`;
+  $('overNote').textContent = tr('أغراضك بقيت في شنطة مكان موتك (تظهر في الخريطة الصغيرة ليوم كامل). القاعدة والصندوق سليمين.', 'Your gear stays in a bag where you fell (shown on the minimap for a full day). Your camp and storage are safe.');
+  saveGame(); $('over').classList.remove('hidden');
+}
+function respawn() {
+  S.over = false; S.hp = 50; S.hunger = Math.max(S.hunger, 60); S.thirst = Math.max(S.thirst, 60); S.energy = Math.max(S.energy, 60);
+  if (S.deaths >= 2) addWeapon('stick', 1);
+  player.x = BASE.tent.x + 2.2; player.z = BASE.tent.z + 3.4; player.yaw = 0; input.ax = 0; input.az = 1; S.heat = 0; S.hordeT = 0;
+  for (const z of [...zombies]) if (z.state !== 'dead' && Math.hypot(z.x - player.x, z.z - player.z) < 22) removeZombie(z);
+  S.running = true; $('over').classList.add('hidden'); updateHud(); banner(tr('صحيت في القاعدة', 'You wake at camp'), 1800);
+}
+
+
 // ------------------------------------------------------------------ clock, population, hordes
-function updateClock(dt) {
-  S.totalH += dt * 24 / DAY_LEN; S.clockH = (S.startH + S.totalH) % 24;
+function advanceClock(hours) {
+  S.totalH += hours; S.clockH = (S.startH + S.totalH) % 24;
   const ph = phaseOf(S.clockH);
-  if (ph !== S.phase) { S.phase = ph; banner(T().phaseMsg[ph], 2800); if (ph === 'dawn') sfx.dawn(); else if (ph === 'dusk' || ph === 'night') sfx.dusk(); }
+  if (ph !== S.phase) {
+    S.phase = ph;
+    if (!S.sleep) { banner(T().phaseMsg[ph], 2800); if (ph === 'dawn') sfx.dawn(); else if (ph === 'dusk' || ph === 'night') sfx.dusk(); }
+    if (ph === 'dawn') saveGame();
+  }
   S.day = Math.max(1, Math.floor((S.startH + S.totalH - 5 + 24) / 24));
   applySky(S.clockH);
 }
@@ -819,10 +1340,11 @@ function spawnAmbient() {
     createZombie(type, x, z, Math.random() < 0.5 ? 'wander' : 'idle'); return;
   }
 }
+function popTarget() { const d = Math.min(S.day - 1, 7); return Math.min(24, Math.round(S.phase === 'night' ? 5 + d * 1.6 : S.phase === 'day' ? 2 + d * 0.8 : 3.5 + d * 1.1)); }
 function updatePopulation(dt) {
-  S.popT -= dt; if (S.popT > 0) return; S.popT = 1.3;
+  S.popT -= dt; if (S.popT > 0) return; S.popT = 1.6;
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
-  const target = Math.min(26, Math.round((S.phase === 'night' ? 14 : S.phase === 'day' ? 5 : 9) + Math.min(S.day - 1, 6) * 1.2));
+  const target = popTarget();
   if (alive < target) spawnAmbient();
   else if (alive > target + 2) {
     let far = null, fd = 26 * 26; for (const z of zombies) { if (z.state === 'dead' || z.state === 'chase' || z.state === 'attack' || z.horde) continue; const d = (z.x - player.x) ** 2 + (z.z - player.z) ** 2; if (d > fd) { fd = d; far = z; } }
@@ -831,18 +1353,18 @@ function updatePopulation(dt) {
   for (const z of [...zombies]) if (z.state !== 'dead' && !z.horde && z.state !== 'chase' && z.state !== 'attack' && (z.x - player.x) ** 2 + (z.z - player.z) ** 2 > 60 * 60) removeZombie(z);
 }
 function triggerHorde() {
-  const n = Math.min(4 + S.day, 14), a0 = Math.random() * Math.PI * 2;
+  const n = Math.min(3 + S.day, 14), a0 = Math.random() * Math.PI * 2;
   for (let i = 0; i < n; i++) {
     const a = a0 + (Math.random() - 0.5) * 0.9, d = 28 + Math.random() * 7;
     const z = createZombie(rollType(), clamp(player.x + Math.cos(a) * d, -WORLD, WORLD), clamp(player.z + Math.sin(a) * d, -WORLD, WORLD), 'chase'); z.horde = true;
   }
-  S.heat = Math.max(0, S.heat - 45); S.hordeCd = 45; S.hordeT = 6; S.hordeDir = { x: Math.cos(a0), z: Math.sin(a0) };
+  S.heat = Math.max(0, S.heat - 45); S.hordeCd = 60; S.hordeT = 6; S.hordeDir = { x: Math.cos(a0), z: Math.sin(a0) };
   banner(T().horde, 2800); sfx.horn(); S.shake = 0.4;
 }
 function updateHeat(dt) {
   S.heat = Math.max(0, S.heat - (S.phase === 'night' ? 1.8 : 3) * dt); S.hordeCd = Math.max(0, S.hordeCd - dt);
   if (S.torch && SKY.dark > 0.4) S.heat += 0.25 * dt;
-  if (S.hordeCd <= 0 && S.heat > (S.phase === 'night' ? 55 : 80)) triggerHorde();
+  if (S.hordeCd <= 0 && S.day >= 2 && S.heat > (S.phase === 'night' ? 55 : 80)) triggerHorde();
   const ha = $('hordeArrow');
   if (S.hordeT > 0) {
     S.hordeT -= dt; ha.style.display = 'block'; const R = Math.min(innerWidth, innerHeight) * 0.36, ax = S.hordeDir.x, az = S.hordeDir.z;
@@ -850,6 +1372,311 @@ function updateHeat(dt) {
   } else ha.style.display = 'none';
   S.noiseLvl = Math.max(player.speed > 0.05 ? 5 : 0, S.noiseLvl - 16 * dt);
 }
+
+
+// ------------------------------------------------------------------ player
+function nearestZombie(maxD, awakeOnly) {
+  let best = null, bd = maxD * maxD;
+  for (const z of zombies) {
+    if (z.state === 'dead' || z.state === 'rising') continue;
+    const dx = z.x - player.x, dz = z.z - player.z, d2 = dx * dx + dz * dz; if (d2 > bd) continue;
+    if (awakeOnly && z.state !== 'chase' && z.state !== 'attack' && d2 > 9) continue;
+    bd = d2; best = z;
+  }
+  return best;
+}
+const slashGeos = {}; const slash = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, fog: false }));
+slash.visible = false; slash.position.y = 0.55; scene.add(slash); let slashT = 0;
+function showSlash(id, d, yaw) {
+  const g = slashGeos[id] || (slashGeos[id] = new THREE.RingGeometry(d.reach * 0.5, d.reach, 24, 1, Math.PI / 2 - d.arc * Math.PI / 360, d.arc * Math.PI / 180).rotateX(Math.PI / 2));
+  slash.geometry = g; slash.position.x = player.x; slash.position.z = player.z; slash.rotation.y = yaw; slash.visible = true; slashT = 0.17;
+}
+function useWeapon(w) {
+  const p = player, d = w.def;
+  if (d.kind === 'gun') {
+    if (bagCount('ammo') < d.ammo) { p.cd = 0.3; sfx.click(); if (S.t - (S.noAmmoT || 0) > 1.5) { S.noAmmoT = S.t; toast(T().noAmmo, 'bad'); } return; }
+    if (w.item.dur / wmax(w.item) < 0.2 && Math.random() < 0.15) { S.jamT = 0.9; p.cd = 0.9; toast(T().jam, 'bad'); sfx.click(); return; }
+    bagTake('ammo', d.ammo); p.cd = d.rate; fireGun(d); sfx[d.sfx](); S.heat += d.heat; makeNoise(p.x, p.z, d.noise);
+    updateHud(); wear(w.item, d.durCost || 1);
+  } else {
+    p.cd = d.rate; p.swingT = 0; sfx.swing();
+    const ax = input.ax, az = input.az, half = d.arc * Math.PI / 360, aim = Math.atan2(ax, az); let n = 0;
+    for (const z of zombies) {
+      if (z.state === 'dead' || z.state === 'rising') continue;
+      const dx = z.x - p.x, dz = z.z - p.z, dist = Math.hypot(dx, dz); if (dist > d.reach + z.r) continue;
+      if (Math.abs(angDiff(aim, Math.atan2(dx, dz))) < half || dist < z.r + 0.5) { damageZombie(z, d.dmg, dx, dz, true, d.knock); n++; }
+    }
+    for (const q of barrels) { if (q.dead) continue; const dx = q.x - p.x, dz = q.z - p.z; if (Math.hypot(dx, dz) < d.reach + 0.4 && Math.abs(angDiff(aim, Math.atan2(dx, dz))) < half) { q.hp -= 1; sfx.hit(); if (q.hp <= 0) explodeBarrel(q); } }
+    if (n) { sfx.thud(); S.shake = Math.min(0.5, S.shake + 0.08 * n); }
+    showSlash(w.id, d, aim); makeNoise(p.x, p.z, d.noise, false); S.heat += d.heat;
+    if (w.item) wear(w.item, 1);
+  }
+}
+const aimAssist = () => SET.aim || Q.has('auto');
+function updatePlayer(dt) {
+  const p = player;
+  let mx = input.mx, mz = input.mz;
+  if (!P.fn) {
+    if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+  }
+  const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+  const spd = 5.4 * (S.energy < 15 ? 0.85 : 1) * (S.hunger <= 0 ? 0.88 : 1); p.x += mx * spd * dt; p.z += mz * spd * dt; pushOut(p, p.r);
+  p.speed = ml > 1 ? 1 : ml;
+  const w = curW(), d = w.def;
+  let firing = input.firing && !P.fn;
+  input.manualAimT -= dt;
+  if (aimAssist() && input.manualAimT <= 0 && !P.fn) {
+    const t = nearestZombie(d.kind === 'gun' ? 15 : d.reach + 1.0, true);
+    if (t) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1; input.ax = dx / l; input.az = dz / l; firing = d.kind === 'gun' || l < d.reach + 0.6; }
+    else if (ml > 0.2) { input.ax = mx / ml; input.az = mz / ml; }
+  } else if (input.assist && firing && d.kind === 'gun') {
+    const t = nearestZombie(16, true);
+    if (t) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1, cs = (dx * input.ax + dz * input.az) / l; if (cs > 0.975) { input.ax = lerp(input.ax, dx / l, 0.5); input.az = lerp(input.az, dz / l, 0.5); const q = Math.hypot(input.ax, input.az) || 1; input.ax /= q; input.az /= q; } }
+  }
+  const want = Math.atan2(input.ax, input.az);
+  p.yaw += angDiff(p.yaw, want) * Math.min(1, dt * 16);
+  p.obj.position.set(p.x, 0, p.z); p.obj.rotation.y = p.yaw; p.blob.position.x = p.x; p.blob.position.z = p.z;
+  if (p.speed > 0.6) setPlayerAnim(p, 'Run', 0.9 + p.speed * 0.25); else if (p.speed > 0.05) setPlayerAnim(p, 'Walk', 1.0); else setPlayerAnim(p, 'Idle', 1);
+  p.mixer.update(dt);
+  p.cd -= dt; S.jamT -= dt;
+  if (firing && p.cd <= 0 && S.jamT <= 0 && !S.over) useWeapon(w);
+  p.recoil = Math.max(0, p.recoil - dt * 14);
+  p.rifle.position.z = p.rifle.userData.base.z - p.recoil * 0.07;
+  if (p.swingT < 1) { p.swingT = Math.min(1, p.swingT + dt / 0.2); const e = p.swingT * p.swingT * (3 - 2 * p.swingT); p.rifle.rotation.y = lerp(1.0, -1.0, e); } else p.rifle.rotation.y = 0;
+  if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) p.flash.intensity = 0; }
+  if (slashT > 0) { slashT -= dt; slash.material.opacity = Math.max(0, slashT / 0.17) * 0.55; if (slashT <= 0) slash.visible = false; }
+  if (S.healT > 0) {
+    S.healT -= dt; const k = 1 - Math.max(0, S.healT) / S.healDur; S.hp = lerp(S.healFrom, S.healTo, k); $('healFill').style.transform = `scaleX(${k})`; updateHud();
+    if (S.healT <= 0) $('healBar').style.display = 'none';
+  }
+}
+const camFocus = new THREE.Vector3(); let camFov = 48;
+function updateCamera(dt) {
+  const aspect = innerWidth / innerHeight; camera.aspect = aspect;
+  const kk = 1 - Math.exp(-dt * 3);
+  if (S.custom) { // turntable close-up for the character screen; the sheet covers one side, so shift the view away from it
+    const land = aspect > 1.15;
+    camTarget.set(player.x, 0.92, player.z); camFocus.lerp(camTarget, 1 - Math.exp(-dt * 6));
+    camera.position.lerp(tmpS.set(player.x + 0.4, 1.25, player.z + (land ? 4.4 : 5.4)), 1 - Math.exp(-dt * 5));
+    camFov = lerp(camFov, 34, 1 - Math.exp(-dt * 5));
+    camera.setViewOffset(innerWidth, innerHeight, land ? innerWidth * 0.16 : 0, land ? 0 : innerHeight * 0.2, innerWidth, innerHeight);
+  } else {
+    if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    const dist = (aspect < 1 ? 14.5 : 11) * SET.zoom, pr = SET.pitch * Math.PI / 180;
+    camLook.x = lerp(camLook.x, input.ax * 1.1, kk); camLook.z = lerp(camLook.z, input.az * 1.1, kk);
+    camTarget.set(player.x + camLook.x, 0.8, player.z + 0.5 + camLook.z); camFocus.lerp(camTarget, 1 - Math.exp(-dt * 9));
+    const goal = tmpS.set(camFocus.x, Math.sin(pr) * dist, camFocus.z + Math.cos(pr) * dist);
+    camera.position.lerp(goal, 1 - Math.exp(-dt * 7));
+    camFov = lerp(camFov, 46, 1 - Math.exp(-dt * 5));
+    S.shake = Math.max(0, S.shake - dt * 1.8);
+    if (S.shake > 0) camera.position.add(tmpV.set((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake * 0.6, (Math.random() - 0.5) * S.shake));
+  }
+  camera.fov = camFov; camera.lookAt(camFocus); camera.updateProjectionMatrix();
+  sun.position.copy(camFocus).add(sunOff); sun.target.position.copy(camFocus);
+}
+let lampT = 0;
+function updateLights(dt) {
+  lampT -= dt;
+  if (lampT <= 0) {
+    lampT = 0.4;
+    const sorted = lampPos.map((l) => ({ l, d: (l.x - player.x) ** 2 + (l.z - player.z) ** 2 })).sort((a, b) => a.d - b.d);
+    for (let i = 0; i < lampLights.length; i++) { const s = sorted[i]; if (s && s.d < 30 * 30) { lampLights[i].position.copy(s.l); lampLights[i].userData.on = true; } else lampLights[i].userData.on = false; }
+  }
+  const dk = SKY.dark, lit = S.base.fire > 0;
+  for (const l of lampLights) l.intensity = l.userData.on ? 55 * dk : 0;
+  const fl = 0.86 + 0.14 * Math.sin(S.t * 13) * Math.sin(S.t * 7.3);
+  fireLight.intensity = lit ? (16 + 26 * dk) * fl * smooth(0, 0.6, S.base.fire) : 0;
+  if (BASE.flame) { BASE.flame.visible = lit; BASE.flame.scale.set(1 + 0.07 * Math.sin(S.t * 9), 0.88 + 0.28 * Math.abs(Math.sin(S.t * 11 + Math.sin(S.t * 3))), 1 + 0.07 * Math.cos(S.t * 8)); }
+  player.spot.intensity = S.torch && dk > 0.25 && !S.custom ? 140 * smooth(0.25, 0.7, dk) : 0;
+  $('darkTint').style.opacity = (dk * 0.9).toFixed(2);
+}
+
+// ------------------------------------------------------------------ minimap + per-frame HUD
+const mini = $('mini'), mctx = mini.getContext('2d'); let miniT = 0;
+function drawMini() {
+  const W = mini.width, R = W / 2, k = R / 34, p = player; mctx.clearRect(0, 0, W, W);
+  mctx.save(); mctx.beginPath(); mctx.arc(R, R, R - 1, 0, 7); mctx.clip(); mctx.fillStyle = 'rgba(10,18,28,.8)'; mctx.fillRect(0, 0, W, W);
+  const X = (x) => R + (x - p.x) * k, Z = (z) => R + (z - p.z) * k;
+  mctx.strokeStyle = 'rgba(255,90,90,.5)'; mctx.lineWidth = 2; mctx.strokeRect(X(-WORLD), Z(-WORLD), WORLD * 2 * k, WORLD * 2 * k);
+  mctx.fillStyle = S.base.fire > 0 ? '#ff9a3c' : '#6b5a48'; mctx.beginPath(); mctx.arc(X(0), Z(0), 5, 0, 7); mctx.fill();
+  mctx.strokeStyle = 'rgba(255,154,60,.35)'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(X(0), Z(0), 9 * k, 0, 7); mctx.stroke();
+  for (const n of NODES) { if (!n.on) continue; mctx.fillStyle = n.type === 'wood' ? '#a57a48' : n.type === 'scrap' ? '#9aa6b3' : '#e2d6b8'; mctx.fillRect(X(n.x) - 1, Z(n.z) - 1, 2.2, 2.2); }
+  for (const c of containers) {
+    if (c.looted) continue;
+    if (c.kind === 'corpse') { mctx.fillStyle = '#fff'; mctx.save(); mctx.translate(X(c.x), Z(c.z)); mctx.rotate(Math.PI / 4); mctx.fillRect(-4, -4, 8, 8); mctx.restore(); continue; }
+    mctx.fillStyle = '#' + TIER[c.K.tier].toString(16).padStart(6, '0'); mctx.fillRect(X(c.x) - 2.5, Z(c.z) - 2.5, 5, 5);
+  }
+  for (const z of zombies) {
+    if (z.state === 'dead' || z.state === 'rising') continue; const dx = z.x - p.x, dz = z.z - p.z; if (dx * dx + dz * dz > 34 * 34) continue;
+    const hot = z.state === 'chase' || z.state === 'attack'; mctx.fillStyle = hot ? '#ff3b3b' : 'rgba(210,120,120,.55)'; mctx.beginPath(); mctx.arc(X(z.x), Z(z.z), hot ? 3.2 : 2.2, 0, 7); mctx.fill();
+  }
+  mctx.restore();
+  mctx.save(); mctx.translate(R, R); mctx.rotate(Math.atan2(input.ax, -input.az)); mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -7); mctx.lineTo(5, 5); mctx.lineTo(-5, 5); mctx.closePath(); mctx.fill(); mctx.restore();
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+function updateHudFrame(dt) {
+  const h = S.clockH; $('clockTime').textContent = pad2(Math.floor(h)) + ':' + pad2(Math.floor((h % 1) * 60));
+  $('dayNo').textContent = S.day; $('phase').textContent = T().phase[S.phase];
+  $('noiseFill').style.transform = `scaleX(${clamp(S.noiseLvl / 36, 0, 1)})`;
+  miniT -= dt; if (miniT <= 0) { miniT = 0.1; drawMini(); }
+}
+
+// ------------------------------------------------------------------ saving (one slot, per browser)
+const SAVE_KEY = 'gw3dSave2';
+const hasSave = () => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
+const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage blocked */ } };
+function snapshot() {
+  return {
+    v: 2, t: Date.now(),
+    s: { hp: S.hp, hunger: S.hunger, thirst: S.thirst, energy: S.energy, kills: S.kills, deaths: S.deaths, looted: S.looted, totalH: S.totalH, startH: S.startH, torch: S.torch, sel: S.sel, obj: S.obj, bagCap: S.bagCap },
+    slots: S.slots, bag: S.bag, base: S.base, flags: S.flags, got: S.got,
+    cont: containers.filter((c) => !c.dyn).map((c) => (c.looted ? [1, c.respH] : c.revealed ? [2, c.items] : 0)),
+    corpses: containers.filter((c) => c.dyn && c.kind === 'corpse').map((c) => ({ x: c.x, z: c.z, items: c.items || c.fixed, exp: c.expH })),
+    nodes: NODES.map((n) => (n.on ? 0 : n.respH)),
+    p: { x: player.x, z: player.z, yaw: player.yaw },
+  };
+}
+function saveGame(manual = false) {
+  if (!player || (!S.running && !S.over) || S.sleep) return false;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); S.saveT = CFG.autosave; if (manual) { toast(tr('تم الحفظ', 'Game saved'), 'rare'); sfx.pick(); } return true; }
+  catch (e) { if (manual) toast(tr('تعذّر الحفظ', 'Could not save'), 'bad'); return false; }
+}
+function wipeWorld() {
+  for (const z of [...zombies]) removeZombie(z); corpses.length = 0;
+  for (const b of bullets) { b.on = false; b.m.visible = false; }
+  for (const q of barrels) if (q.dead) { q.dead = false; q.hp = 3; scene.add(q.obj); }
+  for (const c of [...containers]) { if (c.dyn) removeContainer(c); else { if (c.looted) setLooted(c, false); c.revealed = false; c.items = null; c.prog = 0; c.noised = false; } }
+  for (const n of NODES) { n.on = true; n.respH = 0; } nodeRefresh();
+  for (const d of decals) d.age = 99;
+}
+function loadGame() {
+  let sv; try { sv = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
+  if (!sv || sv.v !== 2) return false;
+  wipeWorld();
+  Object.assign(S, { hp: 100, over: false, shake: 0, jamT: 0, healT: 0, heat: 0, hordeCd: 20, hordeT: 0, noiseLvl: 0, popT: 0, search: null, sleep: null, act: null }, sv.s);
+  S.slots = sv.slots.map((s) => (s ? { ...s, max: s.max || WDEF[s.id].dur } : null)); S.bag = sv.bag; S.base = Object.assign(newBase(), sv.base); S.flags = sv.flags || {}; S.got = sv.got || {};
+  S.clockH = (S.startH + S.totalH) % 24; S.phase = phaseOf(S.clockH); S.day = Math.max(1, Math.floor((S.startH + S.totalH - 5 + 24) / 24));
+  const fixed = containers.filter((c) => !c.dyn);
+  (sv.cont || []).forEach((st, i) => { const c = fixed[i]; if (!c || !st) return; if (st[0] === 1) { setLooted(c, true); c.respH = st[1]; } else { c.revealed = true; c.items = st[1]; } });
+  (sv.nodes || []).forEach((r, i) => { const n = NODES[i]; if (n && r) { n.on = false; n.respH = r; } }); nodeRefresh();
+  for (const cp of sv.corpses || []) { const c = addContainer('corpse', cp.x, cp.z, 0.5, { dyn: true, respawn: false, fixed: cp.items }); c.expH = cp.exp; }
+  player.x = sv.p.x; player.z = sv.p.z; player.yaw = sv.p.yaw || 0; input.ax = Math.sin(player.yaw); input.az = Math.cos(player.yaw); camLook.set(0, 0, 0);
+  if (S.hp <= 0) { // the browser was closed on the death screen: wake at camp
+    S.hp = 50; S.hunger = Math.max(S.hunger, 60); S.thirst = Math.max(S.thirst, 60); S.energy = Math.max(S.energy, 60);
+    player.x = BASE.tent.x + 2.2; player.z = BASE.tent.z + 3.4; player.yaw = 0; input.ax = 0; input.az = 1;
+  }
+  applySky(S.clockH); applyBase(); setHeld(); renderSlots(); updateHud();
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+addEventListener('pagehide', () => saveGame());
+
+// ------------------------------------------------------------------ game flow
+function resetGame() {
+  wipeWorld();
+  if (!player) player = makePlayer();
+  player.x = 1.4; player.z = 2.6; player.yaw = -2.6; input.ax = Math.sin(-2.6); input.az = Math.cos(-2.6); camLook.set(0, 0, 0);
+  Object.assign(S, { hp: 100, hunger: 80, thirst: 70, energy: 90, kills: 0, deaths: 0, over: false, shake: 0, bag: [], bagCap: CFG.bagBase, slots: [null, null, null, null], sel: -1, jamT: 0, healT: 0, totalH: 0, startH: START_H, clockH: START_H, phase: phaseOf(START_H), day: 1, heat: 0, hordeCd: 25, hordeT: 0, noiseLvl: 0, looted: 0, popT: 0, search: null, sleep: null, act: null, got: {}, flags: {}, obj: 0, base: newBase(), saveT: CFG.autosave });
+  $('healBar').style.display = 'none'; $('hordeArrow').style.display = 'none'; $('search').style.display = 'none'; $('feed').innerHTML = '';
+  applySky(S.clockH); applyBase(); setHeld(); renderSlots(); updateHud();
+  for (let i = 0; i < 4; i++) for (let t = 0; t < 12; t++) { const x = rr(-WORLD + 3, WORLD - 3), z = rr(-WORLD + 3, WORLD - 3); if (Math.hypot(x - player.x, z - player.z) < 24 || !validSpawn(x, z)) continue; createZombie('walker', x, z, Math.random() < 0.5 ? 'idle' : 'wander'); break; }
+  banner(tr('أنت وحدك في معسكر مهجور. اجمع الحطب من حولك', 'You are alone in a ruined camp. Gather wood around you'), 3200);
+}
+function startGame(mode = 'new') {
+  unlockAudio(); $('start').classList.add('hidden'); $('over').classList.add('hidden'); closePanel();
+  if (mode === 'continue' && loadGame()) banner(tr(`اليوم ${S.day}. أكمل بقاءك`, `Day ${S.day}. Keep surviving`), 2200);
+  else { clearSave(); resetGame(); }
+  S.running = true; S.paused = false; applyLang();
+}
+
+// ------------------------------------------------------------------ settings
+function setShadows(on) { if (renderer.shadowMap.enabled === on) return; renderer.shadowMap.enabled = on; sun.castShadow = on; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+function applyQuality() {
+  const q = SET.quality, dpr = window.devicePixelRatio || 1;
+  if (q === 'low') { pixelRatio = 1; setShadows(false); }
+  else if (q === 'high') { pixelRatio = Math.min(dpr, 2); setShadows(!Q.has('noshadow')); }
+  else { pixelRatio = Q.has('pr') ? parseFloat(Q.get('pr')) : Math.min(dpr, IS_TOUCH ? 2 : 1.5); setShadows(!Q.has('noshadow')); qLevel = 0; }
+  renderer.setPixelRatio(pixelRatio); resize();
+}
+function applySettings(what) {
+  if (master) master.gain.value = SET.vol;
+  document.body.classList.toggle('lefty', !!SET.lefty);
+  $('fps').style.display = SET.fps || Q.has('debug') ? 'block' : 'none';
+  if (what === 'quality') applyQuality();
+  if (SET.lang !== lang) { lang = SET.lang === 'en' ? 'en' : 'ar'; applyLang(); if (P.fn) renderPanel(); }
+  saveSet();
+}
+function renderSettings() {
+  const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(SET[key]) === String(v) ? 'on' : ''}" data-s="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const rg = (key, min, max, step) => `<input type="range" min="${min}" max="${max}" step="${step}" value="${SET[key]}" data-r="${key}">`;
+  const onOff = [[true, tr('تشغيل', 'On')], [false, tr('إيقاف', 'Off')]];
+  $('setCard').innerHTML = `<h2>${tr('الإعدادات', 'Settings')}</h2>
+    <div class="set"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'العربية'], ['en', 'English']])}</div>
+    <div class="set"><span>${tr('قرب الكاميرا', 'Camera zoom')}</span>${rg('zoom', 0.7, 1.5, 0.05)}</div>
+    <div class="set"><span>${tr('زاوية الكاميرا', 'Camera tilt')}</span>${rg('pitch', 36, 64, 1)}</div>
+    <div class="set"><span>${tr('الصوت', 'Volume')}</span>${rg('vol', 0, 1, 0.05)}</div>
+    <div class="set"><span>${tr('مساعد التصويب', 'Aim assist')}</span>${seg('aim', onOff)}</div>
+    <div class="set"><span>${tr('وضع اليد اليسرى', 'Left-handed layout')}</span>${seg('lefty', onOff)}</div>
+    <div class="set"><span>${tr('الجودة', 'Quality')}</span>${seg('quality', [['auto', tr('تلقائي', 'Auto')], ['low', tr('منخفضة', 'Low')], ['high', tr('عالية', 'High')]])}</div>
+    <div class="set"><span>${tr('المهام المساعدة', 'Goal hints')}</span>${seg('hints', onOff)}</div>
+    <div class="set"><span>${tr('عرض الأداء (FPS)', 'Show FPS')}</span>${seg('fps', onOff)}</div>
+    <div class="cardfoot" style="flex-wrap:wrap"><button class="cbtn" data-x="custom">${tr('تخصيص الشخصية', 'Customize character')}</button>${S.running ? `<button class="cbtn" data-x="save">${tr('احفظ الآن', 'Save now')}</button>` : ''}<button class="cbtn" data-x="reset">${tr('مسح التقدم', 'Erase progress')}</button><button class="cbtn go" data-x="close">${tr('رجوع', 'Back')}</button></div>`;
+}
+function openSettings() { if (S.sleep) return; closePanel(); S.paused = true; renderSettings(); $('settings').classList.add('show'); }
+function closeSettings() { $('settings').classList.remove('show'); if (!S.custom) S.paused = false; }
+let eraseArm = 0;
+$('setCard').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; unlockAudio();
+  if (b.dataset.s) { let v = b.dataset.v; v = v === 'true' ? true : v === 'false' ? false : v; SET[b.dataset.s] = v; applySettings(b.dataset.s === 'quality' ? 'quality' : ''); renderSettings(); return; }
+  const x = b.dataset.x;
+  if (x === 'close') closeSettings();
+  else if (x === 'save') { saveGame(true); }
+  else if (x === 'custom') { openCustom(); }
+  else if (x === 'reset') { if (S.t - eraseArm < 3) { clearSave(); eraseArm = 0; closeSettings(); if (S.running) startGame('new'); else { $('btnContinue').style.display = 'none'; applyLang(); } } else { eraseArm = S.t; b.textContent = tr('اضغط مرة ثانية للتأكيد', 'Tap again to confirm'); } }
+});
+$('setCard').addEventListener('input', (e) => { const r = e.target.dataset.r; if (!r) return; SET[r] = parseFloat(e.target.value); applySettings(); });
+$('settings').addEventListener('pointerdown', (e) => { if (e.target === $('settings')) closeSettings(); });
+
+// ------------------------------------------------------------------ character customisation
+const SWDEF = { skin: '#d6a784', jacket: '#587a3a', pants: '#2b2d31' };
+function swatches(key, list) { return list.map((c, i) => `<span class="sw ${look[key] === i ? 'on' : ''}" style="background:${c || SWDEF[key]}" data-k="${key}" data-v="${i}"></span>`).join(''); }
+function renderCustom() {
+  $('custom').innerHTML = `<div class="swrow"><span>${tr('الاسم', 'Name')}</span><input type="text" maxlength="14" value="${look.name.replace(/"/g, '')}" data-name placeholder="${tr('اسم الناجي', 'Survivor name')}"></div>
+    <div class="swrow"><span>${tr('البشرة', 'Skin')}</span>${swatches('skin', SKINS)}</div>
+    <div class="swrow"><span>${tr('الجاكيت', 'Jacket')}</span>${swatches('jacket', JACKETS)}</div>
+    <div class="swrow"><span>${tr('البنطال', 'Pants')}</span>${swatches('pants', PANTS)}</div>
+    <div class="swrow"><span>${tr('الرأس', 'Head')}</span>${HEADS.map((h) => `<button class="hbtn ${look.head === h ? 'on' : ''}" data-h="${h}">${HEAD_NAMES[h][lang === 'ar' ? 0 : 1]}</button>`).join('')}</div>
+    <div class="swrow"><span>${tr('السترة', 'Vest')}</span><button class="hbtn ${look.vest ? 'on' : ''}" data-vest>${look.vest ? tr('مفعّلة', 'On') : tr('بدون', 'Off')}</button></div>
+    <div class="swrow" style="justify-content:space-between"><button class="hbtn" data-reset>${tr('الأصلي', 'Default')}</button><button class="hbtn on" data-done style="padding:8px 26px">${tr('تم', 'Done')}</button></div>`;
+}
+let studio = null, studioBack = null;
+function findStudio() { // the emptiest patch of ground: the character screen stands there so props never block the view
+  if (studio) return studio; let best = { x: 0, z: 30, d: -1 };
+  for (let x = -40; x <= 40; x += 4) for (let z = -40; z <= 40; z += 4) {
+    let d = 99; nearColliders(x, z, 12, (c) => { d = Math.min(d, Math.hypot(c.x - x, c.z - z) - c.r); }); if (d > best.d) best = { x, z, d };
+  }
+  return (studio = best);
+}
+function openCustom() {
+  S.custom = true; S.paused = true; $('settings').classList.remove('show'); $('start').classList.add('hidden'); document.body.classList.add('customizing');
+  if (player) { studioBack = { x: player.x, z: player.z, yaw: player.yaw }; const st = findStudio(); player.x = st.x; player.z = st.z; player.yaw = 0; camFocus.set(st.x, 0.9, st.z); camera.position.set(st.x + 0.4, 1.25, st.z + 5.5); }
+  renderCustom(); $('custom').classList.add('show');
+}
+function closeCustom() {
+  if (player && studioBack) { player.x = studioBack.x; player.z = studioBack.z; player.yaw = studioBack.yaw; studioBack = null; player.obj.position.set(player.x, 0, player.z); player.obj.rotation.y = player.yaw; player.blob.position.x = player.x; player.blob.position.z = player.z; camFocus.set(player.x, 0.8, player.z); }
+  S.custom = false; $('custom').classList.remove('show'); document.body.classList.remove('customizing'); saveLook();
+  if (!S.running) $('start').classList.remove('hidden'); S.paused = false;
+}
+$('custom').addEventListener('click', (e) => {
+  const t = e.target; unlockAudio();
+  if (t.dataset.k) { look[t.dataset.k] = +t.dataset.v; rebuildPlayer(); saveLook(); renderCustom(); }
+  else if (t.dataset.h) { look.head = t.dataset.h; rebuildPlayer(); saveLook(); renderCustom(); }
+  else if ('vest' in t.dataset) { look.vest = !look.vest; rebuildPlayer(); saveLook(); renderCustom(); }
+  else if ('reset' in t.dataset) { const nm = look.name; Object.assign(look, DEFLOOK, { name: nm }); rebuildPlayer(); saveLook(); renderCustom(); }
+  else if ('done' in t.dataset) closeCustom();
+});
+$('custom').addEventListener('input', (e) => { if ('name' in e.target.dataset) { look.name = e.target.value.slice(0, 14); saveLook(); } });
 
 // ------------------------------------------------------------------ zombie brain
 function moveZ(z, tx, tz, speed, dt, face = true) {
@@ -918,200 +1745,59 @@ function updateZombies(dt) {
   for (let i = corpses.length - 1; i >= 0; i--) if (corpses[i].deadT > 8) { removeZombie(corpses[i]); corpses.splice(i, 1); }
 }
 
-// ------------------------------------------------------------------ player
-function nearestZombie(maxD, awakeOnly) {
-  let best = null, bd = maxD * maxD;
-  for (const z of zombies) {
-    if (z.state === 'dead' || z.state === 'rising') continue;
-    const dx = z.x - player.x, dz = z.z - player.z, d2 = dx * dx + dz * dz; if (d2 > bd) continue;
-    if (awakeOnly && z.state !== 'chase' && z.state !== 'attack' && d2 > 9) continue;
-    bd = d2; best = z;
-  }
-  return best;
-}
-const slashGeos = {}; const slash = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, fog: false }));
-slash.visible = false; slash.position.y = 0.55; scene.add(slash); let slashT = 0;
-function showSlash(id, d, yaw) {
-  const g = slashGeos[id] || (slashGeos[id] = new THREE.RingGeometry(d.reach * 0.5, d.reach, 24, 1, Math.PI / 2 - d.arc * Math.PI / 360, d.arc * Math.PI / 180).rotateX(Math.PI / 2));
-  slash.geometry = g; slash.position.x = player.x; slash.position.z = player.z; slash.rotation.y = yaw; slash.visible = true; slashT = 0.17;
-}
-function useWeapon(w) {
-  const p = player, d = w.def;
-  if (d.kind === 'gun') {
-    if (S.ammo < d.ammo) { p.cd = 0.3; sfx.click(); if (S.t - (S.noAmmoT || 0) > 1.5) { S.noAmmoT = S.t; toast(T().noAmmo, 'bad'); } return; }
-    if (w.item.dur / d.dur < 0.2 && Math.random() < 0.15) { S.jamT = 0.9; p.cd = 0.9; toast(T().jam, 'bad'); sfx.click(); return; }
-    S.ammo -= d.ammo; p.cd = d.rate; fireGun(d); sfx[d.sfx](); S.heat += d.heat; makeNoise(p.x, p.z, d.noise);
-    updateHud(); wear(w.item, d.durCost || 1);
-  } else {
-    p.cd = d.rate; p.swingT = 0; sfx.swing();
-    const ax = input.ax, az = input.az, half = d.arc * Math.PI / 360, aim = Math.atan2(ax, az); let n = 0;
-    for (const z of zombies) {
-      if (z.state === 'dead' || z.state === 'rising') continue;
-      const dx = z.x - p.x, dz = z.z - p.z, dist = Math.hypot(dx, dz); if (dist > d.reach + z.r) continue;
-      if (Math.abs(angDiff(aim, Math.atan2(dx, dz))) < half || dist < z.r + 0.5) { damageZombie(z, d.dmg, dx, dz, true, d.knock); n++; }
-    }
-    for (const q of barrels) { if (q.dead) continue; const dx = q.x - p.x, dz = q.z - p.z; if (Math.hypot(dx, dz) < d.reach + 0.4 && Math.abs(angDiff(aim, Math.atan2(dx, dz))) < half) { q.hp -= 1; sfx.hit(); if (q.hp <= 0) explodeBarrel(q); } }
-    if (n) { sfx.thud(); S.shake = Math.min(0.5, S.shake + 0.08 * n); }
-    showSlash(w.id, d, aim); makeNoise(p.x, p.z, d.noise, false); S.heat += d.heat;
-    if (w.item) wear(w.item, 1);
-  }
-}
-function updatePlayer(dt) {
-  const p = player;
-  let mx = input.mx, mz = input.mz;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
-  const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const spd = 5.4; p.x += mx * spd * dt; p.z += mz * spd * dt; pushOut(p, p.r);
-  p.speed = ml > 1 ? 1 : ml;
-  const w = curW(), d = w.def;
-  let firing = input.firing;
-  input.manualAimT -= dt;
-  if (autoAim && input.manualAimT <= 0) {
-    const t = nearestZombie(d.kind === 'gun' ? 15 : d.reach + 1.0, true);
-    if (t) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1; input.ax = dx / l; input.az = dz / l; firing = d.kind === 'gun' || l < d.reach + 0.6; }
-    else if (ml > 0.2) { input.ax = mx / ml; input.az = mz / ml; }
-  } else if (input.assist && firing && d.kind === 'gun') {
-    const t = nearestZombie(16, true);
-    if (t) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1, cs = (dx * input.ax + dz * input.az) / l; if (cs > 0.975) { input.ax = lerp(input.ax, dx / l, 0.5); input.az = lerp(input.az, dz / l, 0.5); const q = Math.hypot(input.ax, input.az) || 1; input.ax /= q; input.az /= q; } }
-  }
-  const want = Math.atan2(input.ax, input.az);
-  p.yaw += angDiff(p.yaw, want) * Math.min(1, dt * 16);
-  p.obj.position.set(p.x, 0, p.z); p.obj.rotation.y = p.yaw; p.blob.position.x = p.x; p.blob.position.z = p.z;
-  if (p.speed > 0.6) setPlayerAnim(p, 'Run', 0.9 + p.speed * 0.25); else if (p.speed > 0.05) setPlayerAnim(p, 'Walk', 1.0); else setPlayerAnim(p, 'Idle', 1);
-  p.mixer.update(dt);
-  p.cd -= dt; S.jamT -= dt;
-  if (firing && p.cd <= 0 && S.jamT <= 0 && !S.over) useWeapon(w);
-  p.recoil = Math.max(0, p.recoil - dt * 14);
-  p.rifle.position.z = p.rifle.userData.base.z - p.recoil * 0.07;
-  if (p.swingT < 1) { p.swingT = Math.min(1, p.swingT + dt / 0.2); const e = p.swingT * p.swingT * (3 - 2 * p.swingT); p.rifle.rotation.y = lerp(1.0, -1.0, e); } else p.rifle.rotation.y = 0;
-  if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) p.flash.intensity = 0; }
-  if (slashT > 0) { slashT -= dt; slash.material.opacity = Math.max(0, slashT / 0.17) * 0.55; if (slashT <= 0) slash.visible = false; }
-  if (S.healT > 0) {
-    S.healT -= dt; const k = 1 - Math.max(0, S.healT) / 1.4; S.hp = lerp(S.healFrom, S.healTo, k); $('healFill').style.transform = `scaleX(${k})`; updateHud();
-    if (S.healT <= 0) $('healBar').style.display = 'none';
-  }
-}
-function updateCamera(dt) {
-  const aspect = innerWidth / innerHeight; camera.aspect = aspect;
-  const dist = aspect < 1 ? 21 : 15.5, kk = 1 - Math.exp(-dt * 3);
-  camLook.x = lerp(camLook.x, input.ax * 2.0, kk); camLook.z = lerp(camLook.z, input.az * 2.0, kk);
-  camTarget.set(player.x + camLook.x, 0, player.z + 1.2 + camLook.z);
-  const goal = tmpS.set(camTarget.x, dist * 0.84, camTarget.z + dist * 0.56);
-  camera.position.lerp(goal, 1 - Math.exp(-dt * 7));
-  S.shake = Math.max(0, S.shake - dt * 1.8);
-  if (S.shake > 0) camera.position.add(tmpV.set((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake * 0.6, (Math.random() - 0.5) * S.shake));
-  camera.lookAt(camTarget); camera.updateProjectionMatrix();
-  sun.position.copy(camTarget).add(sunOff); sun.target.position.copy(camTarget);
-}
-let lampT = 0;
-function updateLights(dt) {
-  lampT -= dt;
-  if (lampT <= 0) {
-    lampT = 0.4;
-    const sorted = lampPos.map((l) => ({ l, d: (l.x - player.x) ** 2 + (l.z - player.z) ** 2 })).sort((a, b) => a.d - b.d);
-    for (let i = 0; i < lampLights.length; i++) { const s = sorted[i]; if (s && s.d < 30 * 30) { lampLights[i].position.copy(s.l); lampLights[i].userData.on = true; } else lampLights[i].userData.on = false; }
-  }
-  const dk = SKY.dark;
-  for (const l of lampLights) l.intensity = l.userData.on ? 55 * dk : 0;
-  const fl = 0.86 + 0.14 * Math.sin(S.t * 13) * Math.sin(S.t * 7.3);
-  fireLight.intensity = (16 + 26 * dk) * fl;
-  if (base.flame) base.flame.scale.set(1 + 0.07 * Math.sin(S.t * 9), 0.88 + 0.28 * Math.abs(Math.sin(S.t * 11 + Math.sin(S.t * 3))), 1 + 0.07 * Math.cos(S.t * 8));
-  player.spot.intensity = S.torch && dk > 0.25 ? 140 * smooth(0.25, 0.7, dk) : 0;
-  $('darkTint').style.opacity = (dk * 0.9).toFixed(2);
-}
 
-// ------------------------------------------------------------------ minimap + per-frame HUD
-const mini = $('mini'), mctx = mini.getContext('2d'); let miniT = 0;
-function drawMini() {
-  const W = mini.width, R = W / 2, k = R / 34, p = player; mctx.clearRect(0, 0, W, W);
-  mctx.save(); mctx.beginPath(); mctx.arc(R, R, R - 1, 0, 7); mctx.clip(); mctx.fillStyle = 'rgba(10,18,28,.8)'; mctx.fillRect(0, 0, W, W);
-  const X = (x) => R + (x - p.x) * k, Z = (z) => R + (z - p.z) * k;
-  mctx.strokeStyle = 'rgba(255,90,90,.5)'; mctx.lineWidth = 2; mctx.strokeRect(X(-WORLD), Z(-WORLD), WORLD * 2 * k, WORLD * 2 * k);
-  mctx.fillStyle = '#ff9a3c'; mctx.beginPath(); mctx.arc(X(0), Z(0), 5, 0, 7); mctx.fill();
-  mctx.strokeStyle = 'rgba(255,154,60,.35)'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(X(0), Z(0), 9 * k, 0, 7); mctx.stroke();
-  for (const c of containers) { if (c.looted) continue; mctx.fillStyle = '#' + TIER[c.K.tier].toString(16).padStart(6, '0'); mctx.fillRect(X(c.x) - 2.5, Z(c.z) - 2.5, 5, 5); }
-  for (const z of zombies) {
-    if (z.state === 'dead' || z.state === 'rising') continue; const dx = z.x - p.x, dz = z.z - p.z; if (dx * dx + dz * dz > 34 * 34) continue;
-    const hot = z.state === 'chase' || z.state === 'attack'; mctx.fillStyle = hot ? '#ff3b3b' : 'rgba(210,120,120,.55)'; mctx.beginPath(); mctx.arc(X(z.x), Z(z.z), hot ? 3.2 : 2.2, 0, 7); mctx.fill();
-  }
-  mctx.restore();
-  mctx.save(); mctx.translate(R, R); mctx.rotate(Math.atan2(input.ax, -input.az)); mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(0, -7); mctx.lineTo(5, 5); mctx.lineTo(-5, 5); mctx.closePath(); mctx.fill(); mctx.restore();
-}
-const pad2 = (n) => String(n).padStart(2, '0');
-function updateHudFrame(dt) {
-  const h = S.clockH; $('clockTime').textContent = pad2(Math.floor(h)) + ':' + pad2(Math.floor((h % 1) * 60));
-  $('dayNo').textContent = S.day; $('phase').textContent = T().phase[S.phase];
-  $('noiseFill').style.transform = `scaleX(${clamp(S.noiseLvl / 36, 0, 1)})`;
-  const sc = S.searchC, sb = $('search');
-  if (sc && !sc.looted) { sb.style.display = 'block'; $('searchLabel').textContent = T().search; $('searchFill').style.transform = `scaleX(${clamp(sc.prog / sc.K.need, 0, 1)})`; }
-  else if (!S.showRepair) sb.style.display = 'none';
-  miniT -= dt; if (miniT <= 0) { miniT = 0.1; drawMini(); }
-}
-
-// ------------------------------------------------------------------ game flow
+// ------------------------------------------------------------------ language + labels
 function applyLang() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  $('tHp').textContent = T().hp; $('tDay').textContent = T().day; $('tNoise').textContent = T().noise;
-  $('tSub').textContent = T().sub; $('tHow').textContent = IS_TOUCH ? T().howTouch : T().howDesk;
-  $('btnMenu').textContent = T().menu; document.querySelectorAll('.menuLink').forEach((a) => { a.textContent = '← ' + T().menu; });
-  $('btnLang').textContent = T().lang; $('btnAuto').textContent = T().auto + ': ' + (autoAim ? '✓' : '✗');
-  $('btnTorch').textContent = T().torch + ': ' + (S.torch ? '✓' : '✗'); $('btnTorch').classList.toggle('on', S.torch);
-  $('btnStart').textContent = assetsReady ? T().start : T().loading;
-  $('btnAgain').textContent = T().again; $('tOver').textContent = T().over;
-  if (S.phase) $('phase').textContent = T().phase[S.phase];
-  try { localStorage.setItem('gw3dLang', lang); } catch (e) { /* private mode */ }
+  const t = T();
+  $('tHp').textContent = t.hp; $('tDay').textContent = t.day; $('tNoise').textContent = t.noise;
+  $('tHunger').textContent = t.hunger; $('tThirst').textContent = t.thirst; $('tEnergy').textContent = t.energy; $('objT').textContent = t.obj;
+  $('tSub').textContent = t.sub; $('tHow').textContent = IS_TOUCH ? t.howTouch : t.howDesk;
+  $('btnMenu').textContent = t.menu; document.querySelectorAll('.menuLink').forEach((a) => { a.textContent = '← ' + t.menu; });
+  $('btnTorch').textContent = t.torch + ': ' + (S.torch ? '✓' : '✗'); $('btnTorch').classList.toggle('on', S.torch);
+  const saved = hasSave();
+  $('btnContinue').textContent = t.cont + (saved ? `  ·  ${tr('يوم', 'Day')} ${savedDay()}` : ''); $('btnContinue').style.display = saved && !S.running ? '' : 'none';
+  $('btnStart').textContent = !assetsReady ? t.loading : saved ? t.start : t.startFirst;
+  $('btnCustom').textContent = t.custom; $('btnSettings').textContent = t.settings;
+  $('btnAgain').textContent = t.again; $('tOver').textContent = t.over;
+  if (S.phase) $('phase').textContent = t.phase[S.phase];
+  if (S.running) updateHud();
+  SET.lang = lang; saveSet(); try { localStorage.setItem('gw3dLang', lang); } catch (e) { /* private mode */ }
 }
-function resetGame() {
-  for (const z of [...zombies]) removeZombie(z); corpses.length = 0;
-  for (const b of bullets) { b.on = false; b.m.visible = false; }
-  for (const q of barrels) if (q.dead) { q.dead = false; q.hp = 3; scene.add(q.obj); }
-  for (const c of containers) { if (c.looted) setLooted(c, false); c.prog = 0; }
-  for (const d of decals) d.age = 99;
-  if (!player) player = makePlayer();
-  player.x = 0; player.z = 3.2; player.yaw = Math.PI; input.ax = 0; input.az = -1; camLook.set(0, 0, 0);
-  Object.assign(S, { hp: 100, kills: 0, over: false, shake: 0, ammo: 24, scrap: 8, med: 1, slots: [{ id: 'pistol', dur: 100 }, null, null, null], sel: 0, jamT: 0, healT: 0, totalH: 0, clockH: START_H, phase: phaseOf(START_H), day: 1, heat: 0, hordeCd: 20, hordeT: 0, noiseLvl: 0, looted: 0, popT: 0, searchC: null });
-  $('healBar').style.display = 'none'; $('hordeArrow').style.display = 'none'; $('search').style.display = 'none'; $('feed').innerHTML = '';
-  applySky(S.clockH); setHeld(); renderSlots(); updateHud();
-  for (let i = 0; i < 10; i++) for (let t = 0; t < 12; t++) { const x = rr(-WORLD + 3, WORLD - 3), z = rr(-WORLD + 3, WORLD - 3); if (Math.hypot(x - player.x, z - player.z) < 16 || !validSpawn(x, z)) continue; createZombie(rollType(), x, z, Math.random() < 0.5 ? 'idle' : 'wander'); break; }
-  banner(T().phaseMsg[S.phase], 2400);
-}
-function startGame() {
-  unlockAudio(); $('start').classList.add('hidden'); $('over').classList.add('hidden');
-  resetGame(); S.running = true;
-}
-function gameOver() {
-  S.over = true; S.running = false; sfx.die(); $('healBar').style.display = 'none';
-  let best = S.day; try { best = Math.max(S.day, parseInt(localStorage.getItem('gw3dBest') || '0', 10) || 0); localStorage.setItem('gw3dBest', String(best)); } catch (e) { /* storage blocked */ }
-  const st = T().stats;
-  $('overStats').innerHTML = `<div><b>${S.day}</b>${st.days}</div><div><b>${Math.floor(S.totalH)}</b>${st.hours}</div><div><b>${S.kills}</b>${st.kills}</div><div><b>${S.looted}</b>${st.loot}</div><div><b>${best}</b>${st.best}</div>`;
-  $('over').classList.remove('hidden');
-}
+function savedDay() { try { const sv = JSON.parse(localStorage.getItem(SAVE_KEY)); return Math.max(1, Math.floor((sv.s.startH + sv.s.totalH - 5 + 24) / 24)); } catch (e) { return 1; } }
+function updateClock(dt) { advanceClock(dt * 24 / DAY_LEN); }
 
 // ------------------------------------------------------------------ input
+function toggleTorch() { S.torch = !S.torch; sfx.click(); applyLang(); }
+const interactive = () => S.running && !S.over && !S.sleep && !S.custom && !S.paused;
 addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') return;
   keys.add(e.code);
-  if (e.code === 'Space') { input.firing = true; e.preventDefault(); }
-  if (S.running) {
-    unlockAudio();
-    if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 4) selectSlot(n - 1); }
-    else if (e.code === 'KeyH') useMedkit();
-    else if (e.code === 'KeyF') toggleTorch();
-    else if (e.code === 'KeyQ') { for (let i = 1; i <= 4; i++) { const j = (S.sel + i) % 4; if (S.slots[j]) { selectSlot(j); break; } } }
-  }
+  if (e.code === 'Escape') { if ($('settings').classList.contains('show')) closeSettings(); else if (S.custom) closeCustom(); else if (P.fn) closePanel(); else if (S.running) openSettings(); return; }
+  if (e.code === 'Space') { if (interactive() && !P.fn) input.firing = true; e.preventDefault(); }
+  if (!interactive()) return;
+  unlockAudio();
+  if (e.code === 'KeyE') { if (P.fn) closePanel(); else doAct(); }
+  else if (e.code === 'KeyB') { if (P.fn === pBag) closePanel(); else if (!P.fn) openBag(); }
+  else if (e.code === 'KeyC') { if (P.fn) closePanel(); else openPanel(pCraft); }
+  else if (P.fn) return;
+  else if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 4) selectSlot(n - 1); }
+  else if (e.code === 'KeyH') quickHeal();
+  else if (e.code === 'KeyF') toggleTorch();
+  else if (e.code === 'KeyQ') { for (let i = 1; i <= 4; i++) { const j = (S.sel + i + 4) % 4; if (S.slots[j]) { selectSlot(j); break; } } }
 });
 addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space') input.firing = false; });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9);
 function mouseAim(e) {
-  if (e.pointerType === 'touch' || !player) return;
+  if (e.pointerType === 'touch' || !player || P.fn) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   if (ray.ray.intersectPlane(plane, tmpV)) { const dx = tmpV.x - player.x, dz = tmpV.z - player.z, l = Math.hypot(dx, dz); if (l > 0.3) { input.ax = dx / l; input.az = dz / l; input.manualAimT = 0.3; } }
 }
 canvas.addEventListener('pointermove', mouseAim);
-canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; unlockAudio(); mouseAim(e); input.firing = true; });
+canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; unlockAudio(); if (!interactive() || P.fn) return; mouseAim(e); input.firing = true; });
 addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') input.firing = false; });
-addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('contextmenu', (e) => { if (!(e.target && e.target.tagName === 'INPUT')) e.preventDefault(); });
 
 function bindStick(zoneId, stickId, onMove, onEnd) {
   const zone = $(zoneId), st = $(stickId), knob = st.firstElementChild; let id = null, ox = 0, oy = 0; const R = 56;
@@ -1129,22 +1815,29 @@ function bindStick(zoneId, stickId, onMove, onEnd) {
 bindStick('zoneL', 'stickL', (x, y) => { input.mx = x; input.mz = y; }, () => { input.mx = 0; input.mz = 0; });
 bindStick('zoneR', 'stickR', (x, y) => {
   const l = Math.hypot(x, y);
-  if (l > 0.28) { input.ax = x / l; input.az = y / l; input.firing = true; input.manualAimT = 0.35; input.assist = true; } else input.firing = false;
+  if (l > 0.28) { input.ax = x / l; input.az = y / l; input.firing = !P.fn; input.manualAimT = 0.35; input.assist = true; } else input.firing = false;
 }, () => { input.firing = false; });
 
-function toggleTorch() { S.torch = !S.torch; sfx.click(); applyLang(); }
-$('btnStart').addEventListener('click', () => { if (assetsReady) startGame(); });
-$('btnAgain').addEventListener('click', startGame);
-if (/\/3d\/(index\.html)?$/.test(location.pathname)) { $('btnMenu').style.display = ''; document.querySelectorAll('.menuLink').forEach((a) => { a.style.display = ''; }); } // only when served beside the 2D game
-$('btnLang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; applyLang(); });
+let newArm = -99;
+$('btnStart').addEventListener('click', () => {
+  if (!assetsReady) return;
+  if (hasSave() && S.t - newArm > 4) { newArm = S.t; $('btnStart').textContent = tr('اضغط مرة ثانية: يمسح تقدمك المحفوظ', 'Tap again: this erases your saved game'); setTimeout(applyLang, 4200); return; }
+  startGame('new');
+});
+$('btnContinue').addEventListener('click', () => { if (assetsReady) startGame('continue'); });
+$('btnAgain').addEventListener('click', () => { respawn(); });
+$('btnCustom').addEventListener('click', () => { unlockAudio(); if (assetsReady) openCustom(); });
+$('btnSettings').addEventListener('click', () => { unlockAudio(); openSettings(); });
+$('btnGear').addEventListener('click', () => { unlockAudio(); if (S.running) openSettings(); });
 $('btnTorch').addEventListener('click', toggleTorch);
-$('chipMed').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); useMedkit(); });
-if (IS_TOUCH || Q.has('touch')) $('btnAuto').style.display = '';
-$('btnAuto').addEventListener('click', () => { autoAim = !autoAim; $('btnAuto').classList.toggle('on', autoAim); applyLang(); });
-$('btnAuto').classList.toggle('on', autoAim);
-// stop the browser from scrolling/zooming while playing on iOS
+$('chipBag').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); if (!interactive()) return; if (P.fn === pBag) closePanel(); else openBag(); });
+$('chipCraft').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); if (!interactive()) return; if (P.fn === pCraft) closePanel(); else openPanel(pCraft); });
+$('chipMed').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); if (interactive()) quickHeal(); });
+$('act').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); unlockAudio(); doAct(); });
+if (/\/3d\/(index\.html)?$/.test(location.pathname)) { $('btnMenu').style.display = ''; document.querySelectorAll('.menuLink').forEach((a) => { a.style.display = ''; }); } // only when served beside the 2D game
+// stop the browser from scrolling/zooming while playing on iOS (panels may scroll)
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.target.closest && e.target.closest('.card, #custom, input')) return; e.preventDefault(); }, { passive: false });
 
 // ------------------------------------------------------------------ loop + adaptive quality
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -1153,9 +1846,15 @@ const clock = new THREE.Clock(); let fpsAcc = 0, fpsN = 0, fpsShow = 0, qLevel =
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05); S.t += dt;
-  if (S.running && player) {
-    updateClock(dt); updatePlayer(dt); updateContainers(dt); updateBase(dt); updateZombies(dt); updateBullets(dt); updatePopulation(dt); updateHeat(dt);
-  } else if (player) { player.mixer.update(dt); updateZombies(dt); }
+  if (S.running && player && !S.paused) {
+    if (S.sleep) { updateSleep(dt); updateZombies(dt * 0.2); } else {
+      const hours = dt * 24 / DAY_LEN;
+      updateClock(dt); updatePlayer(dt); updateSearch(dt); updateContainers(dt); updateNodes(); updateNeeds(dt, hours); updateBase(dt, hours);
+      updateZombies(dt); updateBullets(dt); updatePopulation(dt); updateHeat(dt); updateAct(dt); updatePanelDistance(); updateObjectives();
+      S.saveT -= dt; if (S.saveT <= 0) saveGame();
+    }
+  } else if (player && !S.paused) { player.mixer.update(dt); updateZombies(dt); }
+  else if (player && S.custom) { setPlayerAnim(player, 'Idle', 1); player.mixer.update(dt); player.yaw += dt * 0.55; player.obj.position.set(player.x, 0, player.z); player.obj.rotation.y = player.yaw; player.blob.position.x = player.x; player.blob.position.z = player.z; }
   if (S.hurtT > 0) { S.hurtT -= dt; if (S.hurtT <= 0) $('hurt').style.opacity = '0'; }
   updateParts(dt); updateDecals(dt); updateAlerts(dt); updateNoiseRings(dt);
   if (player) { updateCamera(dt); updateLights(dt); updateHudFrame(dt); }
@@ -1165,9 +1864,8 @@ function frame() {
   if (fpsAcc >= 2) {
     const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsShow = fps;
     if ($('fps').style.display === 'block') $('fps').textContent = `${fps.toFixed(0)} fps · calls ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k · z ${zombies.length}`;
-    if (S.running && fps < 34 && qLevel < 2) { // adaptive: lower resolution first, then drop shadows
-      qLevel++; if (qLevel === 1) { pixelRatio = Math.max(1, pixelRatio * 0.75); renderer.setPixelRatio(pixelRatio); resize(); }
-      else { sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+    if (S.running && !S.paused && fps < 34 && qLevel < 2 && SET.quality === 'auto') { // adaptive: lower resolution first, then drop shadows
+      qLevel++; if (qLevel === 1) { pixelRatio = Math.max(1, pixelRatio * 0.75); renderer.setPixelRatio(pixelRatio); resize(); } else setShadows(false);
     }
   }
 }
@@ -1175,20 +1873,22 @@ if (Q.has('debug')) $('fps').style.display = 'block';
 
 // debug / test hook
 window.__gw = {
-  S, zombies, containers, get player() { return player; }, input, camera, renderer, scene, WDEF,
+  S, zombies, containers, BASE, NODES, SET, look, P, CFG, get player() { return player; }, input, camera, renderer, scene, WDEF,
   spawn: (n = 5, t = 'walker', st = 'chase', dist = 9) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = dist + Math.random() * 3; createZombie(t, clamp(player.x + Math.cos(a) * d, -WORLD, WORLD), clamp(player.z + Math.sin(a) * d, -WORLD, WORLD), st); } },
   setHour: (h) => { S.startH = h; S.totalH = 0; S.clockH = h; S.phase = phaseOf(h); applySky(h); },
   tp: (x, z) => { player.x = x; player.z = z; },
-  give: (id, f = 1) => addWeapon(id, f), horde: () => triggerHorde(), noise: (r) => makeNoise(player.x, player.z, r),
+  give: (id, f = 1) => addWeapon(id, f), item: (id, n = 1) => bagAdd(id, n), horde: () => triggerHorde(), noise: (r) => makeNoise(player.x, player.z, r),
+  act: () => doAct(), save: () => saveGame(true), load: () => loadGame(), die: () => die(), respawn: () => respawn(), open: (n) => openPanel({ bag: pBag, craft: pCraft }[n]),
+  advance: (h) => { advanceClock(h); updateNeeds(0.1, h); updateBase(0.1, h); updateNodes(); },
   stats: () => ({ fps: fpsShow, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, zombies: zombies.length, hp: S.hp, day: S.day, hour: S.clockH, kills: S.kills, heat: S.heat }),
 };
 
 (async function boot() {
   applyLang(); $('btnStart').disabled = true;
   try {
-    await loadAssets(); buildWorld(); player = makePlayer(); player.z = 4; applySky(START_H); setHeld(); renderSlots(); updateHud();
-    assetsReady = true; $('btnStart').disabled = false; applyLang();
-    if (Q.has('autostart')) startGame();
+    await loadAssets(); buildWorld(); applyBase(); applyQuality(); player = makePlayer(); player.x = 0; player.z = 4; applySky(START_H); setHeld(); renderSlots(); updateHud();
+    S.running = false; assetsReady = true; $('btnStart').disabled = false; applyLang(); applySettings();
+    if (Q.has('autostart')) startGame(Q.has('continue') && hasSave() ? 'continue' : 'new');
   } catch (err) {
     console.error(err); $('btnStart').textContent = 'Error: ' + (err && err.message || err);
   }

@@ -29,7 +29,7 @@
   .btn { pointer-events: auto; background: rgba(8,14,24,.6); color: var(--ui); border: 1px solid rgba(160,190,255,.3);
     border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; }
   .btn.on { border-color: var(--good); color: var(--good); }
-  #banner { position: fixed; top: 22%; left: 0; right: 0; text-align: center; font-size: clamp(28px, 6vw, 56px); font-weight: 800;
+  #banner { z-index: 5; position: fixed; top: 22%; left: 0; right: 0; text-align: center; font-size: clamp(28px, 6vw, 56px); font-weight: 800;
     letter-spacing: 1px; text-shadow: 0 0 24px rgba(255,138,42,.75), 0 2px 0 #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
   #banner.show { opacity: 1; }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
@@ -108,8 +108,66 @@
   .over-grid div { background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 16px; font-size: 14px; }
   .over-grid b { display: block; font-size: 24px; }
   #fps { position: fixed; bottom: 6px; left: 8px; font: 11px monospace; opacity: .7; display: none; direction: ltr; }
+
+  /* ---- survival v2 ---- */
+  #needs { display: flex; gap: 8px; margin-top: 6px; direction: rtl; }
+  .need { flex: 1; min-width: 34px; }
+  .need span { display: block; font-size: 9px; opacity: .75; margin-bottom: 2px; white-space: nowrap; }
+  .need div { height: 5px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; direction: ltr; }
+  .need i { display: block; height: 100%; width: 100%; transform-origin: left; }
+  #nHunger i { background: #e0a14b; } #nThirst i { background: #4ba6e0; } #nEnergy i { background: #b48be8; }
+  .need.low i { background: var(--bad); animation: blink .5s infinite alternate; }
+  #obj { max-width: 190px; direction: rtl; font-size: 12px; line-height: 1.5; padding: 6px 10px; display: none; }
+  #objT { font-size: 10px; opacity: .65; } #objS b { color: #ffd98a; }
+  #act { position: fixed; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px); transform: translateX(-50%); z-index: 4; display: none;
+    background: linear-gradient(180deg, #ffb066, #e2681a); color: #190b00; border: 0; border-radius: 14px; padding: 10px 22px; font: inherit; font-size: 16px; font-weight: 800;
+    box-shadow: 0 4px 18px rgba(255,120,30,.4); cursor: pointer; direction: rtl; white-space: nowrap; }
+  #act small { display: block; font-size: 11px; font-weight: 600; opacity: .8; }
+  #act kbd { font: 11px monospace; background: rgba(0,0,0,.2); padding: 1px 5px; border-radius: 5px; margin-inline-start: 6px; }
+  .touch #act kbd { display: none; }
+  #search { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px); }
+  #feed { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px); }
+  .modal { position: fixed; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: rgba(2,5,10,.55); padding: 12px; }
+  .modal.show { display: flex; }
+  .card { width: min(480px, 100%); max-height: 86vh; overflow: auto; background: rgba(12,20,32,.96); border: 1px solid rgba(160,190,255,.25); border-radius: 16px; padding: 14px; direction: rtl; box-shadow: 0 12px 50px rgba(0,0,0,.6); pointer-events: auto; touch-action: pan-y; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; } .card .sub { font-size: 12px; opacity: .7; margin-bottom: 8px; }
+  .card h3 { margin: 12px 0 4px; font-size: 13px; opacity: .75; font-weight: 600; }
+  .it { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 10px; background: rgba(255,255,255,.05); margin-bottom: 5px; font-size: 14px; }
+  .it .dot { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+  .it .nm { flex: 1; } .it .nm small { display: block; opacity: .6; font-size: 11px; }
+  .it .ct { font-weight: 800; min-width: 28px; text-align: center; }
+  .it .ok { color: var(--good); } .it .no { color: var(--bad); }
+  .it.locked { opacity: .45; }
+  .it button, .cbtn { background: rgba(255,255,255,.12); color: var(--ui); border: 1px solid rgba(160,190,255,.3); border-radius: 9px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .it button.go, .cbtn.go { background: linear-gradient(180deg,#ffb066,#e2681a); color: #190b00; border: 0; font-weight: 800; }
+  .it button[disabled] { opacity: .35; cursor: default; }
+  .cardfoot { display: flex; gap: 8px; margin-top: 10px; justify-content: space-between; }
+  .req { font-size: 11px; opacity: .9; margin-top: 2px; } .req b { font-weight: 700; }
+  .set { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 14px; }
+  .set input[type=range] { width: 140px; direction: ltr; }
+  .seg { display: flex; gap: 4px; direction: ltr; } .seg button { padding: 5px 10px; }
+  .seg button.on { background: var(--accent); color: #190b00; border-color: transparent; font-weight: 800; }
+  #custom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: none; background: linear-gradient(180deg, rgba(8,14,24,.0), rgba(8,14,24,.94) 22%); padding: 40px 14px 14px; direction: rtl; }
+  #custom.show { display: block; }
+  .swrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; flex-wrap: wrap; }
+  .swrow > span { min-width: 64px; opacity: .8; }
+  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; pointer-events: auto; }
+  .sw.on { border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,.5); }
+  .hbtn { padding: 5px 10px; border-radius: 9px; border: 1px solid rgba(160,190,255,.3); background: rgba(255,255,255,.08); color: var(--ui); font: inherit; font-size: 13px; cursor: pointer; pointer-events: auto; }
+  .hbtn.on { background: var(--accent); color: #190b00; border-color: transparent; font-weight: 800; }
+  #custom input[type=text] { background: rgba(255,255,255,.08); border: 1px solid rgba(160,190,255,.3); border-radius: 9px; padding: 6px 10px; color: var(--ui); font: inherit; width: 150px; }
+  body.customizing #hud, body.customizing #slots, body.customizing #act, body.customizing #feed, body.customizing #search, body.customizing #banner, body.customizing .zone, body.customizing #darkTint, body.customizing #healBar { display: none !important; }
+  #custom { max-height: 62vh; overflow-y: auto; }
+  @media (orientation: landscape) and (min-width: 720px) {
+    #custom { left: auto; right: 0; top: 0; bottom: 0; max-height: none; width: min(390px, 42vw); background: rgba(8,14,24,.9); border-left: 1px solid rgba(160,190,255,.18); padding: 18px 16px; flex-direction: column; justify-content: center; }
+    #custom.show { display: flex; }
+  }
+  .menurow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .sec { background: rgba(255,255,255,.1); color: var(--ui); border: 1px solid rgba(160,190,255,.3); border-radius: 12px; padding: 10px 20px; font: inherit; font-size: 15px; cursor: pointer; pointer-events: auto; }
+  .lefty #zoneL { left: auto; right: 0; } .lefty #zoneR { right: auto; left: 0; }
+  .nohints #obj { display: none !important; }
+  @media (max-width: 560px) { .need span { font-size: 8px; } #obj { max-width: 120px; font-size: 11px; } #act { font-size: 14px; padding: 8px 16px; } }
 </style>
-</head>
 <body>
 <canvas id="c"></canvas>
 
@@ -119,12 +177,19 @@
       <div id="hpWrap" class="panel">
         <div id="hpLabel"><span id="tHp">الصحة</span><span id="hpNum">100</span></div>
         <div id="hpBar"><div id="hpFill"></div></div>
+        <div id="needs">
+          <div class="need" id="nHunger"><span id="tHunger">جوع</span><div><i></i></div></div>
+          <div class="need" id="nThirst"><span id="tThirst">عطش</span><div><i></i></div></div>
+          <div class="need" id="nEnergy"><span id="tEnergy">طاقة</span><div><i></i></div></div>
+        </div>
       </div>
       <div id="chips">
+        <button class="chip btnlike" id="chipBag"><svg viewBox="0 0 24 24"><path d="M7 8h10l1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><b id="nBag">0/8</b></button>
+        <button class="chip btnlike" id="chipCraft"><svg viewBox="0 0 24 24"><path d="M4 20l9-9M12 6l6 6M14 4l6 6-3 3-6-6z"/></svg></button>
         <div class="chip" id="chipAmmo"><svg viewBox="0 0 24 24"><path d="M9 3h6v6H9zM8 9h8v12H8z"/></svg><b id="nAmmo">0</b></div>
-        <div class="chip" id="chipScrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><b id="nScrap">0</b></div>
         <button class="chip btnlike" id="chipMed"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V6h6v2M4 13h16"/></svg><b id="nMed">0</b></button>
       </div>
+      <div id="obj" class="panel"><div id="objT">المهمة</div><div id="objS"></div></div>
     </div>
     <div id="clock" class="panel">
       <div id="clockTop"><span><span id="tDay">اليوم</span> <b id="dayNo">1</b></span><span id="phase">النهار</span></div>
@@ -135,8 +200,7 @@
       <div id="btns">
         <a class="btn" id="btnMenu" href="../index.html" style="display:none;text-decoration:none">القائمة</a>
         <button class="btn" id="btnTorch">الكشاف: ✓</button>
-        <button class="btn" id="btnLang">EN</button>
-        <button class="btn" id="btnAuto" style="display:none">تصويب تلقائي</button>
+        <button class="btn" id="btnGear">⚙</button>
       </div>
       <canvas id="mini" width="192" height="192"></canvas>
     </div>
@@ -144,6 +208,7 @@
 </div>
 <div id="darkTint"></div>
 <div id="slots"></div>
+<button id="act"></button>
 <div id="search" class="panel"><div id="searchLabel">...</div><div id="searchBar"><i id="searchFill"></i></div></div>
 <div id="healBar"><i id="healFill"></i></div>
 <div id="feed"></div>
@@ -156,15 +221,22 @@
 <div class="stick" id="stickR"><i></i></div>
 <div id="fps"></div>
 
+<div class="modal" id="panel"><div class="card" id="pCard"></div></div>
+<div class="modal" id="settings"><div class="card" id="setCard"></div></div>
+<div id="custom"></div>
+
 <div class="overlay" id="start">
   <h1>GRAVEWAVE 3D</h1>
   <p id="tSub"></p>
   <p id="tHow"></p>
+  <button class="big" id="btnContinue" style="display:none">متابعة</button>
   <button class="big" id="btnStart" disabled>...</button>
+  <div class="menurow"><button class="sec" id="btnCustom">تخصيص</button><button class="sec" id="btnSettings">الإعدادات</button></div>
   <a class="menuLink" href="../index.html" style="display:none"></a>
 </div>
 <div class="overlay hidden" id="over">
   <h1 id="tOver"></h1>
+  <p id="overNote"></p>
   <div class="over-grid" id="overStats"></div>
   <button class="big" id="btnAgain"></button>
   <a class="menuLink" href="../index.html" style="display:none"></a>
