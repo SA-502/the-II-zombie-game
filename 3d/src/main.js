@@ -69,14 +69,15 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const irand = (a, b) => Math.floor(rand(a, b + 1));
 
 // ------------------------------------------------------------------ audio: real recordings (audio/manifest.json, CC0, see audio/CREDITS.md). No music.
-let ac = null, master = null, AUD = null, audFail = false; const BUF = {}, LAST = {}, CDN = {};
+let ac = null, master = null, AUD = null, audFail = false, APACK = null; const BUF = {}, LAST = {}, CDN = {};
 function unlockAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!ac && AC) { try { ac = new AC(); master = ac.createGain(); master.gain.value = SET.vol; master.connect(ac.destination); loadAudio(); } catch (e) { ac = null; master = null; } }
   if (ac && ac.state === 'suspended') ac.resume();
 }
 async function loadAudio() {
-  try { const r = await fetch('audio/manifest.json'); if (!r.ok) throw new Error(r.status); AUD = await r.json(); } catch (e) { audFail = true; return; }
+  try { const r = await fetch('audio/manifest.json'); if (!r.ok) throw new Error(r.status); AUD = await r.json(); }
+  catch (e) { try { const r = await fetch('audio/pack.json'); if (!r.ok) throw new Error(r.status); APACK = await r.json(); AUD = APACK.manifest; } catch (e2) { audFail = true; return; } } // hosts without plain files use one packed copy
   // the sounds you hear in the first minute load first, the rest after
   for (const id of ['step_grass', 'step_dirt', 'swing_whoosh', 'punch', 'hit_flesh', 'pick_branch', 'pick_stone', 'rustle_plants', 'loot_pickup', 'ui_click', 'zombie_groan', 'zombie_alert', 'amb_wind_day', 'amb_birds_day', 'amb_night', 'fire_crackle_loop']) loadSnd(id);
   setTimeout(() => { for (const id of Object.keys(AUD)) loadSnd(id); }, 2500);
@@ -89,7 +90,7 @@ function loadSnd(id, urgent) {
 function pumpAQ() {
   while (aqRun < 3 && AQ.length) {
     const [id, i, f] = AQ.shift(); aqRun++;
-    fetch('audio/' + f).then((r) => r.arrayBuffer()).then((b) => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then((d) => { BUF[id][i] = d; }).catch(() => {}).finally(() => { aqRun--; setTimeout(pumpAQ, 15); });
+    (APACK ? Promise.resolve(Uint8Array.from(atob(APACK.files[f] || ''), (c) => c.charCodeAt(0)).buffer) : fetch('audio/' + f).then((r) => r.arrayBuffer())).then((b) => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then((d) => { BUF[id][i] = d; }).catch(() => {}).finally(() => { aqRun--; setTimeout(pumpAQ, 15); });
   }
 }
 // play a sample: o.x/o.z = world position (distance fades it out, left/right pans it), o.vol, o.rate, o.cd = min seconds between two plays of this id

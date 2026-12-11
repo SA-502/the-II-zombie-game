@@ -15,3 +15,9 @@ for f in sorted(glob.glob(os.path.join(d, '*.glb'))):
 json.dump(out, open(os.path.join(d, 'models.json'), 'w'))
 json.dump({'glbs': cats}, open(os.path.join(d, 'manifest.json'), 'w'))
 print('packed', cats, round(os.path.getsize(os.path.join(d, 'models.json')) / 1e6, 2), 'MB')
+
+# audio: one packed copy for the artifact viewer (3d/audio/pack.json, gitignored)
+a = os.path.join(d, '..', 'audio'); man = json.load(open(os.path.join(a, 'manifest.json')))
+files = {f: base64.b64encode(open(os.path.join(a, f), 'rb').read()).decode() for v in man.values() for f in v['files']}
+json.dump({'manifest': man, 'files': files}, open(os.path.join(a, 'pack.json'), 'w'))
+print('audio pack', len(files), round(os.path.getsize(os.path.join(a, 'pack.json')) / 1e6, 2), 'MB')
