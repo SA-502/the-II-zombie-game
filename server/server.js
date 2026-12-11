@@ -49,6 +49,7 @@ function resolve(urlPath) {
     return null;
   }
   if (p === '/' || p === '') p = '/index.html';
+  else if (p === '/3d' || p === '/3d/') p = '/3d/index.html';
   const full = path.resolve(ROOT, '.' + p);
   if (!full.startsWith(ROOT + path.sep)) return null; // path traversal
   const rel = path.relative(ROOT, full);
