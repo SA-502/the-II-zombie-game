@@ -316,10 +316,10 @@ MAT_LIT.onBeforeCompile = (sh) => {
   if (uOn > 0.5 && vGwW.y > 0.75) {
     vec3 ab = uP - uC; float t = clamp(dot(vGwW - uC, ab) / dot(ab, ab), 0.0, 1.0);
     if (t < 0.97) {
-      float d = length(vGwW - (uC + ab * t)); float a = 1.0 - smoothstep(1.3, 2.6, d);
+      float d = length(vGwW - (uC + ab * t)); float a = 1.0 - smoothstep(1.5, 2.3, d); // clear core, thin dithered rim
       vec2 q = mod(floor(gl_FragCoord.xy), 4.0); int ix = int(q.x) + int(q.y) * 4;
       float bay[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-      if (a * 0.82 > (bay[ix] + 0.5) / 16.0) discard;
+      if (a > (bay[ix] + 0.5) / 16.0) discard;
     }
   }`);
 };
@@ -591,7 +591,8 @@ const RECIPES = [
   { id: 'boil', st: 'fire', ar: 'غلي الماء', en: 'Boil water', dar: 'عند النار المشتعلة (يحرق نص ساعة وقود)', den: 'Needs a lit campfire (burns 0.5 h of fuel)', cost: { water_dirty: 1 }, out: { i: 'water_clean', n: 1 } },
   { id: 'grill', st: 'grill', ar: 'شوي اللحم', en: 'Grill meat', dar: 'في الفرن الطيني والنار مشتعلة', den: 'In the clay oven, fire lit', cost: { meat_raw: 1 }, out: { i: 'meat_cooked', n: 1 } },
   { id: 'grill_mushroom', st: 'grill', ar: 'شوي الفطر', en: 'Grill mushroom', dar: 'الفطر النيء سام. اشويه', den: 'Raw mushrooms are poison. Cook them', cost: { mushroom: 1 }, out: { i: 'mushroom_cooked', n: 1 } },
-  { id: 'nails', st: 'bench1', ar: 'مسامير', en: 'Nails', dar: 'خردة تتحول مسامير', den: 'Scrap into nails', cost: { scrap: 2 }, out: { i: 'nails', n: 3 } },
+  { id: 'nails_hand', st: 'hand', ar: 'مسامير (باليد)', en: 'Nails (by hand)', dar: 'تعدّل الخردة بحجر', den: 'Straighten scrap with a stone', cost: { scrap: 2, stone: 1 }, out: { i: 'nails', n: 2 } },
+  { id: 'nails', st: 'bench1', ar: 'مسامير', en: 'Nails', dar: 'خردة تتحول مسامير (أكثر من اليد)', den: 'Scrap into nails (more than by hand)', cost: { scrap: 2 }, out: { i: 'nails', n: 4 } },
   { id: 'bat', st: 'bench1', ar: 'مضرب مسامير', en: 'Nail bat', dar: 'ضربة قوية وتدفع الزومبي', den: 'Heavy hits that shove them back', cost: { wood: 4, nails: 5 }, out: { w: 'bat' } },
   { id: 'bag', st: 'bench1', once: 'bagUp', ar: 'حقيبة جلد', en: 'Hide bag', dar: '+4 خانات في الشنطة', den: '+4 bag slots', cost: { hide: 2, rope: 2, cloth: 2 }, out: { bag: 1 } },
   { id: 'axe', st: 'bench2', ar: 'فأس حديد', en: 'Iron axe', dar: 'يقطع أسرع ويتحمل', den: 'Chops twice as fast, lasts longer', cost: { scrap: 6, wood: 3, rope: 1 }, out: { w: 'axe' } },
@@ -792,7 +793,7 @@ const NDEF = {
   pond: { ar: 'بركة ماء', en: 'Pond', vb: ['اسحب ماء', 'Draw water'], flat: { s: 2.2, y: [['water_dirty', 1, 1]] }, uses: 8, every: 3, resp: 0, noise: 1, heat: 0, models: ['Prop_Pond'], rr: 4.1, snd: 'splash', nocol: true, sp: 4.6 },
   seep: { ar: 'مستنقع صغير', en: 'Seep', vb: ['اسحب ماء', 'Draw water'], flat: { s: 2.2, y: [['water_dirty', 1, 1]] }, uses: 4, every: 4, resp: 0, noise: 1, heat: 0, models: ['Prop_Puddle'], rr: 1.8, snd: 'splash', nocol: true, sp: 2.4 },
   well: { ar: 'بئر قديمة', en: 'Old well', vb: ['اسحب ماء نظيف', 'Draw clean water'], flat: { s: 3.5, y: [['water_clean', 1, 1]] }, uses: 3, every: 8, resp: 0, noise: 6, heat: 0.4, models: ['Prop_Well_Stone', 'Prop_Well_Wood', 'Prop_Well'], needRope: true, rr: 2.0, snd: 'splash', sp: 2.6 },
-  scrap_pile: { ar: 'كومة خردة', en: 'Scrap heap', vb: ['فتّش', 'Scavenge'], cls: 'pick', hands: { s: 3.6, y: [['scrap', 1, 2]], cut: [0.3, 3] }, stone: { s: 2.4, y: [['scrap', 2, 3], ['nails', 2, 2, 0.35]] }, metal: { s: 1.2, y: [['scrap', 2, 4], ['nails', 2, 2, 0.5]] }, resp: 96, noise: 8, heat: 0.3, models: ['Prop_Scrap_Metal_Pile', 'Prop_Scrap_Pile'], rr: 1.4, snd: 'clank', sp: 1.4 },
+  scrap_pile: { ar: 'كومة خردة', en: 'Scrap heap', vb: ['فتّش', 'Scavenge'], cls: 'pick', hands: { s: 3.6, y: [['scrap', 1, 2], ['nails', 1, 2, 0.25]], cut: [0.3, 3] }, stone: { s: 2.4, y: [['scrap', 2, 3], ['nails', 2, 2, 0.35]] }, metal: { s: 1.2, y: [['scrap', 2, 4], ['nails', 2, 2, 0.5]] }, resp: 96, noise: 8, heat: 0.3, models: ['Prop_Scrap_Metal_Pile', 'Prop_Scrap_Pile'], rr: 1.4, snd: 'clank', sp: 1.4 },
   rag_pile: { ar: 'كومة قماش', en: 'Rag pile', vb: ['اجمع', 'Gather'], flat: { s: 1.2, y: [['cloth', 1, 2]] }, resp: 72, noise: 0, heat: 0, models: ['Prop_Rag_Pile'], rr: 1.3, snd: 'rustle', sp: 1.0 },
 };
 const NCOUNT = { // per ring R0..R3 (spec survival_v3)
@@ -1057,7 +1058,7 @@ const S = {
 const zombies = []; const corpses = [];
 let player = null;
 const keys = new Set();
-const input = { mx: 0, mz: 0, ax: 0, az: 1, firing: false, manualAimT: 0 };
+const input = { mx: 0, mz: 0, ax: 0, az: 1, firing: false, manualAimT: 0, aimAt: -99 }; // aimAt = last time the player aimed by hand (right stick / mouse)
 const camTarget = new THREE.Vector3(), camLook = new THREE.Vector3();
 const bagUsed = () => S.bag.length;
 const bagCount = (id) => stackCount(S.bag, id);
@@ -1628,7 +1629,7 @@ PA.craft = (id) => {
 
 // ---- buildable camp pieces: one clear panel per piece (what it gives, every material you have / need, where to find it)
 const SRC = { wood: ['غصون وأشجار', 'branches and trees'], stone: ['حجارة وصخور', 'loose stones and rocks'], fiber: ['حشائش وقصب', 'tall grass and reeds'], rope: ['اصنعه من 3 ألياف', 'craft it from 3 fibre'],
-  scrap: ['أكوام الخردة والسيارات', 'scrap heaps and wrecks'], nails: ['من الخردة في الورشة', 'from scrap at the workbench'], cloth: ['أكوام القماش والخزائن', 'rag piles and cabinets'], hide: ['فخ الأرانب مع سكين', 'rabbit snares + a knife'],
+  scrap: ['أكوام الخردة والسيارات', 'scrap heaps and wrecks'], nails: ['أكوام الخردة والسيارات، أو اصنعها من خردة وحجر', 'scrap heaps and wrecks, or make them from scrap + a stone'], cloth: ['أكوام القماش والخزائن', 'rag piles and cabinets'], hide: ['فخ الأرانب مع سكين', 'rabbit snares + a knife'],
   clay: ['ضفة الطين عند البركة', 'the clay bank by the pond'], flint: ['عرق الصوّان قرب البركة', 'the flint seam near the pond'] };
 const SITE_INFO = {
   fire: { nm: ['نار المخيم', 'Campfire'], gives: ['تغلي الماء وتضيء الليل وتعالجك وأنت جنبها', 'Boils water, lights the night, heals you while you rest by it'], cost: () => (S.base.fireB ? null : UPG.fire), act: 'buildFire', col: '#ff9a3c' },
@@ -1646,7 +1647,7 @@ const missText = (c) => { const m = Object.keys(c).filter((k) => bagCount(k) < c
 function reqRows(c) {
   return Object.keys(c).map((k) => {
     const h = bagCount(k), n = c[k], ok = h >= n, src = SRC[k] ? SRC[k][lang === 'ar' ? 0 : 1] : '';
-    const extra = !ok && k === 'rope' && bagCount('fiber') >= 3 ? bt(tr('اصنع حبل', 'Make rope'), 'craft', 'rope', 'go') : '';
+    const extra = ok ? '' : k === 'rope' && bagCount('fiber') >= 3 ? bt(tr('اصنع حبل', 'Make rope'), 'craft', 'rope', 'go') : k === 'nails' && bagCount('scrap') >= 2 && bagCount('stone') >= 1 ? bt(tr('اصنع مسامير', 'Make nails'), 'craft', 'nails_hand', 'go') : '';
     return `<div class="it req-row${ok ? ' have' : ''}"><i class="dot" style="background:${(ITEM[k] && ITEM[k].col) || '#ccc'}"></i><div class="nm">${itemName(k)}<small>${ok ? tr('جاهز', 'ready') : src}</small></div>${extra}<span class="ct ${ok ? 'ok' : 'no'}">${h}/${n}</span></div>`;
   }).join('');
 }
@@ -2141,6 +2142,8 @@ function updatePlayer(dt) {
     const t = nearestZombie(16, true);
     if (t) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1, cs = (dx * input.ax + dz * input.az) / l; if (cs > 0.975) { input.ax = lerp(input.ax, dx / l, 0.5); input.az = lerp(input.az, dz / l, 0.5); const q = Math.hypot(input.ax, input.az) || 1; input.ax /= q; input.az /= q; } }
   }
+  // walking turns the body to face where it goes; aiming by hand (right stick, mouse, firing) takes over for a moment
+  if (ml > 0.15 && !firing && S.t - input.aimAt > (IS_TOUCH ? 0.3 : 1.2)) { input.ax = mx / ml; input.az = mz / ml; }
   const want = Math.atan2(input.ax, input.az);
   p.yaw += angDiff(p.yaw, want) * Math.min(1, dt * 16);
   p.obj.position.set(p.x, 0, p.z); p.obj.rotation.y = p.yaw; p.blob.position.x = p.x; p.blob.position.z = p.z;
@@ -2512,7 +2515,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.
 function mouseAim(e) {
   if (e.pointerType === 'touch' || !player || P.fn) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  if (ray.ray.intersectPlane(plane, tmpV)) { const dx = tmpV.x - player.x, dz = tmpV.z - player.z, l = Math.hypot(dx, dz); if (l > 0.3) { input.ax = dx / l; input.az = dz / l; input.manualAimT = 0.3; } }
+  if (ray.ray.intersectPlane(plane, tmpV)) { const dx = tmpV.x - player.x, dz = tmpV.z - player.z, l = Math.hypot(dx, dz); if (l > 0.3) { input.ax = dx / l; input.az = dz / l; input.manualAimT = 0.3; input.aimAt = S.t; } }
 }
 canvas.addEventListener('pointermove', mouseAim);
 canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; unlockAudio(); if (!interactive() || P.fn) return; mouseAim(e); input.firing = true; });
@@ -2535,7 +2538,7 @@ function bindStick(zoneId, stickId, onMove, onEnd) {
 bindStick('zoneL', 'stickL', (x, y) => { input.mx = x; input.mz = y; }, () => { input.mx = 0; input.mz = 0; });
 bindStick('zoneR', 'stickR', (x, y) => {
   const l = Math.hypot(x, y);
-  if (l > 0.28) { input.ax = x / l; input.az = y / l; input.firing = !P.fn; input.manualAimT = 0.35; input.assist = true; } else input.firing = false;
+  if (l > 0.28) { input.ax = x / l; input.az = y / l; input.firing = !P.fn; input.manualAimT = 0.35; input.assist = true; input.aimAt = S.t; } else input.firing = false;
 }, () => { input.firing = false; });
 
 let newArm = -99;
