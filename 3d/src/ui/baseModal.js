@@ -7,6 +7,7 @@ import { bagCount, bagTake, hasAllCost, payCost } from '../inventory/containers.
 import { PICKUP_STAGES, RADIO_REQ, contributePickupPart, contributeRadioPart, scanRadioSignal } from '../base/projects.js';
 import { BUILD_CATALOG, repairDamagedBasePieces, upgradeWallAt, BASE_RUNTIME } from '../base/gridBuilder.js';
 import { setJournalTab, pJournalModal } from './journalModal.js';
+import { itemIconSvg } from './icons.js';
 
 const UPG_BENCH = [
   { wood: 10, stone: 6, rope: 2, scrap: 3 },
@@ -21,7 +22,7 @@ const UPG_FIRE = { wood: 4, stone: 4 };
 
 const costStr = (c) => Object.keys(c).map((k) => {
   const h = bagCount(k);
-  return `<span class="${h >= c[k] ? 'ok' : 'no'}">${itemName(k)} ${h}/${c[k]}</span>`;
+  return `<span class="mat-chip ${h >= c[k] ? 'ok' : 'no'}">${itemIconSvg(k, 'xs')}${itemName(k)} ${h}/${c[k]}</span>`;
 }).join(' · ');
 
 export function pFireSite() {
@@ -31,14 +32,14 @@ export function pFireSite() {
     const ok = hasAllCost(UPG_FIRE);
     return `<h2>${tr('نار المخيم', 'Campfire')}</h2>
       <div class="sub">${tr('تضيء الليل الدامس وتخيف الصياد الليلي وتعالجك وتغلي الماء', 'Lights dark nights, repels Stalkers, heals & boils water')}</div>
-      <div class="it"><div class="nm">${tr('بناء حلقة النار', 'Build Campfire')}<small>${costStr(UPG_FIRE)}</small></div><button class="go" data-a="buildFire" ${ok ? '' : 'disabled'}>${tr('ابنِ', 'Build')}</button></div>
+      <div class="it">${itemIconSvg('torch', 'md')}<div class="nm">${tr('بناء حلقة النار', 'Build Campfire')}<small>${costStr(UPG_FIRE)}</small></div><button class="go" data-a="buildFire" ${ok ? '' : 'disabled'}>${tr('ابنِ', 'Build')}</button></div>
       <div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
   }
   const lit = f.fuel > 0;
   const lightCost = { wood: 1, flint: 1 };
   return `<h2>${tr('نار المخيم', 'Campfire')}</h2>
     <div class="sub">${lit ? tr(`مشتعلة · باقي ${f.fuel.toFixed(1)} ساعة`, `Lit · ${f.fuel.toFixed(1)}h fuel left`) : tr('مطفأة · تحتاج حطب وصوّان للإشعال', 'Out · needs wood & flint to light')}</div>
-    ${!lit ? `<div class="it"><div class="nm">${tr('أشعل النار', 'Light Fire')}<small>${costStr(lightCost)}</small></div><button class="go" data-a="lightFire" ${hasAllCost(lightCost) ? '' : 'disabled'}>${tr('أشعل', 'Light')}</button></div>` : `<div class="it"><div class="nm">${tr('أضف حطباً (+3 ساعات)', 'Add Wood (+3h)')}<small>${costStr({ wood: 1 })}</small></div><button class="go" data-a="addFireWood" ${bagCount('wood') >= 1 && f.fuel < CFG.fuelMax ? '' : 'disabled'}>${tr('أضف', 'Add')}</button></div>`}
+    ${!lit ? `<div class="it">${itemIconSvg('flint', 'md')}<div class="nm">${tr('أشعل النار', 'Light Fire')}<small>${costStr(lightCost)}</small></div><button class="go" data-a="lightFire" ${hasAllCost(lightCost) ? '' : 'disabled'}>${tr('أشعل', 'Light')}</button></div>` : `<div class="it">${itemIconSvg('wood', 'md')}<div class="nm">${tr('أضف حطباً (+3 ساعات)', 'Add Wood (+3h)')}<small>${costStr({ wood: 1 })}</small></div><button class="go" data-a="addFireWood" ${bagCount('wood') >= 1 && f.fuel < CFG.fuelMax ? '' : 'disabled'}>${tr('أضف', 'Add')}</button></div>`}
     <div class="cardfoot"><button class="cbtn go" data-a="openCraftFire">${tr('غلي الماء والشاي', 'Boil Water & Tea')}</button><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
 }
 
@@ -48,7 +49,7 @@ export function pBenchSite() {
   let h = `<h2>${tr('الورشة الرئيسية', 'Main Workbench')} · ${L === 0 ? tr('مكسورة', 'Broken') : tr(`مستوى ${L}`, `Level ${L}`)}</h2>`;
   if (L < 3) {
     const c = UPG_BENCH[L];
-    h += `<div class="it"><div class="nm"><b>${L === 0 ? tr('إصلاح الورشة (مستوى 1)', 'Repair Workbench (L1)') : tr(`ترقية إلى مستوى ${L + 1}`, `Upgrade to L${L + 1}`)}</b><small>${costStr(c)}</small></div>
+    h += `<div class="it">${itemIconSvg('scrap', 'md')}<div class="nm"><b>${L === 0 ? tr('إصلاح الورشة (مستوى 1)', 'Repair Workbench (L1)') : tr(`ترقية إلى مستوى ${L + 1}`, `Upgrade to L${L + 1}`)}</b><small>${costStr(c)}</small></div>
       <button class="go" data-a="upBench" ${hasAllCost(c) ? '' : 'disabled'}>${L === 0 ? tr('أصلح', 'Repair') : tr('طوّر', 'Upgrade')}</button></div>`;
   }
   if (L >= 1) {
@@ -59,7 +60,7 @@ export function pBenchSite() {
       const miss = maxD - (g.dur ?? maxD);
       if (miss < 1) return '';
       const needScrap = Math.max(1, Math.ceil(miss / REPAIR_RATE[L - 1]));
-      return `<div class="it"><div class="nm">${itemName(g.id)} <small>${Math.round(((g.dur ?? maxD) / maxD) * 100)}%</small></div>
+      return `<div class="it">${itemIconSvg(g.id, 'md')}<div class="nm">${itemName(g.id)} <small>${Math.round(((g.dur ?? maxD) / maxD) * 100)}%</small></div>
         <button class="go" data-a="repairGear" data-i="${idx}" ${bagCount('scrap') >= 1 ? '' : 'disabled'}>${tr(`صلّح (${needScrap} خردة)`, `Repair (${needScrap} scrap)`)}</button></div>`;
     }).join('');
     if (repRows) h += `<h3>${tr('تصليح الأسلحة والدروع', 'Repair Gear')}</h3>${repRows}`;
@@ -77,14 +78,14 @@ export function pTentSite() {
   let h = `<h2>${tr('الخيمة والمأوى', 'Tent & Shelter')}</h2>`;
   if (L === 0) {
     const c = UPG_TENT[0];
-    return h + `<div class="it"><div class="nm">${tr('أصلح الخيمة للنوم والحفظ', 'Repair tent to sleep & save')}<small>${costStr(c)}</small></div><button class="go" data-a="upTent" ${hasAllCost(c) ? '' : 'disabled'}>${tr('أصلح', 'Repair')}</button></div>
+    return h + `<div class="it">${itemIconSvg('cloth', 'md')}<div class="nm">${tr('أصلح الخيمة للنوم والحفظ', 'Repair tent to sleep & save')}<small>${costStr(c)}</small></div><button class="go" data-a="upTent" ${hasAllCost(c) ? '' : 'disabled'}>${tr('أصلح', 'Repair')}</button></div>
       <div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
   }
   h += `<div class="it"><div class="nm"><b>${tr('نوم واستعادة الطاقة', 'Sleep & Recover')}</b><small>${tr('يتقدم الليل وتتعافى صحتك وطاقتك مع حفظ التقدم', 'Advances night, restores energy & saves')}</small></div><button class="go" data-a="doSleep">${tr('نام الآن', 'Sleep')}</button></div>`;
   h += `<div class="it"><div class="nm"><b>${tr('حفظ يدوي الآن', 'Save Game Now')}</b></div><button class="cbtn" data-a="saveNow">${tr('احفظ', 'Save')}</button></div>`;
   if (L < 2) {
     const c = UPG_TENT[1];
-    h += `<div class="it"><div class="nm">${tr('ترقية الخيمة لسرير مريح', 'Upgrade Tent to Bed')}<small>${costStr(c)}</small></div><button class="go" data-a="upTent" ${hasAllCost(c) ? '' : 'disabled'}>${tr('طوّر', 'Upgrade')}</button></div>`;
+    h += `<div class="it">${itemIconSvg('plank', 'md')}<div class="nm">${tr('ترقية الخيمة لسرير مريح', 'Upgrade Tent to Bed')}<small>${costStr(c)}</small></div><button class="go" data-a="upTent" ${hasAllCost(c) ? '' : 'disabled'}>${tr('طوّر', 'Upgrade')}</button></div>`;
   }
   return h + `<div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
 }
@@ -94,8 +95,8 @@ export function pPickupProject() {
   let h = `<h2>${tr('مشروع سيارة البيك أب', 'Pickup Truck Project')}</h2>`;
   if (pk.stage >= 2) {
     h += `<div class="sub">${tr(`السيارة جاهزة! الوقود الحالي: ${pk.fuel}% · تفتح المحجر والقطاع صفر وتقلل زمن السفر`, `Ready! Fuel: ${pk.fuel}% · Unlocks Quarry & faster travel`)}</div>
-      <div class="it"><div class="nm">${tr('تعبئة وقود (+50%)', 'Refuel (+50%)')}<small>${costStr({ gas_can: 1 })}</small></div><button class="go" data-a="fuelPickup" ${bagCount('gas_can') > 0 && pk.fuel < 100 ? '' : 'disabled'}>${tr('عبّئ', 'Refuel')}</button></div>
-      <div class="it"><div class="nm">${tr(`حوض الشاحنة (${pk.trunk.length}/12 خانة)`, `Truck Bed Trunk (${pk.trunk.length}/12)`)}</div><button class="go" data-a="openPickupTrunk">${tr('افتح الحوض', 'Open Trunk')}</button></div>
+      <div class="it">${itemIconSvg('gas_can', 'md')}<div class="nm">${tr('تعبئة وقود (+50%)', 'Refuel (+50%)')}<small>${costStr({ gas_can: 1 })}</small></div><button class="go" data-a="fuelPickup" ${bagCount('gas_can') > 0 && pk.fuel < 100 ? '' : 'disabled'}>${tr('عبّئ', 'Refuel')}</button></div>
+      <div class="it">${itemIconSvg('loot_crate', 'md')}<div class="nm">${tr(`حوض الشاحنة (${pk.trunk.length}/12 خانة)`, `Truck Bed Trunk (${pk.trunk.length}/12)`)}</div><button class="go" data-a="openPickupTrunk">${tr('افتح الحوض', 'Open Trunk')}</button></div>
       <div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
     return h;
   }
@@ -104,7 +105,7 @@ export function pPickupProject() {
   for (const [id, need] of Object.entries(st.req)) {
     const have = pk.parts[id] || 0;
     const bagH = bagCount(id);
-    h += `<div class="it"><div class="nm">${itemName(id)} (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
+    h += `<div class="it">${itemIconSvg(id, 'md')}<div class="nm"><b>${itemName(id)}</b> (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
       <button class="go" data-a="addPickupPart" data-i="${id}" ${have < need && bagH > 0 ? '' : 'disabled'}>${have >= need ? '✓' : tr('ركّب', 'Install')}</button></div>`;
   }
   return h + `<div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
@@ -115,7 +116,7 @@ export function pRadioProject() {
   let h = `<h2>${tr('برج اللاسلكي الاستراتيجي', 'Radio Tower Console')}</h2>`;
   if (rd.stage >= 1) {
     h += `<div class="sub">${tr(`البرج نشط! شفرة القطاع صفر اليوم: ${rd.sectorCode}`, `Active! Today's Sector Zero code: ${rd.sectorCode}`)}</div>
-      <div class="it"><div class="nm"><b>${tr('مسح الترددات الطارئة', 'Scan Emergency Frequencies')}</b><small>${tr('يكشف مواقع الإمداد الجوي والقوافل على خريطة العالم', 'Reveals timed Airdrops & Convoys on World Map')}</small></div><button class="go" data-a="scanRadio">${tr('مسح الإشارة', 'Scan')}</button></div>
+      <div class="it">${itemIconSvg('antenna_part', 'md')}<div class="nm"><b>${tr('مسح الترددات الطارئة', 'Scan Emergency Frequencies')}</b><small>${tr('يكشف مواقع الإمداد الجوي والقوافل على خريطة العالم', 'Reveals timed Airdrops & Convoys on World Map')}</small></div><button class="go" data-a="scanRadio">${tr('مسح الإشارة', 'Scan')}</button></div>
       <div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
     return h;
   }
@@ -123,7 +124,7 @@ export function pRadioProject() {
   for (const [id, need] of Object.entries(RADIO_REQ)) {
     const have = rd.parts[id] || 0;
     const bagH = bagCount(id);
-    h += `<div class="it"><div class="nm">${itemName(id)} (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
+    h += `<div class="it">${itemIconSvg(id, 'md')}<div class="nm"><b>${itemName(id)}</b> (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
       <button class="go" data-a="addRadioPart" data-i="${id}" ${have < need && bagH > 0 ? '' : 'disabled'}>${have >= need ? '✓' : tr('ركّب', 'Install')}</button></div>`;
   }
   return h + `<div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;

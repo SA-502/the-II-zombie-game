@@ -221,27 +221,52 @@
   }
   .tab.on { background: var(--accent); color: #190b00; border-color: transparent; }
 
+  /* Nano Banana Item Atlas Icons */
+  .ico {
+    display: inline-block; flex: 0 0 auto;
+    background-image: url("icons/items_atlas.webp");
+    background-size: 1200% 800%;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.55));
+    vertical-align: middle;
+  }
+  .ico-xs { width: 17px; height: 17px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); margin-inline-end: 2px; }
+  .ico-sm { width: 34px; height: 34px; }
+  .ico-md { width: 42px; height: 42px; }
+  .ico-lg { width: 48px; height: 48px; }
+
   /* Grid Bag & Split Pane */
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 600px) { .split { grid-template-columns: 1fr; } }
-  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 7px; }
   .gcell {
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(160,195,255,0.2); border-radius: 10px;
-    padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
-    cursor: pointer; touch-action: manipulation; position: relative; min-height: 68px; text-align: center;
+    background: radial-gradient(circle at 50% 38%, rgba(160,195,255,0.12), rgba(14,21,34,0.86) 76%);
+    border: 1px solid rgba(160,195,255,0.22); border-radius: 12px;
+    padding: 6px 4px 5px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px;
+    cursor: pointer; touch-action: manipulation; position: relative; min-height: 82px; text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
+  .gcell.tier-uncommon { background: radial-gradient(circle at 50% 38%, rgba(95,224,138,0.2), rgba(14,21,34,0.88) 76%); border-color: rgba(95,224,138,0.34); }
+  .gcell.tier-rare { background: radial-gradient(circle at 50% 38%, rgba(111,180,255,0.24), rgba(14,21,34,0.88) 76%); border-color: rgba(111,180,255,0.4); }
+  .gcell.tier-epic { background: radial-gradient(circle at 50% 38%, rgba(255,194,77,0.26), rgba(14,21,34,0.88) 76%); border-color: rgba(255,194,77,0.48); }
+  .gcell.tier-food { background: radial-gradient(circle at 50% 38%, rgba(255,154,60,0.18), rgba(14,21,34,0.88) 76%); border-color: rgba(255,154,60,0.3); }
+  .gcell.tier-med { background: radial-gradient(circle at 50% 38%, rgba(110,225,195,0.2), rgba(14,21,34,0.88) 76%); border-color: rgba(110,225,195,0.36); }
   .gcell:active { transform: scale(0.95); }
-  .gcell.sel { border-color: var(--accent); background: rgba(255,154,60,0.16); }
-  .gcell .gn { font-size: 10px; line-height: 1.2; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gcell .gc { position: absolute; top: 2px; left: 5px; font-size: 11px; font-weight: 800; color: #ffd98a; }
+  .gcell.sel { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent), 0 4px 14px rgba(255,154,60,0.28); }
+  .gcell .gn { font-size: 10px; font-weight: 600; line-height: 1.2; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gcell .gc {
+    position: absolute; top: 3px; left: 5px; font-size: 10px; font-weight: 800; color: #ffe09a;
+    background: rgba(7,12,20,0.78); padding: 0 4px; border-radius: 6px; border: 1px solid rgba(255,217,138,0.25);
+  }
   .equip-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .eq-box {
-    flex: 1; min-width: 82px; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
-    border-radius: 10px; padding: 5px; font-size: 11px; text-align: center; cursor: pointer; touch-action: manipulation;
+    flex: 1; min-width: 84px; background: radial-gradient(circle at 50% 45%, rgba(160,195,255,0.12), rgba(14,21,34,0.84) 78%);
+    border: 1px solid var(--border); border-radius: 11px; padding: 5px 4px; font-size: 11px; text-align: center;
+    cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; min-height: 70px;
   }
   .eq-box small { display: block; color: var(--muted); font-size: 9px; }
 
-  .it { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,0.05); margin-bottom: 5px; font-size: 13px; }
+  .it { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 11px; background: rgba(255,255,255,0.05); margin-bottom: 6px; font-size: 13px; }
   .it .nm { flex: 1; }
   .it .nm small { display: block; color: var(--muted); font-size: 11px; }
   .it button, .cbtn {
@@ -251,6 +276,7 @@
   .it button.go, .cbtn.go { background: linear-gradient(180deg, #ffb066, #e2681a); color: #190b00; border: 0; }
   .it button[disabled] { opacity: .35; cursor: default; }
   .ok { color: var(--good); } .no { color: var(--bad); }
+  .mat-chip { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
   .cardfoot { display: flex; gap: 8px; margin-top: 10px; justify-content: space-between; flex-wrap: wrap; }
 
   /* World Map */
@@ -335,6 +361,7 @@
     #btnMenu { display: none !important; }
     #mini { width: 66px; height: 66px; }
     .slot { width: 50px; height: 46px; }
+    .slot .ico-sm { width: 30px; height: 30px; }
     .t-fab { height: 42px; min-width: 46px; font-size: 11px; }
     #btnAct { height: 46px; min-width: 104px; }
   }
@@ -350,6 +377,7 @@
     .nav-btns .btn { padding: 4px 7px; font-size: 11px; min-height: 30px; }
     #mini { width: 58px; height: 58px; }
     .slot { width: 50px; height: 46px; }
+    .slot .ico-sm { width: 30px; height: 30px; }
     .thumb-left, .thumb-right { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); }
     .wmap-node { font-size: 10px; padding: 4px 7px; }
   }

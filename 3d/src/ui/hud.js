@@ -72,7 +72,7 @@ export function renderSlots(onSelectWeapon, onUseQuick) {
       const ammoBadge = wDef && (wDef.ammoType || wDef.altAmmo)
         ? `<span class="ct">${bagCount(wDef.ammoType || wDef.altAmmo)}</span>`
         : '';
-      div.innerHTML = `<span class="k">${d.k}</span>${w ? itemIconSvg(w.id) : '<span style="opacity:.4;font-size:10px">' + tr('فارغ', 'Empty') + '</span>'}${ammoBadge}<div class="db"><i style="transform:scaleX(${pct})"></i></div>`;
+      div.innerHTML = `<span class="k">${d.k}</span>${w ? itemIconSvg(w.id, 'sm') : '<span style="opacity:.4;font-size:10px">' + tr('فارغ', 'Empty') + '</span>'}${ammoBadge}<div class="db"><i style="transform:scaleX(${pct})"></i></div>`;
       div.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         if (onSelectWeapon) onSelectWeapon(d.slot);
@@ -81,7 +81,7 @@ export function renderSlots(onSelectWeapon, onUseQuick) {
       const id = d.itemId;
       const ct = id ? bagCount(id) : 0;
       div.className = 'slot' + (id && ct > 0 ? '' : ' empty');
-      div.innerHTML = `<span class="k">${d.k}</span>${id ? itemIconSvg(id) : '<span style="opacity:.35;font-size:10px">' + tr('جيب', 'Quick') + '</span>'}${id ? `<span class="ct">${ct}</span>` : ''}`;
+      div.innerHTML = `<span class="k">${d.k}</span>${id ? itemIconSvg(id, 'sm') : '<span style="opacity:.35;font-size:10px">' + tr('جيب', 'Quick') + '</span>'}${id ? `<span class="ct">${ct}</span>` : ''}`;
       div.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         if (id && onUseQuick) onUseQuick(id);

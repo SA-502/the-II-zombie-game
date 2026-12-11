@@ -173,8 +173,22 @@ else {
   if (!mig.baseGrid.chests.length || mig.baseGrid.chests[0].items.length !== 2) errors.push('Save migration lost base storage items');
 }
 
+// 5. Verify 100% Nano Banana icon atlas coverage for every ITEM, WDEF, and ADEF
+const fs = require('fs');
+const iconsMod = loadEsm('3d/src/ui/icons.js');
+const atlasFile = path.join(__dirname, '..', '3d', 'icons', 'items_atlas.webp');
+if (!fs.existsSync(atlasFile)) {
+  errors.push('Missing 3d/icons/items_atlas.webp');
+}
+const allCatalogIds = [...Object.keys(ITEM), ...Object.keys(WDEF), ...Object.keys(ADEF)];
+for (const id of allCatalogIds) {
+  if (iconsMod.ICON_INDEX[id] === undefined) {
+    errors.push(`Missing Nano Banana icon in ICON_INDEX for '${id}'`);
+  }
+}
+
 if (errors.length) {
   console.error('CHECK FAILED:\n - ' + errors.join('\n - '));
   process.exit(1);
 }
-console.log(`OK: verified ${Object.keys(BUILDING_PREFABS).length} building prefabs, ${allZones.length} regions/floors/events, ${RECIPES.length} recipes, and gw3dSave3 -> gw3dSave4 save migration.`);
+console.log(`OK: verified ${Object.keys(BUILDING_PREFABS).length} building prefabs, ${allZones.length} regions/floors/events, ${RECIPES.length} recipes, ${allCatalogIds.length} illustrated item icons, and gw3dSave3 -> gw3dSave4 save migration.`);

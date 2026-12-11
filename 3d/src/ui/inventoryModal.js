@@ -5,7 +5,7 @@ import { ITEM, WDEF, ADEF, itemName, useHint } from '../inventory/items.js';
 import {
   getBagCapacity, getArmorDR, listAddEntry, bagAdd, chestCapacity, quickStackToBase,
 } from '../inventory/containers.js';
-import { itemIconSvg } from './icons.js';
+import { itemIconSvg, itemTierClass } from './icons.js';
 
 let selectedIdx = -1;
 
@@ -18,8 +18,9 @@ function slotTileHtml(entry, idx, attrName) {
   const cnt = entry.n > 1 ? `<span class="gc">×${entry.n}</span>` : '';
   const dur = entry.dur != null && entry.max ? `<small style="font-size:9px;color:#7ee08a">${Math.round((entry.dur / entry.max) * 100)}%</small>` : '';
   const sel = attrName === 'bg' && selectedIdx === idx ? ' sel' : '';
-  return `<div class="gcell${sel}" data-a="${attrName}" data-i="${idx}">
-    ${cnt}${itemIconSvg(entry.id)}<span class="gn">${nm}</span>${dur}
+  const tier = itemTierClass(entry.id);
+  return `<div class="gcell ${tier}${sel}" data-a="${attrName}" data-i="${idx}">
+    ${cnt}${itemIconSvg(entry.id, 'lg')}<span class="gn">${nm}</span>${dur}
   </div>`;
 }
 
@@ -31,8 +32,8 @@ function renderEquipBar() {
     const nm = id ? itemName(id) : tr('فارغ', 'Empty');
     return `<div class="eq-box" data-a="unequip" data-i="${slot}">
       <small>${label}</small>
-      <div>${id ? itemIconSvg(id) : '—'}</div>
-      <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${nm}</div>
+      <div style="min-height:34px;display:flex;align-items:center;justify-content:center;">${id ? itemIconSvg(id, 'sm') : '<span style="opacity:.35">—</span>'}</div>
+      <div style="font-size:10px;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${nm}</div>
     </div>`;
   };
   return `<div class="equip-bar">
@@ -48,7 +49,7 @@ function renderEquipBar() {
     ${['axe', 'pick', 'knife', 'breach'].map((k) => {
       const t = tb[k];
       const lbl = k === 'axe' ? tr('فأس', 'Axe') : k === 'pick' ? tr('معول', 'Pick') : k === 'knife' ? tr('سكين', 'Knife') : tr('اقتحام', 'Breach');
-      return `<span class="pill-tag">${lbl}: <b>${t ? itemName(t.id) : '—'}</b></span>`;
+      return `<span class="pill-tag">${lbl}: ${t ? `${itemIconSvg(t.id, 'xs')}<b>${itemName(t.id)}</b>` : '<b>—</b>'}</span>`;
     }).join(' ')}
     · ${tr('الحماية', 'Armor')}: <b>${Math.round(getArmorDR() * 100)}%</b>
   </div>`;
@@ -77,9 +78,9 @@ export function pBagModal() {
     }
     btns.push(`<button data-a="dropBag" data-i="${selectedIdx}">${tr('رمي', 'Drop')}</button>`);
 
-    h += `<div class="it" style="border:1px solid var(--accent);background:rgba(255,154,60,0.08);">
-      ${itemIconSvg(id)}
-      <div class="nm"><b>${itemName(id)}</b>${entry.n > 1 ? ` ×${entry.n}` : ''}<small>${useHint(id) || (w ? `${tr('ضرر', 'DMG')} ${w.dmg}` : a && a.dr ? `${tr('حماية', 'Armor')} ${Math.round(a.dr * 100)}%` : a && a.cap ? `${a.cap} ${tr('خانة', 'slots')}` : '')}</small></div>
+    h += `<div class="it" style="border:1px solid var(--accent);background:rgba(255,154,60,0.08);flex-wrap:wrap;">
+      ${itemIconSvg(id, 'lg')}
+      <div class="nm" style="min-width:150px;"><b>${itemName(id)}</b>${entry.n > 1 ? ` ×${entry.n}` : ''}<small>${useHint(id) || (w ? `${tr('ضرر', 'DMG')} ${w.dmg}` : a && a.dr ? `${tr('حماية', 'Armor')} ${Math.round(a.dr * 100)}%` : a && a.cap ? `${a.cap} ${tr('خانة', 'slots')}` : '')}</small></div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">${btns.join('')}</div>
     </div>`;
   }
@@ -98,7 +99,7 @@ export function pSplitContainer(title, itemsList, cap, targetKind, targetRef) {
   const canDeposit = targetKind !== 'loot'; // Loot crates allow taking; base chests / trunk / dog allow two-way!
   const quickStackBtn = targetKind === 'base_chest' ? `<button class="cbtn" data-a="quickStack">${tr('تكديس ذكي', 'Quick-Stack')}</button>` : '';
 
-  return `<h2>${title}</h2>
+  return `<h2 style="display:flex;align-items:center;gap:8px;">${itemIconSvg('loot_crate', 'sm')}<span>${title}</span></h2>
     <div class="split">
       <div>
         <h3>${title} (${itemsList.length}/${cap}) — <small>${tr('اضغط للأخذ', 'Tap to take')}</small></h3>

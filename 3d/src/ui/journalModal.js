@@ -44,7 +44,7 @@ function stationOk(stKey) {
 function costHtml(cost) {
   return Object.keys(cost).map((k) => {
     const h = bagCount(k);
-    return `<span class="${h >= cost[k] ? 'ok' : 'no'}">${itemName(k)} ${h}/${cost[k]}</span>`;
+    return `<span class="mat-chip ${h >= cost[k] ? 'ok' : 'no'}">${itemIconSvg(k, 'xs')}${itemName(k)} ${h}/${cost[k]}</span>`;
   }).join(' · ');
 }
 
@@ -63,9 +63,9 @@ function renderCraftTab() {
     const outId = r.out.id;
     const warn = !bpOk ? tr('مغلق: افتح المخطط', 'Locked: Unlock blueprint') : st.why;
     html += `<div class="it" style="${!bpOk ? 'opacity:0.55;' : ''}">
-      ${itemIconSvg(outId)}
+      ${itemIconSvg(outId, 'md')}
       <div class="nm"><b>${r[getLang()]}</b><small>${r[getLang() === 'ar' ? 'dar' : 'den']}</small>
-        <div style="font-size:11px;margin-top:2px;">${costHtml(r.cost)}${warn ? ` · <span class="no">${warn}</span>` : ''}</div>
+        <div style="font-size:11px;margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${costHtml(r.cost)}${warn ? `<span class="no">· ${warn}</span>` : ''}</div>
       </div>
       <button class="go" data-a="craftRecipe" data-i="${r.id}" ${canCraft ? '' : 'disabled'}>${tr('اصنع', 'Craft')}</button>
     </div>`;
