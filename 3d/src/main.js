@@ -386,8 +386,9 @@ async function loadAssets() {
   const isGlb = (buf) => buf && buf.byteLength > 12 && new Uint8Array(buf, 0, 4).join() === '103,108,84,70';
   const unz = (buf) => { if (!buf || buf.byteLength < 4) return buf; const h = new Uint8Array(buf, 0, 2); if (h[0] !== 0x1f || h[1] !== 0x8b) return buf; const u = gunzipSync(new Uint8Array(buf)); return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength); };
   const packed = async () => { if (!b64) { try { b64 = await (await fetch('models/models.json')).json(); } catch (e) { b64 = {}; } } return b64; };
+  let done = 0; const TOTAL = 10; const prog = () => { done++; const b = $('btnStart'); if (b && !assetsReady) b.textContent = `${T().loading} ${Math.min(99, Math.round(done / TOTAL * 100))}%`; };
   const loadGLB = async (name, optional = false) => {
-    let buf = null;
+    let buf = null; setTimeout(prog, 0);
     try { const r = await fetch(`models/${name}.glz`); if (r.ok) buf = unz(await r.arrayBuffer()); } catch (e) { /* fall through */ } // gzip-compressed pack
     if (!isGlb(buf)) try { const r = await fetch(`models/${name}.glb`); if (r.ok) buf = await r.arrayBuffer(); } catch (e) { /* fall through */ }
     if (!isGlb(buf)) {
@@ -479,7 +480,7 @@ function placeStatic(type, x, z, yaw = 0, scale = 1, { collide = true, spacing =
   return p;
 }
 function propMesh(type) { // dynamic (non-merged) copy of a prop, shares the baked geometry
-  const t = A.props[type]; const g = new THREE.Group();
+  const t = A.props[type]; const g = new THREE.Group(); if (!t) return g; // a missing model never stops the game
   if (t.lit) { const m = new THREE.Mesh(t.lit, MAT_LIT); m.castShadow = true; m.receiveShadow = true; g.add(m); }
   if (t.glow) g.add(new THREE.Mesh(t.glow, MAT_GLOW));
   return g;
@@ -695,7 +696,7 @@ const BASE = { bench: { x: 4.5, z: -1.6, yaw: -0.25 }, tent: { x: -5, z: -3, yaw
 const SITES = []; // things you can walk up to and press the action button on
 function placeDyn(type, x, z, yaw, scale = 1) { // a movable (non-merged) prop with its own colliders
   const g = propMesh(type); g.position.set(x, 0, z); g.rotation.y = yaw; g.scale.setScalar(scale); scene.add(g);
-  const t = A.props[type], c = Math.cos(yaw), s = Math.sin(yaw), cols = [];
+  const t = A.props[type] || { colliders: [] }, c = Math.cos(yaw), s = Math.sin(yaw), cols = [];
   for (const [lx, lz, lr] of t.colliders) { const col = { x: x + (lx * c + lz * s) * scale, z: z + (-lx * s + lz * c) * scale, r: lr * scale, kind: type }; addCollider(col); cols.push(col); }
   spots.push({ x, z, r: 1.5 });
   return { obj: g, cols };
@@ -2442,17 +2443,24 @@ bindStick('zoneR', 'stickR', (x, y) => {
 }, () => { input.firing = false; });
 
 let newArm = -99;
-$('btnStart').addEventListener('click', () => {
+function onTap(el, fn) { // fires once per tap: pointerup on the same element (works even if the finger slid a little)
+  let down = false;
+  el.addEventListener('pointerdown', (e) => { down = true; e.stopPropagation(); });
+  el.addEventListener('pointerleave', () => { down = false; });
+  el.addEventListener('pointerup', (e) => { if (!down) return; down = false; e.stopPropagation(); e.preventDefault(); if (!el.disabled) fn(e); });
+  el.addEventListener('click', (e) => { if (e.detail === 0 && !el.disabled) fn(e); }); // keyboard Enter / Space
+}
+onTap($('btnStart'), () => {
   if (!assetsReady) return;
   if (hasSave() && S.t - newArm > 4) { newArm = S.t; $('btnStart').textContent = tr('اضغط مرة ثانية: يمسح تقدمك المحفوظ', 'Tap again: this erases your saved game'); setTimeout(applyLang, 4200); return; }
   startGame('new');
 });
-$('btnContinue').addEventListener('click', () => { if (assetsReady) startGame('continue'); });
-$('btnAgain').addEventListener('click', () => { respawn(); });
-$('btnCustom').addEventListener('click', () => { unlockAudio(); if (assetsReady) openCustom(); });
-$('btnSettings').addEventListener('click', () => { unlockAudio(); openSettings(); });
-$('btnGear').addEventListener('click', () => { unlockAudio(); if (S.running) openSettings(); });
-$('btnTorch').addEventListener('click', toggleTorch);
+onTap($('btnContinue'), () => { if (assetsReady) startGame('continue'); });
+onTap($('btnAgain'), () => { respawn(); });
+onTap($('btnCustom'), () => { unlockAudio(); if (assetsReady) openCustom(); });
+onTap($('btnSettings'), () => { unlockAudio(); openSettings(); });
+onTap($('btnGear'), () => { unlockAudio(); if (S.running) openSettings(); });
+onTap($('btnTorch'), toggleTorch);
 $('chipBag').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); if (!interactive()) return; if (P.fn === pBag) closePanel(); else openBag(); });
 $('chipCraft').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); if (!interactive()) return; if (P.fn === pCraft) closePanel(); else openPanel(pCraft); });
 $('chipMed').addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); if (interactive()) quickHeal(); });
@@ -2460,7 +2468,7 @@ $('act').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.prevent
 if (/\/3d\/(index\.html)?$/.test(location.pathname)) { $('btnMenu').style.display = ''; document.querySelectorAll('.menuLink').forEach((a) => { a.style.display = ''; }); } // only when served beside the 2D game
 // stop the browser from scrolling/zooming while playing on iOS (panels may scroll)
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-document.addEventListener('touchmove', (e) => { if (e.target.closest && e.target.closest('.card, #custom, input')) return; e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.target.closest && e.target.closest('.card, #custom, input, button, a, .overlay')) return; e.preventDefault(); }, { passive: false });
 
 // ------------------------------------------------------------------ loop + adaptive quality
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }

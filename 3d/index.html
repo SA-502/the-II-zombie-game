@@ -167,6 +167,46 @@
   .lefty #zoneL { left: auto; right: 0; } .lefty #zoneR { right: auto; left: 0; }
   .nohints #obj { display: none !important; }
   @media (max-width: 560px) { .need span { font-size: 8px; } #obj { max-width: 120px; font-size: 11px; } #act { font-size: 14px; padding: 8px 16px; } }
+
+  /* ---- v3 menu + compact HUD ---- */
+  body:has(#start:not(.hidden)) #hud, body:has(#start:not(.hidden)) #slots, body:has(#start:not(.hidden)) #act { visibility: hidden; }
+  #start { overflow-y: auto; justify-content: center; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: radial-gradient(ellipse at 50% 30%, rgba(60,30,10,.55), rgba(4,7,12,.9) 70%); }
+  .menuCard { width: min(560px, 100%); margin: auto; display: flex; flex-direction: column; gap: 18px; align-items: stretch;
+    background: linear-gradient(180deg, rgba(18,24,36,.88), rgba(10,14,22,.92)); border: 1px solid rgba(255,160,80,.22); border-radius: 22px;
+    padding: 22px 22px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05); backdrop-filter: blur(10px); }
+  .mHead { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .logo { direction: ltr; font-weight: 900; font-size: clamp(30px, 8vw, 52px); letter-spacing: 3px; line-height: 1; color: #fff;
+    text-shadow: 0 0 26px rgba(255,138,42,.55), 0 3px 0 #000; }
+  .logo span { margin-left: 10px; font-size: .55em; vertical-align: top; padding: 2px 8px; border-radius: 8px; background: var(--accent); color: #190b00; text-shadow: none; letter-spacing: 1px; }
+  .menuCard p { margin: 0; font-size: 15px; line-height: 1.75; opacity: .9; }
+  .menuCard p.how { font-size: 13px; opacity: .65; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+  .mBtns { display: flex; flex-direction: column; gap: 10px; }
+  .mBtns .big { width: 100%; min-height: 56px; padding: 12px 20px; font-size: 19px; border-radius: 16px; }
+  .mBtns .menurow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mBtns .sec { min-height: 48px; border-radius: 14px; font-size: 15px; }
+  .big, .sec, .btn, .chip, .slot, #act { touch-action: manipulation; }
+  .big:active, .sec:active, .btn:active, .chip:active { transform: scale(.97); filter: brightness(1.1); }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .menuCard { width: min(860px, 100%); flex-direction: row; align-items: center; gap: 22px; padding: 18px 20px; }
+    .mHead { flex: 1.25; align-items: flex-start; text-align: start; }
+    .mBtns { flex: 1; }
+    .logo { font-size: clamp(26px, 6.5vh, 40px); }
+    .menuCard p { font-size: 13px; line-height: 1.6; } .menuCard p.how { font-size: 12px; }
+    .mBtns .big { min-height: 50px; font-size: 17px; }
+    /* compact HUD for phones held sideways */
+    #hud { padding-top: max(6px, env(safe-area-inset-top)); }
+    #hpWrap { min-width: 128px; padding: 5px 9px; } #hpLabel { font-size: 11px; } #hpBar { height: 9px; }
+    #clock { min-width: 112px; padding: 5px 8px; } #clockTime { font-size: 16px; } #noiseWrap { margin-top: 3px; }
+    #mini { width: 74px; height: 74px; } #btns { gap: 6px; } .btn { padding: 6px 10px; font-size: 12px; min-height: 34px; }
+    .chip { padding: 3px 8px; font-size: 12px; min-height: 30px; } #obj { max-width: 170px; font-size: 11px; }
+    .slot { width: 50px; height: 46px; } .slot svg { width: 30px; } .slot .db { width: 36px; }
+    #act { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 58px); font-size: 14px; padding: 7px 18px; }
+    #search { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 58px); } #feed { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 112px); }
+    .card { max-height: 92vh; }
+  }
+  .btn { min-width: 40px; min-height: 38px; }
+  #btnGear { font-size: 17px; padding: 6px 11px; }
 </style>
 <body>
 <canvas id="c"></canvas>
@@ -226,13 +266,19 @@
 <div id="custom"></div>
 
 <div class="overlay" id="start">
-  <h1>GRAVEWAVE 3D</h1>
-  <p id="tSub"></p>
-  <p id="tHow"></p>
-  <button class="big" id="btnContinue" style="display:none">متابعة</button>
-  <button class="big" id="btnStart" disabled>...</button>
-  <div class="menurow"><button class="sec" id="btnCustom">تخصيص</button><button class="sec" id="btnSettings">الإعدادات</button></div>
-  <a class="menuLink" href="../index.html" style="display:none"></a>
+  <div class="menuCard">
+    <div class="mHead">
+      <div class="logo">GRAVEWAVE<span>3D</span></div>
+      <p id="tSub"></p>
+      <p id="tHow" class="how"></p>
+    </div>
+    <div class="mBtns">
+      <button class="big" id="btnContinue" style="display:none">متابعة</button>
+      <button class="big" id="btnStart" disabled>...</button>
+      <div class="menurow"><button class="sec" id="btnCustom">تخصيص</button><button class="sec" id="btnSettings">الإعدادات</button></div>
+      <a class="menuLink" href="../index.html" style="display:none"></a>
+    </div>
+  </div>
 </div>
 <div class="overlay hidden" id="over">
   <h1 id="tOver"></h1>
