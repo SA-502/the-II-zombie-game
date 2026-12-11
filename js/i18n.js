@@ -345,7 +345,7 @@
     if (code) code.placeholder = L.lang === 'ar' ? 'الكود' : 'CODE';
     const btn = document.getElementById('btn-lang');
     if (btn) btn.textContent = L.lang === 'ar' ? 'English' : 'عربي';
-    document.title = L.lang === 'ar' ? 'GRAVEWAVE — الليلة الأخيرة في رصيف لومينا' : 'GRAVEWAVE — Last Night at Lumina Pier';
+    document.title = L.lang === 'ar' ? 'FR SURVIVAL — الليلة الأخيرة في رصيف لومينا' : 'FR SURVIVAL — Last Night at Lumina Pier';
   };
 
   function init() {

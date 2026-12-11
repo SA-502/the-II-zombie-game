@@ -1,4 +1,4 @@
-// Gravewave 3D - top-down survival (no rounds).
+// FR Survival (formerly Gravewave 3D) - top-down survival (no rounds).
 // Models (zombie / player / props) are authored in Blender (see ../../tools/blender3d)
 // and exported as GLB. Everything else is Three.js.
 import * as THREE from 'three';

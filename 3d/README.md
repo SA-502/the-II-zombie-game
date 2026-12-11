@@ -1,4 +1,4 @@
-# Gravewave 3D (prototype)
+# FR Survival - 3D (prototype)
 
 Top-down 3D version of the game, built as a small playable prototype.
 

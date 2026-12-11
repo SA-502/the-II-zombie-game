@@ -1,9 +1,11 @@
 ---
 name: gravewave-3d
-description: Full working knowledge of Fares's zombie survival game Gravewave 3D (repo SA-502/the-II-zombie-game, 3d/ folder) - code layout, build, test, deploy to Hostinger, Blender model and audio pipelines, game design numbers, lessons learned, the owner's preferences and the roadmap. Read before touching the game.
+description: Full working knowledge of Fares's zombie survival game FR Survival (formerly Gravewave 3D) (repo SA-502/the-II-zombie-game, 3d/ folder) - code layout, build, test, deploy to Hostinger, Blender model and audio pipelines, game design numbers, lessons learned, the owner's preferences and the roadmap. Read before touching the game.
 ---
 
-# Gravewave 3D - project guide
+# FR Survival (formerly Gravewave 3D) - project guide
+
+The game is named **FR Survival** (FR = Fares, the creator; shown as an orange FR badge + SURVIVAL). Internal names keep `gravewave` on purpose: the docker project, localStorage keys (`gw3dSave3`, `gravewave.lang`), the repo name. Do not rename those (saves and deploys depend on them).
 
 Read this whole file before you change anything. It replaces a very long conversation.
 The owner is Fares (فارس), Riyadh. Talk to him in **Arabic**, natural and human (not a report).

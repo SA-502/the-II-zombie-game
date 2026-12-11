@@ -1,4 +1,6 @@
-# GRAVEWAVE — Last Night at Lumina Pier
+# FR SURVIVAL — Last Night at Lumina Pier
+
+(Formerly GRAVEWAVE. FR = Fares, the creator.)
 
 An original round-based zombie survival game for the browser. Top-down HTML5 Canvas, zero dependencies, zero build step. Sound effects are recorded CC0 samples (`assets/sfx`, see `docs/CREDITS.md`) played through a voice-limited Web Audio mixer, each with a synthesised fallback; the soundtrack is synthesised at runtime.
 
