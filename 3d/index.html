@@ -381,6 +381,103 @@
     .thumb-left, .thumb-right { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); }
     .wmap-node { font-size: 10px; padding: 4px 7px; }
   }
+
+  /* ---- HUD v3: compact, readable, out of the way (top corners + slim centre pill) ---- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; padding: 0; display: block; }
+  #hud .glass { background: rgba(8, 13, 22, 0.62); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #vit { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 172px; padding: 7px 9px 6px; display: flex; flex-direction: column; gap: 5px; }
+  [dir=ltr] #vit { right: auto; left: max(10px, env(safe-area-inset-left)); }
+  .vrow { display: flex; align-items: center; gap: 6px; direction: ltr; }
+  .vico { width: 15px; height: 15px; flex: none; display: grid; place-items: center; }
+  .vico svg { width: 15px; height: 15px; }
+  .vrow.hp .vico svg { fill: #ff5a5f; } .vrow.st .vico svg { fill: #ffd24a; }
+  .vbar { flex: 1; height: 9px; border-radius: 6px; background: rgba(255,255,255,0.09); overflow: hidden; }
+  .vbar.thin { height: 5px; }
+  .vbar .bar-fill { display: block; height: 100%; width: 100%; transform-origin: left; border-radius: 6px; transition: transform .2s; }
+  .vrow.hp .bar-fill { background: linear-gradient(90deg, #e8383f, #ff7a59); }
+  .vrow.st .bar-fill { background: linear-gradient(90deg, #f5b52e, #ffe36e); }
+  .vrow b { min-width: 26px; font-size: 13px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+  .vrow.st b { font-size: 11px; opacity: .75; }
+  #vit.low .vrow.hp .vbar { box-shadow: 0 0 0 1px rgba(255,80,80,.7); animation: hpPulse 1s infinite; }
+  @keyframes hpPulse { 50% { box-shadow: 0 0 10px 1px rgba(255,60,60,.8); } }
+  .needs { display: flex; align-items: center; gap: 6px; direction: ltr; }
+  .need { position: relative; width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,0.07); display: grid; place-items: center; overflow: hidden; }
+  .need svg { width: 16px; height: 16px; position: relative; z-index: 1; fill: #e8eef8; }
+  .need > i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: bottom; transform: scaleY(1); opacity: .55; }
+  #nHunger > i { background: #d08a3a; } #nThirst > i { background: #3a9be0; } #nEnergy > i { background: #8a6ae0; }
+  .need.low { box-shadow: 0 0 0 1.5px #ff4d4d; animation: needPulse 1.1s infinite; }
+  @keyframes needPulse { 50% { box-shadow: 0 0 0 1.5px #ff4d4d, 0 0 10px rgba(255,77,77,.7); } }
+  #vit .badges { display: flex; gap: 4px; flex-wrap: wrap; margin-inline-start: auto; }
+  #vit .badge { font-size: 10.5px; padding: 2px 6px; border-radius: 7px; }
+  #obj { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 86px); right: max(10px, env(safe-area-inset-right)); max-width: 230px; font-size: 11.5px; line-height: 1.45; color: #e9eef6;
+    background: rgba(8,13,22,0.45); border-radius: 10px; padding: 5px 9px; border-inline-start: 3px solid var(--accent); text-shadow: 0 1px 2px #000; }
+  [dir=ltr] #obj { right: auto; left: max(10px, env(safe-area-inset-left)); }
+  #objT { display: none; }
+  #clock { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 5px 12px 5px; text-align: center; min-width: 0; }
+  #clockLine { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 12px; }
+  #clockTime { font-size: 17px; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; direction: ltr; }
+  #clockLine .dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.35); }
+  #clock .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 8px; background: rgba(255,255,255,0.08); }
+  #raidTag:empty { display: none; }
+  #regTitle { font-size: 10.5px; color: var(--accent); opacity: .9; margin-top: 2px; }
+  #noiseWrap { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 9.5px; opacity: .8; }
+  #noiseBar { flex: 1; height: 3px; }
+  #leftCol { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: flex-start; direction: ltr; pointer-events: none; }
+  [dir=ltr] #leftCol { left: auto; right: max(10px, env(safe-area-inset-right)); flex-direction: row-reverse; }
+  #miniWrap { pointer-events: auto; }
+  #mini { width: 84px; height: 84px; }
+  #fps { position: absolute; top: 90px; left: 0; width: 84px; text-align: center; font: 700 11px/1.6 ui-monospace, monospace; color: #9ff0b8; background: rgba(8,13,22,.7); border-radius: 8px; padding: 1px 4px; display: none; direction: ltr; bottom: auto; opacity: 1; }
+  .ibtns { display: grid; grid-template-columns: repeat(3, 46px); gap: 5px; pointer-events: auto; direction: rtl; }
+  .ib { position: relative; width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(8,13,22,0.62); color: #e9eef6;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font: inherit; text-decoration: none; touch-action: manipulation; cursor: pointer; }
+  .ib svg { width: 19px; height: 19px; fill: currentColor; }
+  .ib span { font-size: 8.5px; line-height: 1; opacity: .85; white-space: nowrap; }
+  .ib .cnt { position: absolute; top: -5px; right: -5px; font-size: 9px; padding: 1px 4px; border-radius: 7px; background: #26344a; border: 1px solid rgba(255,255,255,.15); }
+  .ib.on { color: var(--good); border-color: rgba(80,220,130,.5); }
+  .ib.acc { color: var(--accent); border-color: rgba(255,150,60,.5); }
+  .ib:active { transform: scale(.94); }
+  .ib.full .cnt { background: #7a2a2a; }
+  @media (max-height: 430px) {
+    #vit { width: 158px; padding: 6px 8px 5px; gap: 4px; }
+    .need { width: 27px; height: 27px; } .need svg { width: 14px; height: 14px; }
+    #obj { top: calc(max(6px, env(safe-area-inset-top)) + 78px); max-width: 200px; font-size: 10.5px; }
+    #mini { width: 72px; height: 72px; } #fps { top: 77px; width: 72px; }
+    .ibtns { grid-template-columns: repeat(3, 40px); gap: 4px; }
+    .ib { width: 40px; height: 40px; border-radius: 10px; } .ib svg { width: 17px; height: 17px; } .ib span { font-size: 8px; }
+  }
+  @media (orientation: portrait) {
+    #clock { top: calc(max(8px, env(safe-area-inset-top)) + 96px); }
+    .ibtns { grid-template-columns: repeat(2, 44px); }
+    #obj { max-width: 46vw; }
+  }
+
+  /* move stick shows the gait: thin inner ring = where running starts, rim = sprint */
+  .stick::before { content: ''; position: absolute; inset: 19%; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.22); }
+  .stick::after { content: attr(data-l); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); font-size: 12px; font-weight: 700; white-space: nowrap;
+    padding: 2px 9px; border-radius: 9px; background: rgba(8,13,22,.75); color: #fff; opacity: 0; transition: opacity .15s; }
+  #stickL[data-g="1"]::after, #stickL[data-g="2"]::after, #stickL[data-g="3"]::after { opacity: 1; }
+  #stickL[data-g="2"] { border-color: rgba(110,220,150,0.6); } #stickL[data-g="2"] i { background: rgba(110,220,150,0.45); border-color: rgba(110,220,150,0.9); }
+  #stickL[data-g="2"]::after { color: #8ff0b0; }
+  #stickL[data-g="3"] { border-color: rgba(255,170,60,0.9); box-shadow: 0 0 18px rgba(255,150,40,.45); } #stickL[data-g="3"] i { background: rgba(255,170,60,0.6); border-color: #ffb347; }
+  #stickL[data-g="3"]::after { color: #ffc070; }
+  #vit.tired .vrow.st .bar-fill { background: #6b6f78; } #vit.tired .vrow.st .vico svg { fill: #8a8f99; animation: needPulse 1s infinite; }
+
+  /* left column layout: landscape = map+fps beside the buttons; portrait = buttons under the map */
+  #leftCol { display: grid; grid-template-areas: "map btns" "fps btns"; grid-template-columns: auto auto; column-gap: 8px; row-gap: 4px; }
+  #miniWrap { grid-area: map; } .ibtns { grid-area: btns; }
+  #fps { grid-area: fps; position: static; width: auto; white-space: pre; justify-self: center; font-size: 11px; line-height: 1.35; padding: 2px 7px; }
+  #fps.good { color: #7cf0a0; } #fps.mid { color: #ffd35a; } #fps.bad { color: #ff7a6b; }
+  @media (orientation: portrait) {
+    #leftCol { grid-template-areas: "map fps" "btns btns"; grid-template-columns: auto 1fr; }
+    #fps { justify-self: start; align-self: start; }
+    #mini { width: 72px; height: 72px; }
+    .ibtns { grid-template-columns: repeat(4, 40px); gap: 4px; }
+    .ib { width: 40px; height: 40px; border-radius: 10px; } .ib svg { width: 17px; height: 17px; } .ib span { font-size: 8px; }
+    #vit { width: 156px; }
+    #obj { top: calc(max(8px, env(safe-area-inset-top)) + 84px); max-width: 160px; }
+    #clock { top: calc(max(8px, env(safe-area-inset-top)) + 172px); }
+  }
 </style>
 </head>
 <body>
@@ -389,41 +486,36 @@
 <div id="hurt"></div>
 
 <div id="hud">
-  <div class="hud-top">
-    <div style="display:flex;flex-direction:column;gap:5px;">
-      <div class="panel vitals">
-        <div class="bar-row"><span id="tHp">الصحة</span><div class="bar-track"><i id="hpFill" class="bar-fill"></i></div><b id="hpNum">100</b></div>
-        <div class="bar-row"><span id="tStam">اللياقة</span><div class="bar-track"><i id="stamFill" class="bar-fill"></i></div><b id="stamNum">100</b></div>
-        <div class="needs-row">
-          <div class="need-pill" id="nHunger"><span id="tHunger">جوع</span><i></i></div>
-          <div class="need-pill" id="nThirst"><span id="tThirst">عطش</span><i></i></div>
-          <div class="need-pill" id="nEnergy"><span id="tEnergy">طاقة</span><i></i></div>
-        </div>
-        <div class="badges" id="statusBadges"></div>
-      </div>
-      <div class="panel" id="obj"><div id="objT">المهمة</div><div id="objS">...</div></div>
+  <div id="vit" class="glass">
+    <div class="vrow hp"><i class="vico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.3h.9C12.1 6.1 13.6 5 15.6 5 19 5 21.1 8.4 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg></i><div class="vbar"><i id="hpFill" class="bar-fill"></i></div><b id="hpNum">100</b><span id="tHp" class="sr">الصحة</span></div>
+    <div class="vrow st"><i class="vico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h6L9.8 22 19 9.8h-6z"/></svg></i><div class="vbar thin"><i id="stamFill" class="bar-fill"></i></div><b id="stamNum">100</b><span id="tStam" class="sr">اللياقة</span></div>
+    <div class="needs">
+      <div class="need" id="nHunger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a2 2 0 0 0 2 2v10h2V12a2 2 0 0 0 2-2V2h-1.5v6h-1V2h-1v6h-1V2zM16.5 2C15 2 14 4.5 14 7.5c0 2.3.8 3.8 2 4.3V22h2V2z"/></svg><i></i><span id="tHunger" class="sr">جوع</span></div>
+      <div class="need" id="nThirst"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z"/></svg><i></i><span id="tThirst" class="sr">عطش</span></div>
+      <div class="need" id="nEnergy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3a8.5 8.5 0 1 0 6.5 13.9A7 7 0 0 1 14.5 3z"/></svg><i></i><span id="tEnergy" class="sr">طاقة</span></div>
+      <div class="badges" id="statusBadges"></div>
     </div>
+  </div>
+  <div id="obj"><span id="objT">المهمة</span><span id="objS">...</span></div>
 
-    <div class="compass-col">
-      <div id="clock" class="panel">
-        <div id="regTitle">مخيم القاعدة</div>
-        <div id="clockLine"><span><span id="tDay">اليوم</span> <b id="dayNo">1</b></span><span id="clockTime">07:30</span><span id="phase" class="pill-tag">النهار</span><span id="weatherTag" class="pill-tag">صحو</span></div>
-        <div id="noiseWrap"><span id="tNoise">ضجيج</span><div id="noiseBar"><i id="noiseFill"></i></div><span id="raidTag" class="pill-tag"></span></div>
-      </div>
-      <div id="bossBar" class="panel"><div id="bossName">زعيم</div><div id="bossTrack"><div id="bossFill"></div></div></div>
-    </div>
+  <div id="clock" class="glass">
+    <div id="clockLine"><b id="clockTime">07:30</b><span class="dot"></span><span><span id="tDay">اليوم</span> <b id="dayNo">1</b></span><span id="phase" class="tag">النهار</span><span id="weatherTag" class="tag">صحو</span><span id="raidTag" class="tag"></span></div>
+    <div id="regTitle">مخيم القاعدة</div>
+    <div id="noiseWrap"><span id="tNoise">ضجيج</span><div id="noiseBar"><i id="noiseFill"></i></div></div>
+  </div>
+  <div id="bossBar" class="panel"><div id="bossName">زعيم</div><div id="bossTrack"><div id="bossFill"></div></div></div>
 
-    <div class="top-left">
-      <div class="nav-btns">
-        <a class="btn" id="btnMenu" href="../index.html" style="display:none;text-decoration:none">القائمة</a>
-        <button class="btn" id="btnBag">الشنطة <b id="nBag">0/16</b></button>
-        <button class="btn" id="btnJournal">المهام والصناعة</button>
-        <button class="btn acc" id="btnBuild" style="display:none">البناء</button>
-        <button class="btn" id="btnMap">الخريطة</button>
-        <button class="btn" id="btnTorch">الكشاف ✓</button>
-        <button class="btn" id="btnGear">⚙</button>
-      </div>
-      <div id="miniWrap"><canvas id="mini" width="180" height="180"></canvas></div>
+  <div id="leftCol">
+    <div id="miniWrap"><canvas id="mini" width="180" height="180"></canvas></div>
+    <div id="fps"></div>
+    <div class="ibtns">
+      <a class="ib" id="btnMenu" href="../index.html" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.5v9h5.5v-6h3v6H19v-9h2.5z"/></svg><span>القائمة</span></a>
+      <button class="ib" id="btnBag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V5a3 3 0 0 1 6 0v1h3.5l1 15h-15l1-15zm2 0h2V5a1 1 0 0 0-2 0z"/></svg><span id="lBag">الشنطة</span><b id="nBag" class="cnt">0/16</b></button>
+      <button class="ib" id="btnJournal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm2 14v1a1 1 0 0 0 1 1h9v-2z"/></svg><span id="lJournal">الصناعة</span></button>
+      <button class="ib acc" id="btnBuild" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 13.6 9.9l-2.1-2.1 3.5-3.5 6.4 6.4-3.5 3.5-2.1-2.1L5.2 22.7z"/></svg><span id="lBuild">البناء</span></button>
+      <button class="ib" id="btnMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 5.5v15.5l6-2.5 6 2.5 6-2.5V3l-6 2.5zm0 2.2 6 2.5v11.1l-6-2.5z"/></svg><span id="lMap">الخريطة</span></button>
+      <button class="ib" id="btnTorch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l-1 5H9zM9.5 8h5l-1.5 14h-2z"/></svg><span id="lTorch">الكشاف</span></button>
+      <button class="ib" id="btnGear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.7 2.1-2-.4a7 7 0 0 0-.7-1.6l1.2-1.7-1.9-1.9-1.7 1.2a7 7 0 0 0-1.6-.7l-.4-2h-2.7l-.4 2a7 7 0 0 0-1.6.7L7.2 4.9 5.3 6.8l1.2 1.7a7 7 0 0 0-.7 1.6l-2 .4v2.7l2 .4c.2.6.4 1.1.7 1.6l-1.2 1.7 1.9 1.9 1.7-1.2c.5.3 1 .5 1.6.7l.4 2h2.7l.4-2c.6-.2 1.1-.4 1.6-.7l1.7 1.2 1.9-1.9-1.2-1.7c.3-.5.5-1 .7-1.6l2-.4z"/></svg><span id="lGear">الإعدادات</span></button>
     </div>
   </div>
 </div>
@@ -452,8 +544,6 @@
 <div class="zone" id="zoneR"></div>
 <div class="stick" id="stickL"><i></i></div>
 <div class="stick" id="stickR"><i></i></div>
-<div id="fps"></div>
-
 <div class="modal" id="panel"><div class="card" id="pCard"></div></div>
 <div class="modal" id="settings"><div class="card" id="setCard"></div></div>
 <div id="custom"></div>

@@ -44,7 +44,9 @@ export function saveSet() {
 
 export const CFG = {
   // Movement & Stamina
-  walkSpeed: 4.4,
+  walkSlow: 1.3, // gentle stick push
+  walkMax: 2.7, // just below the run threshold
+  walkSpeed: 4.4, // run (firm push / WASD)
   sprintSpeed: 6.4,
   crouchSpeed: 2.6,
   crouchSightMult: 0.45, // -55% enemy sight range when crouching

@@ -1,6 +1,6 @@
 // Spatial CC0 audio engine with indoor acoustic occlusion, surface footsteps, and physiological heartbeat/breathing.
 // STRICTLY ZERO MUSIC — sound effects and natural ambience only.
-import { clamp, pick, rand } from '../core/utils.js';
+import { clamp, lerp, pick, rand } from '../core/utils.js';
 import { SET } from '../core/config.js';
 import { S } from '../core/state.js';
 import { surfaceAt } from '../render/terrain.js';

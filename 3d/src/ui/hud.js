@@ -134,12 +134,13 @@ export function updateHudVitals() {
 
   const cap = getBagCapacity();
   const bagEl = $('nBag');
-  if (bagEl) bagEl.textContent = `${S.bag.length}/${cap}`;
+  if (bagEl) { bagEl.textContent = `${S.bag.length}/${cap}`; const bb = $('btnBag'); if (bb) bb.classList.toggle('full', S.bag.length >= cap); }
+  const vit = $('vit'); if (vit) vit.classList.toggle('low', S.hp / S.maxHp < 0.3);
 
   for (const [id, v] of [['nHunger', S.hunger], ['nThirst', S.thirst], ['nEnergy', S.energy]]) {
     const el = $(id);
     if (!el) continue;
-    el.querySelector('i').style.transform = `scaleX(${clamp(v / 100, 0, 1)})`;
+    el.querySelector('i').style.transform = `scaleY(${clamp(v / 100, 0, 1)})`;
     el.classList.toggle('low', v < 22);
   }
 

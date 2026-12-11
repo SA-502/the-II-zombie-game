@@ -1096,26 +1096,45 @@ function updatePlayer(dt) {
   const ml = Math.hypot(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; }
 
-  const wantSprint = (input.sprint || (IS_TOUCH_ENV && ml > 0.88)) && ml > 0.2 && !S.crouching && S.stamina > 3;
+  // ---- gaits: walk (gentle push), run (firm push), sprint (stick at the rim / Shift; costs stamina) ----
+  // The speeds and animation rates are matched to the hero's real stride (walk 1.64 m/s, run 3.89 m/s at 1x), so feet do not slide.
+  const DEAD = 0.12, RUN_AT = 0.62, SPRINT_AT = 0.93;
+  const keyMove = !input.mx && !input.mz && ml > 0;
+  if (S.exhausted && S.stamina > 30) S.exhausted = false;
+  let gait = 0;
+  if (ml > DEAD) {
+    if (S.crouching) gait = 1;
+    else if (keyMove) gait = input.sprint && S.stamina > 3 && !S.exhausted ? 3 : 2;
+    else if (ml >= SPRINT_AT && S.stamina > 3 && !S.exhausted) gait = 3;
+    else if (ml >= RUN_AT) gait = 2;
+    else gait = 1;
+  }
+  const wantSprint = gait === 3;
   const maxStam = getEffectiveMaxStamina();
   if (wantSprint) {
     S.stamina = Math.max(0, S.stamina - CFG.sprintStaminaDrain * dt);
+    if (S.stamina <= 0) { S.exhausted = true; toast(tr('انقطع نفسك! امشِ شوي', 'Out of breath! Walk for a bit'), 'bad'); }
   } else {
-    const regenRate = CFG.staminaRegen * (S.stewBuffT > 0 ? 1.25 : 1.0) * (S.perks.includes('perk_artisan') ? 1.25 : 1.0);
+    const regenRate = CFG.staminaRegen * (gait === 2 ? 0.45 : 1) * (S.stewBuffT > 0 ? 1.25 : 1.0) * (S.perks.includes('perk_artisan') ? 1.25 : 1.0);
     S.stamina = Math.min(maxStam, S.stamina + regenRate * dt);
   }
-
-  const baseSpd = S.crouching
-    ? CFG.crouchSpeed
-    : wantSprint
-      ? CFG.sprintSpeed * getSprintMultiplier()
-      : CFG.walkSpeed;
-  const spd = baseSpd * (S.energy < 15 ? 0.85 : 1);
-
-  p.x += mx * spd * dt;
-  p.z += mz * spd * dt;
+  const k01 = clamp((ml - DEAD) / (RUN_AT - DEAD), 0, 1);
+  let tgt = 0;
+  if (gait === 1) tgt = S.crouching ? CFG.crouchSpeed * (0.55 + 0.45 * k01) : CFG.walkSlow + (CFG.walkMax - CFG.walkSlow) * k01;
+  else if (gait === 2) tgt = CFG.walkSpeed;
+  else if (gait === 3) tgt = CFG.sprintSpeed * getSprintMultiplier();
+  tgt *= S.energy < 15 ? 0.85 : 1;
+  const dx = ml > 0 ? mx / ml : 0, dz = ml > 0 ? mz / ml : 0;
+  p.vx = p.vx || 0; p.vz = p.vz || 0;
+  const acc = tgt > Math.hypot(p.vx, p.vz) ? 11 : 15; // speed up a little slower than you stop
+  p.vx += (dx * tgt - p.vx) * Math.min(1, dt * acc);
+  p.vz += (dz * tgt - p.vz) * Math.min(1, dt * acc);
+  const v = Math.hypot(p.vx, p.vz);
+  p.x += p.vx * dt;
+  p.z += p.vz * dt;
   pushOut(p, p.r);
-  p.speed = ml > 1 ? 1 : ml;
+  p.v = v; p.gait = gait;
+  p.speed = Math.min(1, v / CFG.walkSpeed);
 
   const w = activeWeaponObj();
   let firing = input.firing && !P.fn && !S.buildMode;
@@ -1128,24 +1147,31 @@ function updatePlayer(dt) {
   }
 
   const wantYaw = Math.atan2(input.ax, input.az);
-  p.yaw += angDiff(p.yaw, wantYaw) * Math.min(1, dt * 16);
+  p.yaw += angDiff(p.yaw, wantYaw) * Math.min(1, dt * (gait === 3 ? 10 : 14));
   p.obj.position.set(p.x, S.crouching ? -0.18 : 0, p.z);
   p.obj.rotation.y = p.yaw;
   p.blob.position.set(p.x, 0.03, p.z);
 
-  if (wantSprint) setPlayerAnim(p, 'Run', 1.2);
-  else if (p.speed > 0.05) setPlayerAnim(p, 'Walk', S.crouching ? 0.72 : 1.05);
-  else setPlayerAnim(p, 'Idle', 1);
+  // animation follows the REAL speed: walk clip below ~3 m/s, run clip above, playback rate = speed / stride speed
+  let cyc = 0;
+  if (v < 0.25) setPlayerAnim(p, 'Idle', 1);
+  else if (v < 3.0 || S.crouching) { const ts = clamp(v / 1.64, 0.55, 1.75); setPlayerAnim(p, 'Walk', ts); cyc = 0.5 / ts; }
+  else { const ts = clamp(v / 3.89, 0.8, 1.75); setPlayerAnim(p, 'Run', ts); cyc = 0.333 / ts; }
 
-  if (p.speed > 0.05) {
+  if (cyc > 0) {
     p.stepT = (p.stepT || 0) - dt;
     if (p.stepT <= 0) {
-      p.stepT = wantSprint ? 0.28 : S.crouching ? 0.56 : 0.44;
-      sfx.step(p.x, p.z, wantSprint, S.crouching);
-      const stepNoise = S.crouching ? (S.perks.includes('perk_silent') ? 1.0 : CFG.crouchNoise) : wantSprint ? CFG.sprintNoise : CFG.walkNoise;
+      p.stepT = cyc;
+      sfx.step(p.x, p.z, gait >= 2, S.crouching);
+      const stepNoise = S.crouching ? (S.perks.includes('perk_silent') ? 1.0 : CFG.crouchNoise) : gait === 3 ? CFG.sprintNoise : gait === 2 ? CFG.walkNoise : CFG.walkNoise * 0.5;
       S.noiseLvl = Math.max(S.noiseLvl, stepNoise);
     }
-  }
+  } else p.stepT = 0.05;
+
+  // the move stick shows which gait you are in
+  const stEl = $('stickL');
+  if (stEl && stEl.dataset.g !== String(gait)) { stEl.dataset.g = String(gait); stEl.dataset.l = gait === 3 ? tr('ركض سريع', 'Sprint') : gait === 2 ? tr('ركض', 'Run') : gait === 1 ? (S.crouching ? tr('تسلل', 'Sneak') : tr('مشي', 'Walk')) : ''; }
+  const vit = $('vit'); if (vit) vit.classList.toggle('tired', !!S.exhausted);
 
   updatePlayerAnim(p, dt);
   p.mixer.update(dt);
@@ -1187,11 +1213,13 @@ function applyLang() {
   $('objT').textContent = t.obj;
   $('tSub').textContent = t.sub;
   $('tHow').textContent = IS_TOUCH_ENV ? t.howTouch : t.howDesk;
-  $('btnTorch').textContent = `${t.torch} ${S.torch ? '✓' : '✗'}`;
+  $('lTorch').textContent = t.torch;
   $('btnTorch').classList.toggle('on', S.torch);
-  $('btnJournal').textContent = t.craft;
-  $('btnBuild').textContent = t.build;
-  $('btnMap').textContent = t.map;
+  $('lJournal').textContent = tr('الصناعة', 'Craft');
+  $('lBuild').textContent = t.build;
+  $('lMap').textContent = t.map;
+  $('lBag').textContent = tr('الشنطة', 'Bag');
+  $('lGear').textContent = tr('الإعدادات', 'Settings');
   $('btnCrouch').textContent = t.crouch;
   $('btnDodge').textContent = t.dodge;
   $('btnSwap').textContent = t.swap;
@@ -1449,7 +1477,7 @@ function frame() {
   }
   const dt = rawDt;
 
-  updateAudio(S.running && !S.paused ? dt : 0, player, zombies);
+  try { updateAudio(S.running && !S.paused ? dt : 0, player, zombies); } catch (e) { if (!frame.audioErr) { frame.audioErr = 1; console.error('audio', e); } } // sound must never freeze the game
 
   if (S.running && player && !S.paused) {
     if (S.sleep) {
@@ -1568,7 +1596,9 @@ function frame() {
     fpsAcc = 0;
     fpsN = 0;
     if ($('fps').style.display === 'block') {
-      $('fps').textContent = `${fpsShow.toFixed(0)} fps · calls ${renderer.info.render.calls} · z ${zombies.length} · reg ${S.regionId}`;
+      const fe = $('fps'), fv = Math.round(fpsShow);
+      fe.textContent = `${fv} FPS` + (Q.has('debug') ? `\n${renderer.info.render.calls} dc · ${zombies.length} z` : '');
+      fe.className = fv >= 45 ? 'good' : fv >= 25 ? 'mid' : 'bad';
     }
     stepQualityGovernor(fpsShow);
   }
