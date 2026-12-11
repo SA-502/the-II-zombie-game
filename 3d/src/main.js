@@ -306,6 +306,24 @@ const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 // vertex colours and merge, so a whole zombie is ~15 draw calls and the whole static world is 2.
 const MAT_LIT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 });
 const MAT_GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: true });
+const SEE = { uP: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uOn: { value: 0 } };
+MAT_LIT.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, SEE);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGwW;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 gwW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ngwW = instanceMatrix * gwW;\n#endif\nvGwW = (modelMatrix * gwW).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGwW; uniform vec3 uP; uniform vec3 uC; uniform float uOn;')
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  if (uOn > 0.5 && vGwW.y > 0.75) {
+    vec3 ab = uP - uC; float t = clamp(dot(vGwW - uC, ab) / dot(ab, ab), 0.0, 1.0);
+    if (t < 0.97) {
+      float d = length(vGwW - (uC + ab * t)); float a = 1.0 - smoothstep(1.3, 2.6, d);
+      vec2 q = mod(floor(gl_FragCoord.xy), 4.0); int ix = int(q.x) + int(q.y) * 4;
+      float bay[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+      if (a * 0.82 > (bay[ix] + 0.5) / 16.0) discard;
+    }
+  }`);
+};
+MAT_LIT.customProgramCacheKey = () => 'gw-see';
 const isGlow = (m) => m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.01;
 function paint(geom, c) {
   const n = geom.attributes.position.count, a = new Float32Array(n * 3);
@@ -1539,15 +1557,15 @@ function pLoot(c) {
     : row(ITEM[it.id].col, itemName(it.id), '', '×' + it.n, bt(tr('خذ', 'Take'), 'take', i, 'go')))).join('') || `<div class="sub">${tr('فاضي', 'Empty')}</div>`;
   return `<h2>${cname(c)}</h2><div class="sub">${tr('خذ اللي تحتاجه وخلّ الباقي', 'Take what you need, leave the rest')} · ${tr('الشنطة', 'Bag')} ${S.bag.length}/${S.bagCap}</div>${rows}${foot(bt(tr('خذ الكل', 'Take all'), 'takeAll', '', 'cbtn go', !c.items.length))}`;
 }
-function afterTake(c) { if (!c.items.length) { finishContainer(c); closePanel(); } updateHud(); }
+function afterTake(c) { if (!c || !c.items || !c.items.length) { finishContainer(c); closePanel(); } updateHud(); }
 PA.take = (i) => {
-  const c = P.target; const it = c.items[+i]; if (!it) return;
+  const c = P.target; if (!c || !c.items) return; const it = c.items[+i]; if (!it) return;
   if (it.t === 'weapon') { if (addWeapon(it.id, 1, it.dur)) c.items.splice(+i, 1); }
   else { const a = bagAdd(it.id, it.n); if (a > 0) { sfx.pick(); toast(`+${a} ${itemName(it.id)}`); it.n -= a; if (it.n <= 0) c.items.splice(+i, 1); } else toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); }
   afterTake(c);
 };
 PA.takeAll = () => {
-  const c = P.target; for (let i = c.items.length - 1; i >= 0; i--) { const it = c.items[i]; if (it.t === 'weapon') { if (addWeapon(it.id, 1, it.dur)) c.items.splice(i, 1); } else { const a = bagAdd(it.id, it.n); if (a > 0) { it.n -= a; if (it.n <= 0) c.items.splice(i, 1); } } }
+  const c = P.target; if (!c || !c.items) return; for (let i = c.items.length - 1; i >= 0; i--) { const it = c.items[i]; if (it.t === 'weapon') { if (addWeapon(it.id, 1, it.dur)) c.items.splice(i, 1); } else { const a = bagAdd(it.id, it.n); if (a > 0) { it.n -= a; if (it.n <= 0) c.items.splice(i, 1); } } }
   if (c.items.length) toast(tr('بقي أغراض ما اتسع لها مكان', 'Some items did not fit'), 'bad'); else sfx.pick();
   afterTake(c);
 };
@@ -1608,6 +1626,83 @@ PA.craft = (id) => {
   updateHud();
 };
 
+// ---- buildable camp pieces: one clear panel per piece (what it gives, every material you have / need, where to find it)
+const SRC = { wood: ['غصون وأشجار', 'branches and trees'], stone: ['حجارة وصخور', 'loose stones and rocks'], fiber: ['حشائش وقصب', 'tall grass and reeds'], rope: ['اصنعه من 3 ألياف', 'craft it from 3 fibre'],
+  scrap: ['أكوام الخردة والسيارات', 'scrap heaps and wrecks'], nails: ['من الخردة في الورشة', 'from scrap at the workbench'], cloth: ['أكوام القماش والخزائن', 'rag piles and cabinets'], hide: ['فخ الأرانب مع سكين', 'rabbit snares + a knife'],
+  clay: ['ضفة الطين عند البركة', 'the clay bank by the pond'], flint: ['عرق الصوّان قرب البركة', 'the flint seam near the pond'] };
+const SITE_INFO = {
+  fire: { nm: ['نار المخيم', 'Campfire'], gives: ['تغلي الماء وتضيء الليل وتعالجك وأنت جنبها', 'Boils water, lights the night, heals you while you rest by it'], cost: () => (S.base.fireB ? null : UPG.fire), act: 'buildFire', col: '#ff9a3c' },
+  bench: { nm: ['الورشة', 'Workbench'], cost: () => (S.base.bench < 3 ? UPG.bench[S.base.bench] : null), act: 'upBench', col: '#ffb066',
+    gives: () => [[tr('تصليح الأسلحة، مسامير، مضرب مسامير، حقيبة جلد', 'Weapon repairs, nails, nail bat, hide bag'), tr('أدوات حديد وعلبة إسعاف', 'Iron tools and medkits'), tr('ساطور وأفضل تصليح', 'Machete and the best repairs')][Math.min(2, S.base.bench)], ''] },
+  tent: { nm: ['الخيمة', 'Tent'], cost: () => (S.base.tent < 2 ? UPG.tent[S.base.tent] : null), act: 'upTent', col: '#e2d6b8',
+    gives: () => [S.base.tent === 0 ? tr('نوم يقصّر الليل ويرجّع طاقتك، وتحفظ تقدمك', 'Sleep through the night, recover energy, save your game') : tr('سرير: ترجع طاقتك أسرع', 'A bed: faster recovery'), ''] },
+  grill: { nm: ['الفرن الطيني', 'Clay oven'], gives: ['تشوي اللحم والفطر (النار لازم تكون مشتعلة)', 'Cooks meat and mushrooms (needs the fire lit)'], cost: () => (S.base.grill ? null : UPG.grill), act: 'build', i: 'grill', col: '#c8774a' },
+  storage: { nm: ['صندوق التخزين', 'Storage chest'], gives: ['12 خانة تبقى لو مت', '12 slots that survive your death'], cost: () => (S.base.storage ? null : UPG.storage), act: 'build', i: 'storage', col: '#a8834e', need: () => (S.base.bench >= 1 ? '' : tr('يحتاج ورشة مصلحة أولاً', 'Repair the workbench first')) },
+};
+const siteLevel = (k) => { const b = S.base; return k === 'bench' ? b.bench : k === 'tent' ? b.tent : k === 'fire' ? (b.fireB ? 1 : 0) : k === 'grill' ? (b.grill ? 1 : 0) : k === 'storage' ? (b.storage ? 1 : 0) : 0; };
+const siteCost = (k) => { const f = SITE_INFO[k] && SITE_INFO[k].cost; return f ? f() : null; };
+const siteReady = (k) => { const c = siteCost(k), I = SITE_INFO[k]; return !!c && hasAll(c) && !(I.need && I.need()); };
+const missText = (c) => { const m = Object.keys(c).filter((k) => bagCount(k) < c[k]).map((k) => `${c[k] - bagCount(k)} ${itemName(k)}`); return m.length ? tr('ينقصك: ', 'Missing: ') + m.join('، ') : tr('عندك كل شي ✓', 'You have everything ✓'); };
+function reqRows(c) {
+  return Object.keys(c).map((k) => {
+    const h = bagCount(k), n = c[k], ok = h >= n, src = SRC[k] ? SRC[k][lang === 'ar' ? 0 : 1] : '';
+    const extra = !ok && k === 'rope' && bagCount('fiber') >= 3 ? bt(tr('اصنع حبل', 'Make rope'), 'craft', 'rope', 'go') : '';
+    return `<div class="it req-row${ok ? ' have' : ''}"><i class="dot" style="background:${(ITEM[k] && ITEM[k].col) || '#ccc'}"></i><div class="nm">${itemName(k)}<small>${ok ? tr('جاهز', 'ready') : src}</small></div>${extra}<span class="ct ${ok ? 'ok' : 'no'}">${h}/${n}</span></div>`;
+  }).join('');
+}
+function pSite(k) {
+  const b0 = S.base; if (k === 'fire' && b0.fireB) return pFire(); if (k === 'tent' && b0.tent >= 1) return pTent(); if (k === 'grill' && b0.grill) return pGrill(); if (k === 'storage' && b0.storage) return pStore();
+  const I = SITE_INFO[k], c = siteCost(k), L = siteLevel(k), nm = I.nm[lang === 'ar' ? 0 : 1];
+  const gv = typeof I.gives === 'function' ? I.gives()[0] : I.gives[lang === 'ar' ? 0 : 1];
+  const multi = k === 'bench' || k === 'tent';
+  let h = `<div class="site-head"><i style="background:${I.col}"></i><div><h2>${nm}</h2><div class="sub">${L === 0 ? tr('مكسورة / غير مبنية', 'Broken / not built') : multi ? tr(`مستوى ${L}`, `Level ${L}`) : tr('مبنية', 'Built')}</div></div></div>`;
+  if (c) {
+    const need = I.need ? I.need() : '', ready = !need && hasAll(c);
+    const verb = L === 0 ? (k === 'bench' || k === 'tent' ? tr('أصلح', 'Repair') : tr('ابنِ', 'Build')) : tr('طوّر', 'Upgrade');
+    h += `<div class="site-gives"><b>${L === 0 ? tr('بعد البناء:', 'Once built:') : tr(`المستوى ${L + 1} يعطيك:`, `Level ${L + 1} gives:`)}</b> ${gv}</div>`;
+    h += `<h3>${tr('المواد المطلوبة', 'Materials needed')}</h3>${reqRows(c)}`;
+    h += `<button class="site-go${ready ? '' : ' off'}" data-a="${I.act}" data-i="${I.i || ''}"${ready ? '' : ' disabled'}>${verb} ${nm}<small>${need || missText(c)}</small></button>`;
+  } else h += `<div class="site-gives">${tr('وصلت أعلى مستوى', 'Fully upgraded')}</div>`;
+  if (k === 'bench' && L >= 1) h += benchRepairRows() + `<div class="cardfoot" style="justify-content:center">${bt(tr('افتح وصفات الصناعة', 'Open crafting recipes'), 'openCraft', '', 'cbtn go')}</div>`;
+  return h + foot();
+}
+function benchRepairRows() {
+  const L = S.base.bench; if (!L) return '';
+  const rows = S.slots.map((s, i) => { if (!s) return ''; const miss = wmax(s) - s.dur, rate = REPAIR_RATE[L - 1], need = Math.ceil(miss / rate); return row('#cbd5e1', T().w[s.id], `${pct(s)} · ${tr('الحد الأعلى', 'max')} ${Math.round(wmax(s) / WDEF[s.id].dur * 100)}%`, miss > 0.5 ? `${need} ${itemName('scrap')}` : '', bt(tr('صلّح', 'Repair'), 'repairW', i, 'go', miss < 0.5 || bagCount('scrap') < 1)); }).join('');
+  return rows ? `<h3>${tr('تصليح الأسلحة (كل تصليح ينقص المتانة القصوى قليلاً)', 'Repair weapons (each repair lowers the max a little)')}</h3>${rows}` : '';
+}
+PA.openCraft = () => openPanel(pCraft);
+// floating hammer markers over camp pieces that still wait to be built (green when you carry everything)
+const MARK = [];
+function hammerTex(ring) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(10,16,26,.82)'; g.beginPath(); g.arc(48, 48, 40, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = ring; g.stroke();
+  g.save(); g.translate(48, 50); g.rotate(-0.75); g.fillStyle = '#c99a62'; g.fillRect(-5, -6, 10, 34); g.fillStyle = '#e8edf2'; g.fillRect(-18, -20, 36, 15); g.fillStyle = '#9aa3ad'; g.fillRect(-18, -8, 36, 3); g.restore();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildMarkers() {
+  const tW = hammerTex('#ffb066'), tG = hammerTex('#5fe08a');
+  for (const k of ['fire', 'bench', 'tent', 'grill', 'storage']) {
+    const s = SITES.find((q) => q.kind === k); if (!s) continue;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tW, depthTest: false, transparent: true, fog: false })); sp.scale.set(0.9, 0.9, 1); sp.renderOrder = 9; scene.add(sp);
+    MARK.push({ k, s, sp, tW, tG, y: k === 'tent' ? 2.6 : 2.0 });
+  }
+}
+function updateMarkers() {
+  if (player) { // build-slot ghosts only show up close by, so the camp does not look littered with blue boxes
+    const near = (x, z, r = 5) => Math.hypot(x - player.x, z - player.z) < r, b = S.base;
+    for (const sl of BASE.sand) sl.g.visible = !b.sand.includes(sl.i) && near(sl.x, sl.z, 4);
+    if (BASE.grillG) BASE.grillG.visible = !b.grill && near(BASE.grill.x, BASE.grill.z);
+    if (BASE.storeG) BASE.storeG.visible = !b.storage && near(BASE.store.x, BASE.store.z);
+    if (BASE.fireG) BASE.fireG.visible = !b.fireB && near(0, 0);
+  }
+  for (const m of MARK) {
+    const show = S.running && siteLevel(m.k) === 0 && (m.k !== 'storage' || S.base.bench >= 1); m.sp.visible = show; if (!show) continue;
+    const ready = siteReady(m.k); m.sp.material.map = ready ? m.tG : m.tW;
+    m.sp.position.set(m.s.x, m.y + Math.sin(S.t * 2.4 + m.s.x) * 0.12, m.s.z); const k = ready ? 1 + 0.08 * Math.sin(S.t * 6) : 1; m.sp.scale.set(0.9 * k, 0.9 * k, 1);
+  }
+}
+
 // ---- workbench: upgrade + repair
 function benchExtras() {
   const L = S.base.bench; let h = '';
@@ -1616,7 +1711,7 @@ function benchExtras() {
   if (rows) h += `<h3>${tr('تصليح الأسلحة (كل تصليح ينقص المتانة القصوى قليلاً)', 'Repair weapons (each repair lowers the max a little)')}</h3>${rows}`;
   return h;
 }
-PA.upBench = () => { const L = S.base.bench; if (L >= 3 || !hasAll(UPG.bench[L])) return; payCost(UPG.bench[L]); S.base.bench = L + 1; applyBase(); sfx.craft(); toast(L === 0 ? tr('أصلحت الورشة!', 'Workbench repaired!') : tr(`الورشة مستوى ${L + 1}`, `Workbench level ${L + 1}`), 'rare'); updateHud(); saveGame(); };
+PA.upBench = () => { const L = S.base.bench; if (L >= 3 || !hasAll(UPG.bench[L])) return; payCost(UPG.bench[L]); S.base.bench = L + 1; applyBase(); sfx.build(); toast(L === 0 ? tr('أصلحت الورشة!', 'Workbench repaired!') : tr(`الورشة مستوى ${L + 1}`, `Workbench level ${L + 1}`), 'rare'); updateHud(); saveGame(); };
 PA.repairW = (i) => {
   const s = S.slots[+i]; if (!s || !S.base.bench) return; const L = S.base.bench, rate = REPAIR_RATE[L - 1], miss = wmax(s) - s.dur; if (miss < 0.5) return;
   const have = bagCount('scrap'); if (!have) return; const use = Math.min(Math.ceil(miss / rate), have);
@@ -1650,7 +1745,7 @@ function pTent() {
   if (L < 2) { const c = UPG.tent[1]; h += `<div class="it"><i class="dot" style="background:#e2d6b8"></i><div class="nm">${tr('أضف سرير', 'Add a bed')}<small>${tr('نوم أريح: طاقة أسرع', 'Better rest: faster recovery')}</small><div class="req">${costHtml(c)}</div></div>${bt(tr('ابنِ', 'Build'), 'upTent', '', 'go', !hasAll(c))}</div>`; }
   return h + foot();
 }
-PA.upTent = () => { const L = S.base.tent; if (L >= 2 || !hasAll(UPG.tent[L])) return; payCost(UPG.tent[L]); S.base.tent = L + 1; applyBase(); sfx.craft(); toast(L === 0 ? tr('أصلحت الخيمة!', 'Tent repaired!') : tr('أضفت سرير', 'Bed added'), 'rare'); updateHud(); saveGame(); };
+PA.upTent = () => { const L = S.base.tent; if (L >= 2 || !hasAll(UPG.tent[L])) return; payCost(UPG.tent[L]); S.base.tent = L + 1; applyBase(); sfx.build(); toast(L === 0 ? tr('أصلحت الخيمة!', 'Tent repaired!') : tr('أضفت سرير', 'Bed added'), 'rare'); updateHud(); saveGame(); };
 PA.saveNow = () => { saveGame(true); };
 PA.sleep = () => startSleep();
 
@@ -1698,10 +1793,10 @@ function actLabel(a) {
     case 'cont': { const c = a.ref; return [c.kind === 'corpse' ? tr('استرجع أغراضك', 'Recover your gear') : c.revealed ? tr(`افتح ${cname(c)}`, `Open ${cname(c)}`) : tr(`فتّش ${cname(c)}`, `Search ${cname(c)}`), c.revealed ? '' : tr('قف ساكن أثناء التفتيش', 'Stand still while searching')]; }
     case 'res': return resLabel(a.ref);
     case 'fire': return [!b.fireB ? tr('ابنِ نار المخيم', 'Build the campfire') : b.fire > 0 ? tr('النار', 'Campfire') : tr('أشعل النار', 'Light the fire'), !b.fireB ? costText(UPG.fire) : b.fire > 0 ? tr(`باقي ${b.fire.toFixed(1)} س`, `${b.fire.toFixed(1)} h left`) : tr('حطب وصوّان', 'Wood and flint')];
-    case 'bench': return [b.bench === 0 ? tr('أصلح الورشة', 'Repair workbench') : tr('الورشة', 'Workbench'), b.bench === 0 ? tr('مكسورة', 'Broken') : tr(`مستوى ${b.bench}`, `Level ${b.bench}`)];
+    case 'bench': return [b.bench === 0 ? tr('أصلح الورشة', 'Repair workbench') : tr('الورشة', 'Workbench'), b.bench === 0 ? (siteReady('bench') ? tr('جاهز للإصلاح ✓', 'Ready to repair ✓') : tr('اضغط لتشوف المواد', 'Tap to see materials')) : tr(`مستوى ${b.bench} · تصليح وصناعة`, `Level ${b.bench} · repair and craft`)];
     case 'tent': return [b.tent === 0 ? tr('أصلح الخيمة', 'Repair the tent') : tr('الخيمة', 'Tent'), b.tent === 0 ? tr('ممزقة', 'Torn') : tr('نوم وحفظ', 'Sleep and save')];
-    case 'grill': return [b.grill ? tr('الفرن الطيني', 'Clay oven') : tr('ابنِ فرن طين', 'Build a clay oven'), b.grill ? '' : costText(UPG.grill)];
-    case 'storage': return [b.storage ? tr('صندوق التخزين', 'Storage') : tr('ابنِ صندوق تخزين', 'Build storage'), ''];
+    case 'grill': return [b.grill ? tr('الفرن الطيني', 'Clay oven') : tr('ابنِ فرن طين', 'Build a clay oven'), b.grill ? '' : siteReady('grill') ? tr('جاهز للبناء ✓', 'Ready to build ✓') : tr('اضغط لتشوف المواد', 'Tap to see materials')];
+    case 'storage': return [b.storage ? tr('صندوق التخزين', 'Storage') : tr('ابنِ صندوق تخزين', 'Build storage'), b.storage ? '' : b.bench < 1 ? tr('يحتاج ورشة مصلحة', 'Needs the workbench') : siteReady('storage') ? tr('جاهز للبناء ✓', 'Ready to build ✓') : tr('اضغط لتشوف المواد', 'Tap to see materials')];
     case 'barrel': return [tr('برميل الماء', 'Water barrel'), tr(`${b.water} متوفر`, `${b.water} ready`)];
     case 'sand': return [tr('ابنِ أكياس رمل', 'Build sandbags'), costText(UPG.sand)];
     case 'track': return [tr('آثار أرنب', 'Rabbit tracks'), bagCount('snare') ? tr('ضع فخ هنا', 'Set a snare here') : tr('تحتاج فخ', 'Needs a snare')];
@@ -1719,11 +1814,11 @@ function doAct() {
       const dx = n.x - player.x, dz = n.z - player.z, l = Math.hypot(dx, dz) || 1; input.ax = dx / l; input.az = dz / l; input.manualAimT = 1.2;
       S.search = { n, prog: 0, need: g.s, plan: g, hitT: 0.15 }; break;
     }
-    case 'fire': openPanel(pFire); break;
-    case 'bench': openPanel(() => pCraft(), null); break;
-    case 'tent': openPanel(pTent); break;
-    case 'grill': openPanel(b.grill ? pGrill : () => pBuild('grill')); break;
-    case 'storage': openPanel(b.storage ? pStore : () => pBuild('storage')); break;
+    case 'fire': openPanel(b.fireB ? pFire : () => pSite('fire')); break;
+    case 'bench': openPanel(() => pSite('bench')); break;
+    case 'tent': openPanel(b.tent === 0 ? () => pSite('tent') : pTent); break;
+    case 'grill': openPanel(b.grill ? pGrill : () => pSite('grill')); break;
+    case 'storage': openPanel(b.storage ? pStore : () => pSite('storage')); break;
     case 'barrel': { if (b.water <= 0) { toast(tr('البرميل فاضي. ينتظر المطر', 'The barrel is empty. Wait for rain'), 'bad'); break; } if (!bagAdd('water_dirty', 1)) { toast(tr('الشنطة ممتلئة', 'Bag is full'), 'bad'); break; } b.water--; applyBase(); sfx.pick(); toast(`+1 ${itemName('water_dirty')}`); break; }
     case 'sand': { if (b.bench < 0) break; if (!hasAll(UPG.sand)) { toast(tr('تحتاج: ', 'Needs: ') + costText(UPG.sand), 'bad'); break; } payCost(UPG.sand); b.sand.push(a.ref.i); applyBase(); sfx.craft(); toast(tr('بنيت أكياس رمل', 'Sandbags built')); break; }
     case 'track': {
@@ -2086,6 +2181,7 @@ function updateCamera(dt) {
     if (S.shake > 0) camera.position.add(tmpV.set((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake * 0.6, (Math.random() - 0.5) * S.shake));
   }
   camera.fov = camFov; camera.lookAt(camFocus); camera.updateProjectionMatrix();
+  if (player) { SEE.uP.value.set(player.x, 1.0, player.z); SEE.uC.value.copy(camera.position); SEE.uOn.value = S.running && !S.custom ? 1 : 0; }
   sun.position.copy(camFocus).add(sunOff); sun.target.position.copy(camFocus);
 }
 let lampT = 0;
@@ -2482,7 +2578,7 @@ function frame() {
     if (S.sleep) { updateSleep(dt); updateZombies(dt * 0.2); } else {
       const hours = dt * 24 / DAY_LEN;
       S.play += dt; updateClock(dt); if (S.emerge) updateEmerge(dt); else updatePlayer(dt); updateSearch(dt); updateGatherAnim(); updateContainers(dt); updateRes(); updateFallers(dt); updateYards(dt); spoilCheck(); updateNeeds(dt, hours); updateBase(dt, hours);
-      updateZombies(dt); updateBullets(dt); updatePopulation(dt); updateHeat(dt); updateAct(dt); updatePanelDistance(); updateObjectives();
+      updateZombies(dt); updateBullets(dt); updatePopulation(dt); updateHeat(dt); updateAct(dt); updatePanelDistance(); updateObjectives(); updateMarkers();
       S.saveT -= dt; if (S.saveT <= 0) saveGame();
     }
   } else if (player && !S.paused) { player.mixer.update(dt); updateZombies(dt); }
@@ -2510,7 +2606,7 @@ window.__gw = {
   setHour: (h) => { S.startH = h; S.totalH = 0; S.clockH = h; S.phase = phaseOf(h); applySky(h); },
   tp: (x, z) => { player.x = x; player.z = z; },
   give: (id, f = 1) => addWeapon(id, f), item: (id, n = 1) => bagAdd(id, n), horde: () => triggerHorde(), noise: (r) => makeNoise(player.x, player.z, r),
-  act: () => doAct(), save: () => saveGame(true), load: () => loadGame(), die: () => die(), respawn: () => respawn(), open: (n) => openPanel({ bag: pBag, craft: pCraft, tent: pTent, fire: pFire }[n]),
+  act: () => doAct(), save: () => saveGame(true), load: () => loadGame(), die: () => die(), respawn: () => respawn(), open: (n) => openPanel(n.startsWith('site:') ? () => pSite(n.slice(5)) : { bag: pBag, craft: pCraft, tent: pTent, fire: pFire }[n]),
   advance: (h) => { advanceClock(h); S.play += h * DAY_LEN / 24; updateNeeds(0.1, h); updateBase(0.1, h); updateRes(); },
   stats: () => ({ fps: fpsShow, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, zombies: zombies.length, hp: S.hp, day: S.day, hour: S.clockH, kills: S.kills, heat: S.heat }),
 };
@@ -2518,7 +2614,7 @@ window.__gw = {
 (async function boot() {
   applyLang(); $('btnStart').disabled = true;
   try {
-    await loadAssets(); buildWorld(); applyBase(); applyQuality(); player = makePlayer(); player.x = 0; player.z = 4; applySky(START_H); setHeld(); renderSlots(); updateHud();
+    await loadAssets(); buildWorld(); buildMarkers(); applyBase(); applyQuality(); player = makePlayer(); player.x = 0; player.z = 4; applySky(START_H); setHeld(); renderSlots(); updateHud();
     S.running = false; assetsReady = true; $('btnStart').disabled = false; applyLang(); applySettings();
     if (Q.has('autostart')) startGame(Q.has('continue') && hasSave() ? 'continue' : 'new');
   } catch (err) {

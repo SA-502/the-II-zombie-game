@@ -207,6 +207,15 @@
   }
   .btn { min-width: 40px; min-height: 38px; }
   #btnGear { font-size: 17px; padding: 6px 11px; }
+
+  /* ---- build panels ---- */
+  .site-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .site-head > i { width: 34px; height: 34px; border-radius: 10px; flex: none; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
+  .site-head h2 { margin: 0; } .site-gives { font-size: 13px; line-height: 1.6; padding: 8px 10px; border-radius: 10px; background: rgba(255,176,102,.1); border: 1px solid rgba(255,176,102,.25); margin: 4px 0 8px; }
+  .req-row .ct { font-size: 15px; min-width: 46px; } .req-row.have { background: rgba(95,224,138,.08); }
+  .site-go { display: block; width: 100%; margin-top: 10px; min-height: 54px; border: 0; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(180deg, #7ef0a2, #2fb563); color: #062012; box-shadow: 0 6px 20px rgba(60,200,110,.3); touch-action: manipulation; }
+  .site-go small { display: block; font-size: 12px; font-weight: 600; opacity: .8; }
+  .site-go.off { background: rgba(255,255,255,.08); color: var(--ui); box-shadow: none; border: 1px dashed rgba(160,190,255,.3); cursor: default; }
 </style>
 <body>
 <canvas id="c"></canvas>
