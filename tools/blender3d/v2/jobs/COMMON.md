@@ -1,0 +1,14 @@
+# Common brief for every Gravewave model agent  (READ FIRST)
+Project: "Gravewave 3D", a top-down 3D zombie survival game for phones/desktop browsers (three.js). The user (Fares, Saudi, solar-company employee) said the current models are "only cubes and geometric shapes, no bodies",
+that a full game needs **100+ models at the level of top games** (stylized, NOT photoreal, but sculpted/organic, with materials and detail), and that every update must be *radical* quality. Setting: a semi-arid valley at the edge of a Saudi/Najdi-style
+settlement mixed with wild nature, ruined houses, a graveyard, roads, farms, solar fields; day/night cycle, zombies; the player starts with fists at a broken camp and must scavenge, gather (trees, stones, plants), craft, build up.
+You are one of several parallel agents (nature / buildings / objects / vehicles / zombies / player / weapons). Others write other files — do not touch them.
+
+Do this:
+1. Read `/home/claude/the-ii-zombie-game/tools/blender3d/v2/STYLE.md` (+ `CHARACTERS.md` if you do characters/weapons), skim the docstrings of `gw_kit.py` (and `gw_char.py`), run `examples/kit_test.py` (or `char_test.py`) once to see the pipeline, look at its render.
+2. Write ONE re-runnable build script `build_<yourcategory>.py` in that same v2 folder. Build models in code with the kit (headless Blender 4.5: `/home/claude/bpyenv/bin/python build_x.py`). Put shared helper functions at the top of your script (e.g. window(), door(), plank_wall(), leaf_cluster()) so models are rich but the script stays compact.
+3. Iterate visually: export → `python3 viewer/snap.py <glb> /tmp/<you>/sheet1.png --names ... --cols 4` → **Read the PNG** → critique honestly (is it a recognisable, charming, detailed object? silhouette? colour harmony? too boxy? too dark/bright? floating parts? wrong scale?) → fix. At least 3 review rounds, and do a final full contact sheet of everything.
+   (In snap.py output, the numbers after `z(front+)` tell the depth extent; front of a model faces Blender −Y = viewer +Z.)
+4. Quality over speed, but be economical: don't re-render everything after each tiny fix (use --names to render subsets). The machine has 2 CPU cores shared with ~8 other agents — keep Blender runs short (target < 60 s per run; AO rays 10–14), run only one Blender/Chrome job at a time yourself.
+5. Rules: no git, no network, don't edit the game source or the shared kit/viewer files (if the kit lacks something, implement it inside your own script). Work files under /tmp/<yourname>/. No crosses/crucifix shapes. Keep names unique and prefixed as the contract says.
+6. When finished, reply with ≤ 15 lines: model list grouped, counts, total polys, files, anything weak/unfinished. If you run low on time/budget, ship what is good (export at the end of each major batch so something usable always exists on disk), and say what is missing.

@@ -1,0 +1,1454 @@
+{
+ "models": {
+  "Prop_Tent_Small": {
+   "collider": [
+    [
+     0,
+     -0.6,
+     0.8
+    ],
+    [
+     0,
+     0.6,
+     0.8
+    ]
+   ],
+   "tags": [
+    "camp"
+   ],
+   "size": [
+    3.628,
+    5.049,
+    1.801
+   ],
+   "polys": 344,
+   "kind": "tent",
+   "h": 1.801
+  },
+  "Prop_Tent_Large": {
+   "collider": [
+    [
+     0,
+     -1.5,
+     1.25
+    ],
+    [
+     0,
+     0,
+     1.6
+    ],
+    [
+     0,
+     1.5,
+     1.25
+    ]
+   ],
+   "tags": [
+    "camp"
+   ],
+   "size": [
+    5.928,
+    7.285,
+    3.484
+   ],
+   "polys": 384,
+   "kind": "tent",
+   "h": 3.484
+  },
+  "Prop_Tent_Torn": {
+   "collider": [
+    [
+     -0.2,
+     0,
+     1.0
+    ],
+    [
+     0.5,
+     0.1,
+     0.9
+    ]
+   ],
+   "tags": [
+    "camp",
+    "ruin"
+   ],
+   "size": [
+    3.398,
+    5.137,
+    1.598
+   ],
+   "polys": 292,
+   "kind": "tent",
+   "h": 1.598
+  },
+  "Prop_Bedroll": {
+   "collider": [],
+   "tags": [
+    "camp",
+    "loot"
+   ],
+   "size": [
+    1.036,
+    0.428,
+    0.444
+   ],
+   "polys": 192,
+   "kind": "bedding",
+   "h": 0.444
+  },
+  "Prop_Bed_Makeshift": {
+   "collider": [
+    [
+     0,
+     -0.5,
+     0.55
+    ],
+    [
+     0,
+     0.5,
+     0.55
+    ]
+   ],
+   "tags": [
+    "camp",
+    "deco"
+   ],
+   "size": [
+    1.133,
+    2.069,
+    0.78
+   ],
+   "polys": 252,
+   "kind": "bed",
+   "h": 0.78
+  },
+  "Prop_Campfire": {
+   "collider": [
+    [
+     0,
+     0,
+     0.55
+    ]
+   ],
+   "tags": [
+    "camp",
+    "light"
+   ],
+   "size": [
+    1.756,
+    1.687,
+    1.318
+   ],
+   "polys": 527,
+   "kind": "fire",
+   "h": 1.318
+  },
+  "Prop_Fire_Spit": {
+   "collider": [
+    [
+     -0.85,
+     0,
+     0.2
+    ],
+    [
+     0.85,
+     0,
+     0.2
+    ]
+   ],
+   "tags": [
+    "camp"
+   ],
+   "size": [
+    2.29,
+    0.66,
+    1.155
+   ],
+   "polys": 457,
+   "kind": "spit",
+   "h": 1.155
+  },
+  "Prop_Cooking_Pot": {
+   "collider": [],
+   "tags": [
+    "camp",
+    "junk"
+   ],
+   "size": [
+    0.796,
+    0.668,
+    0.697
+   ],
+   "polys": 383,
+   "kind": "cookware",
+   "h": 0.697
+  },
+  "Prop_Workbench_L1": {
+   "collider": [
+    [
+     -0.5,
+     0,
+     0.5
+    ],
+    [
+     0.5,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "camp",
+    "workbench"
+   ],
+   "size": [
+    1.652,
+    0.821,
+    1.105
+   ],
+   "polys": 156,
+   "level": 1,
+   "h": 1.105
+  },
+  "Prop_Workbench_L2": {
+   "collider": [
+    [
+     -0.55,
+     0,
+     0.55
+    ],
+    [
+     0.55,
+     0,
+     0.55
+    ]
+   ],
+   "tags": [
+    "camp",
+    "workbench"
+   ],
+   "size": [
+    1.9,
+    1.246,
+    1.68
+   ],
+   "polys": 542,
+   "level": 2,
+   "h": 1.68
+  },
+  "Prop_Workbench_L3": {
+   "collider": [
+    [
+     -0.3,
+     0,
+     0.6
+    ],
+    [
+     0.4,
+     0,
+     0.6
+    ],
+    [
+     1.3,
+     0,
+     0.55
+    ]
+   ],
+   "tags": [
+    "camp",
+    "workbench"
+   ],
+   "size": [
+    3.995,
+    1.59,
+    2.96
+   ],
+   "polys": 892,
+   "level": 3,
+   "h": 2.96
+  },
+  "Prop_Storage_Chest": {
+   "collider": [
+    [
+     0,
+     0,
+     0.55
+    ]
+   ],
+   "tags": [
+    "camp",
+    "container"
+   ],
+   "size": [
+    1.15,
+    0.731,
+    0.615
+   ],
+   "polys": 463,
+   "kind": "chest",
+   "h": 0.615
+  },
+  "Prop_Storage_Crate_Camp": {
+   "collider": [
+    [
+     0,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "camp",
+    "container"
+   ],
+   "size": [
+    0.998,
+    0.921,
+    0.759
+   ],
+   "polys": 370,
+   "kind": "crate",
+   "h": 0.759
+  },
+  "Prop_Rain_Collector": {
+   "collider": [
+    [
+     0,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "camp",
+    "water"
+   ],
+   "size": [
+    1.08,
+    1.245,
+    1.9
+   ],
+   "polys": 440,
+   "kind": "water",
+   "h": 1.9
+  },
+  "Prop_Water_Barrel": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "camp",
+    "water"
+   ],
+   "size": [
+    0.865,
+    0.913,
+    1.155
+   ],
+   "polys": 262,
+   "kind": "water",
+   "h": 1.155
+  },
+  "Prop_Drying_Rack": {
+   "collider": [
+    [
+     -0.85,
+     0,
+     0.25
+    ],
+    [
+     0.85,
+     0,
+     0.25
+    ]
+   ],
+   "tags": [
+    "camp"
+   ],
+   "size": [
+    2.2,
+    0.857,
+    1.571
+   ],
+   "polys": 213,
+   "kind": "rack",
+   "h": 1.571
+  },
+  "Prop_Garden_Bed": {
+   "collider": [
+    [
+     -0.5,
+     0,
+     0.5
+    ],
+    [
+     0.5,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "camp",
+    "plant"
+   ],
+   "size": [
+    1.9,
+    0.95,
+    0.95
+   ],
+   "polys": 761,
+   "kind": "garden",
+   "h": 0.95
+  },
+  "Prop_Torch_Stand": {
+   "collider": [
+    [
+     0,
+     0,
+     0.2
+    ]
+   ],
+   "tags": [
+    "camp",
+    "light"
+   ],
+   "size": [
+    0.521,
+    0.532,
+    2.315
+   ],
+   "polys": 469,
+   "kind": "torch",
+   "h": 2.315
+  },
+  "Prop_Lantern_Hanging": {
+   "collider": [
+    [
+     0,
+     0,
+     0.12
+    ]
+   ],
+   "tags": [
+    "camp",
+    "light"
+   ],
+   "size": [
+    0.878,
+    0.478,
+    2.15
+   ],
+   "polys": 255,
+   "kind": "lantern",
+   "h": 2.15
+  },
+  "Prop_Sandbags": {
+   "collider": [
+    [
+     -1.1,
+     0,
+     0.55
+    ],
+    [
+     0,
+     0,
+     0.55
+    ],
+    [
+     1.1,
+     0,
+     0.55
+    ]
+   ],
+   "tags": [
+    "camp",
+    "wall"
+   ],
+   "size": [
+    3.058,
+    0.854,
+    0.762
+   ],
+   "polys": 410,
+   "kind": "barricade",
+   "h": 0.762
+  },
+  "Prop_Spike_Barricade": {
+   "collider": [
+    [
+     -0.9,
+     0,
+     0.5
+    ],
+    [
+     0,
+     0,
+     0.5
+    ],
+    [
+     0.9,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "camp",
+    "wall"
+   ],
+   "size": [
+    2.736,
+    1.076,
+    1.378
+   ],
+   "polys": 268,
+   "kind": "barricade",
+   "h": 1.378
+  },
+  "Prop_Bench_Log": {
+   "collider": [
+    [
+     -0.5,
+     0,
+     0.35
+    ],
+    [
+     0.5,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "camp",
+    "deco"
+   ],
+   "size": [
+    1.92,
+    0.536,
+    0.555
+   ],
+   "polys": 123,
+   "kind": "bench",
+   "h": 0.555
+  },
+  "Prop_Sleeping_Bag": {
+   "collider": [],
+   "tags": [
+    "camp",
+    "loot"
+   ],
+   "size": [
+    0.65,
+    2.225,
+    0.284
+   ],
+   "polys": 234,
+   "kind": "bedding",
+   "h": 0.284
+  },
+  "Prop_Crate_Wood_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.6
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.995,
+    1.008,
+    0.885
+   ],
+   "polys": 302,
+   "kind": "crate",
+   "h": 0.885
+  },
+  "Prop_Crate_Wood_B": {
+   "collider": [
+    [
+     -0.3,
+     0,
+     0.45
+    ],
+    [
+     0.3,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.402,
+    0.773,
+    0.78
+   ],
+   "polys": 388,
+   "kind": "crate",
+   "h": 0.78
+  },
+  "Prop_Crate_Wood_C": {
+   "collider": [
+    [
+     0,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.99,
+    0.672,
+    0.625
+   ],
+   "polys": 492,
+   "kind": "crate",
+   "h": 0.625
+  },
+  "Prop_Crate_Military": {
+   "collider": [
+    [
+     -0.25,
+     0,
+     0.45
+    ],
+    [
+     0.25,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.173,
+    0.762,
+    0.636
+   ],
+   "polys": 354,
+   "kind": "military",
+   "h": 0.636
+  },
+  "Prop_Crate_Supply": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.95,
+    0.695,
+    0.544
+   ],
+   "polys": 234,
+   "kind": "supply",
+   "h": 0.544
+  },
+  "Prop_Barrel_Rust": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.008,
+    1.002,
+    1.035
+   ],
+   "polys": 354,
+   "kind": "barrel",
+   "h": 1.035
+  },
+  "Prop_Barrel_Toxic": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.506,
+    1.249,
+    1.078
+   ],
+   "polys": 445,
+   "kind": "toxic",
+   "h": 1.078
+  },
+  "Prop_Barrel_Fire": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "light",
+    "camp"
+   ],
+   "size": [
+    0.828,
+    0.83,
+    1.817
+   ],
+   "polys": 541,
+   "kind": "fire",
+   "h": 1.817
+  },
+  "Prop_Cabinet_Metal": {
+   "collider": [
+    [
+     0,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.588,
+    1.01,
+    1.4
+   ],
+   "polys": 174,
+   "kind": "cabinet",
+   "h": 1.4
+  },
+  "Prop_Locker": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.931,
+    0.819,
+    1.86
+   ],
+   "polys": 212,
+   "kind": "locker",
+   "h": 1.86
+  },
+  "Prop_Wardrobe_Wood": {
+   "collider": [
+    [
+     -0.3,
+     0,
+     0.35
+    ],
+    [
+     0.3,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.4,
+    0.72,
+    1.95
+   ],
+   "polys": 220,
+   "kind": "wardrobe",
+   "h": 1.95
+  },
+  "Prop_Dresser": {
+   "collider": [
+    [
+     -0.3,
+     0,
+     0.35
+    ],
+    [
+     0.3,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.2,
+    0.721,
+    1.78
+   ],
+   "polys": 308,
+   "kind": "dresser",
+   "h": 1.78
+  },
+  "Prop_Toolbox_Red": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.745,
+    0.422,
+    0.556
+   ],
+   "polys": 211,
+   "kind": "tools",
+   "h": 0.556
+  },
+  "Prop_Suitcase_A": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.792,
+    0.593,
+    0.259
+   ],
+   "polys": 447,
+   "kind": "luggage",
+   "h": 0.259
+  },
+  "Prop_Suitcase_B": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.465,
+    0.329,
+    1.023
+   ],
+   "polys": 182,
+   "kind": "luggage",
+   "h": 1.023
+  },
+  "Prop_Duffel_Bag": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.01,
+    0.691,
+    0.529
+   ],
+   "polys": 324,
+   "kind": "luggage",
+   "h": 0.529
+  },
+  "Prop_Backpack_Ground": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.703,
+    0.96,
+    0.728
+   ],
+   "polys": 280,
+   "kind": "luggage",
+   "h": 0.728
+  },
+  "Prop_First_Aid_Box": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.52,
+    0.237,
+    0.507
+   ],
+   "polys": 232,
+   "kind": "medical",
+   "h": 0.507
+  },
+  "Prop_Ammo_Box": {
+   "collider": [
+    [
+     0,
+     0.0,
+     0.32
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.559,
+    0.68,
+    0.43
+   ],
+   "polys": 390,
+   "kind": "ammo",
+   "h": 0.43
+  },
+  "Prop_Medical_Cabinet": {
+   "collider": [
+    [
+     0,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.76,
+    0.44,
+    1.75
+   ],
+   "polys": 246,
+   "kind": "medical",
+   "h": 1.75
+  },
+  "Prop_Fridge_Old": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.805,
+    0.87,
+    1.72
+   ],
+   "polys": 184,
+   "kind": "fridge",
+   "h": 1.72
+  },
+  "Prop_Trash_Bin": {
+   "collider": [
+    [
+     0,
+     0,
+     0.38
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.746,
+    1.134,
+    1.509
+   ],
+   "polys": 257,
+   "kind": "bin",
+   "h": 1.509
+  },
+  "Prop_Dumpster": {
+   "collider": [
+    [
+     -0.6,
+     0,
+     0.6
+    ],
+    [
+     0.6,
+     0,
+     0.6
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    2.2,
+    1.48,
+    2.285
+   ],
+   "polys": 454,
+   "kind": "dumpster",
+   "h": 2.285
+  },
+  "Prop_Cardboard_Boxes": {
+   "collider": [
+    [
+     0,
+     0,
+     0.6
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    1.608,
+    1.175,
+    0.744
+   ],
+   "polys": 190,
+   "kind": "boxes",
+   "h": 0.744
+  },
+  "Prop_Cooler_Box": {
+   "collider": [
+    [
+     0,
+     0,
+     0.4
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.94,
+    0.523,
+    0.475
+   ],
+   "polys": 222,
+   "kind": "cooler",
+   "h": 0.475
+  },
+  "Prop_Safe": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.8,
+    0.826,
+    1.0
+   ],
+   "polys": 374,
+   "kind": "safe",
+   "h": 1.0
+  },
+  "Prop_Picnic_Basket": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.726,
+    0.469,
+    0.646
+   ],
+   "polys": 257,
+   "kind": "basket",
+   "h": 0.646
+  },
+  "Prop_Sack_Grain": {
+   "collider": [
+    [
+     0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.797,
+    0.743,
+    1.068
+   ],
+   "polys": 162,
+   "kind": "sack",
+   "h": 1.068
+  },
+  "Prop_Gas_Can": {
+   "collider": [],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.42,
+    0.22,
+    0.63
+   ],
+   "polys": 150,
+   "kind": "fuel",
+   "h": 0.63
+  },
+  "Prop_Propane_Tank": {
+   "collider": [
+    [
+     0,
+     0,
+     0.22
+    ]
+   ],
+   "tags": [
+    "container",
+    "loot"
+   ],
+   "size": [
+    0.42,
+    0.432,
+    0.77
+   ],
+   "polys": 230,
+   "kind": "fuel",
+   "h": 0.77
+  },
+  "Prop_Table_Wood": {
+   "collider": [
+    [
+     -0.45,
+     0,
+     0.45
+    ],
+    [
+     0.45,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    1.602,
+    0.909,
+    1.048
+   ],
+   "polys": 196,
+   "kind": "table",
+   "h": 1.048
+  },
+  "Prop_Chair_Wood": {
+   "collider": [
+    [
+     0,
+     0,
+     0.27
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    0.526,
+    0.529,
+    0.965
+   ],
+   "polys": 104,
+   "kind": "chair",
+   "h": 0.965
+  },
+  "Prop_Bench_Park": {
+   "collider": [
+    [
+     -0.7,
+     0,
+     0.35
+    ],
+    [
+     0.7,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    1.9,
+    0.643,
+    1.004
+   ],
+   "polys": 160,
+   "kind": "bench",
+   "h": 1.004
+  },
+  "Prop_Sofa_Old": {
+   "collider": [
+    [
+     -0.5,
+     0,
+     0.5
+    ],
+    [
+     0.5,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    2.108,
+    0.985,
+    0.981
+   ],
+   "polys": 482,
+   "kind": "sofa",
+   "h": 0.981
+  },
+  "Prop_Mattress_Old": {
+   "collider": [],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    1.09,
+    2.159,
+    0.47
+   ],
+   "polys": 322,
+   "kind": "mattress",
+   "h": 0.47
+  },
+  "Prop_TV_Old": {
+   "collider": [
+    [
+     0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    0.66,
+    0.533,
+    1.08
+   ],
+   "polys": 297,
+   "kind": "tv",
+   "h": 1.08
+  },
+  "Prop_Bucket": {
+   "collider": [],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    0.526,
+    0.506,
+    0.588
+   ],
+   "polys": 166,
+   "kind": "bucket",
+   "h": 0.588
+  },
+  "Prop_Tire_Stack": {
+   "collider": [
+    [
+     0,
+     0,
+     0.42
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    0.932,
+    1.316,
+    0.745
+   ],
+   "polys": 370,
+   "kind": "tires",
+   "h": 0.745
+  },
+  "Prop_Cable_Spool": {
+   "collider": [
+    [
+     0,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    0.77,
+    1.541,
+    1.04
+   ],
+   "polys": 202,
+   "kind": "spool",
+   "h": 1.04
+  },
+  "Prop_Cinder_Blocks": {
+   "collider": [
+    [
+     0,
+     0,
+     0.55
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    1.703,
+    0.993,
+    0.609
+   ],
+   "polys": 330,
+   "kind": "blocks",
+   "h": 0.609
+  },
+  "Prop_Scrap_Metal_Pile": {
+   "collider": [
+    [
+     0,
+     0,
+     0.7
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    2.151,
+    1.879,
+    1.155
+   ],
+   "polys": 256,
+   "kind": "scrap",
+   "h": 1.155
+  },
+  "Prop_Planks_Pile": {
+   "collider": [
+    [
+     -0.55,
+     0,
+     0.45
+    ],
+    [
+     0.55,
+     0,
+     0.45
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    2.149,
+    1.195,
+    0.539
+   ],
+   "polys": 290,
+   "kind": "planks",
+   "h": 0.539
+  },
+  "Prop_Pallet_Stack": {
+   "collider": [
+    [
+     0,
+     0,
+     0.62
+    ]
+   ],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    2.218,
+    1.765,
+    0.422
+   ],
+   "polys": 264,
+   "kind": "pallets",
+   "h": 0.422
+  },
+  "Prop_Skeleton_Remains": {
+   "collider": [],
+   "tags": [
+    "deco",
+    "junk"
+   ],
+   "size": [
+    1.284,
+    2.067,
+    0.249
+   ],
+   "polys": 616,
+   "kind": "bones",
+   "h": 0.249
+  }
+ }
+}

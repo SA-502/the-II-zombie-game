@@ -1,0 +1,1508 @@
+{
+ "models": {
+  "Prop_Pine_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.42
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    4.557,
+    4.281,
+    9.186
+   ],
+   "polys": 512,
+   "res": "wood",
+   "quads": 341,
+   "h": 9.19
+  },
+  "Prop_Pine_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.36
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    2.946,
+    2.732,
+    11.185
+   ],
+   "polys": 520,
+   "res": "wood",
+   "quads": 347,
+   "h": 11.19
+  },
+  "Prop_Pine_C": {
+   "collider": [
+    [
+     0,
+     0,
+     0.4
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    6.052,
+    5.358,
+    8.159
+   ],
+   "polys": 600,
+   "res": "wood",
+   "quads": 387,
+   "h": 8.16
+  },
+  "Prop_Spruce_Small": {
+   "collider": [
+    [
+     0,
+     0,
+     0.18
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    2.539,
+    2.577,
+    3.98
+   ],
+   "polys": 326,
+   "res": "wood",
+   "quads": 224,
+   "h": 3.98
+  },
+  "Prop_Oak_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    7.766,
+    6.08,
+    8.355
+   ],
+   "polys": 776,
+   "res": "wood",
+   "quads": 620,
+   "h": 8.36
+  },
+  "Prop_Oak_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.58
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    7.868,
+    7.766,
+    7.469
+   ],
+   "polys": 830,
+   "res": "wood",
+   "quads": 660,
+   "h": 7.47
+  },
+  "Prop_Acacia_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    4.593,
+    4.734,
+    5.757
+   ],
+   "polys": 618,
+   "res": "wood",
+   "quads": 493,
+   "h": 5.76
+  },
+  "Prop_Acacia_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    3.681,
+    4.897,
+    4.271
+   ],
+   "polys": 644,
+   "res": "wood",
+   "quads": 505,
+   "h": 4.27
+  },
+  "Prop_DatePalm_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    5.844,
+    5.433,
+    10.062
+   ],
+   "polys": 784,
+   "res": "wood",
+   "fruit": "dates",
+   "quads": 475,
+   "h": 10.06
+  },
+  "Prop_DatePalm_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    5.333,
+    5.29,
+    8.136
+   ],
+   "polys": 728,
+   "res": "wood",
+   "fruit": "dates",
+   "quads": 434,
+   "h": 8.14
+  },
+  "Prop_DatePalm_C": {
+   "collider": [
+    [
+     -0.45,
+     0,
+     0.26
+    ],
+    [
+     0.55,
+     0.25,
+     0.26
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    7.875,
+    5.578,
+    9.44
+   ],
+   "polys": 754,
+   "res": "wood",
+   "fruit": "dates",
+   "quads": 449,
+   "h": 9.44
+  },
+  "Prop_DeadTree_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.306
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    4.696,
+    3.858,
+    6.938
+   ],
+   "polys": 748,
+   "res": "wood",
+   "quads": 372,
+   "h": 6.94
+  },
+  "Prop_DeadTree_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.342
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    2.491,
+    3.539,
+    4.363
+   ],
+   "polys": 436,
+   "res": "wood",
+   "quads": 216,
+   "h": 4.36
+  },
+  "Prop_DeadTree_C": {
+   "collider": [
+    [
+     0,
+     0,
+     0.27
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    6.244,
+    5.55,
+    7.662
+   ],
+   "polys": 788,
+   "res": "wood",
+   "quads": 392,
+   "h": 7.66
+  },
+  "Prop_Tree_Burnt": {
+   "collider": [
+    [
+     0,
+     0,
+     0.36
+    ]
+   ],
+   "tags": [
+    "tree"
+   ],
+   "size": [
+    2.406,
+    2.04,
+    4.879
+   ],
+   "polys": 412,
+   "res": "wood",
+   "quads": 259,
+   "h": 4.88
+  },
+  "Prop_Tree_Sapling": {
+   "collider": [
+    [
+     0,
+     0,
+     0.12
+    ]
+   ],
+   "tags": [
+    "tree",
+    "plant"
+   ],
+   "size": [
+    1.471,
+    1.423,
+    2.298
+   ],
+   "polys": 256,
+   "res": "stick",
+   "quads": 202,
+   "h": 2.3
+  },
+  "Prop_Stump_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.442
+    ]
+   ],
+   "tags": [
+    "stump",
+    "resource"
+   ],
+   "size": [
+    1.754,
+    1.562,
+    0.742
+   ],
+   "polys": 286,
+   "res": "wood",
+   "quads": 144,
+   "h": 0.74
+  },
+  "Prop_Stump_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.357
+    ]
+   ],
+   "tags": [
+    "stump",
+    "resource"
+   ],
+   "size": [
+    1.369,
+    1.258,
+    1.621
+   ],
+   "polys": 389,
+   "res": "wood",
+   "quads": 207,
+   "h": 1.62
+  },
+  "Prop_Stump_Pine": {
+   "collider": [
+    [
+     0,
+     0,
+     0.289
+    ]
+   ],
+   "tags": [
+    "stump",
+    "resource"
+   ],
+   "size": [
+    1.183,
+    1.129,
+    0.603
+   ],
+   "polys": 266,
+   "res": "wood",
+   "variant_of": "Prop_Pine_A",
+   "quads": 134,
+   "h": 0.6
+  },
+  "Prop_Log_Fallen_A": {
+   "collider": [
+    [
+     -1.0,
+     0,
+     0.3
+    ],
+    [
+     0.0,
+     0,
+     0.32
+    ],
+    [
+     1.0,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "log",
+    "resource"
+   ],
+   "size": [
+    3.707,
+    0.979,
+    1.17
+   ],
+   "polys": 280,
+   "res": "wood",
+   "quads": 176,
+   "h": 1.17
+  },
+  "Prop_Log_Fallen_B": {
+   "collider": [
+    [
+     -1.5,
+     0,
+     0.36
+    ],
+    [
+     -0.5,
+     0,
+     0.38
+    ],
+    [
+     0.5,
+     0,
+     0.38
+    ],
+    [
+     1.5,
+     0.05,
+     0.34
+    ]
+   ],
+   "tags": [
+    "log",
+    "resource"
+   ],
+   "size": [
+    5.115,
+    1.865,
+    1.109
+   ],
+   "polys": 358,
+   "res": "wood",
+   "quads": 244,
+   "h": 1.11
+  },
+  "Prop_Log_Pile": {
+   "collider": [
+    [
+     0,
+     0,
+     0.75
+    ]
+   ],
+   "tags": [
+    "log",
+    "resource",
+    "loot"
+   ],
+   "size": [
+    1.134,
+    1.874,
+    0.95
+   ],
+   "polys": 464,
+   "res": "wood",
+   "quads": 160,
+   "h": 0.95
+  },
+  "Prop_Branch_Pile": {
+   "collider": [],
+   "tags": [
+    "resource",
+    "deco"
+   ],
+   "size": [
+    1.584,
+    1.251,
+    0.677
+   ],
+   "polys": 280,
+   "res": "stick",
+   "quads": 148,
+   "h": 0.68
+  },
+  "Prop_Driftwood": {
+   "collider": [
+    [
+     -0.3,
+     0,
+     0.3
+    ]
+   ],
+   "tags": [
+    "log",
+    "resource",
+    "deco"
+   ],
+   "size": [
+    3.399,
+    1.709,
+    1.027
+   ],
+   "polys": 224,
+   "res": "wood",
+   "quads": 110,
+   "h": 1.03
+  },
+  "Prop_Bush_A": {
+   "collider": [],
+   "tags": [
+    "bush",
+    "plant"
+   ],
+   "size": [
+    1.727,
+    1.873,
+    1.304
+   ],
+   "polys": 244,
+   "quads": 235,
+   "h": 1.3
+  },
+  "Prop_Bush_B": {
+   "collider": [],
+   "tags": [
+    "bush",
+    "plant"
+   ],
+   "size": [
+    2.623,
+    1.772,
+    0.935
+   ],
+   "polys": 264,
+   "quads": 255,
+   "h": 0.94
+  },
+  "Prop_Bush_C": {
+   "collider": [],
+   "tags": [
+    "bush",
+    "plant"
+   ],
+   "size": [
+    1.76,
+    2.497,
+    1.064
+   ],
+   "polys": 280,
+   "quads": 160,
+   "h": 1.06
+  },
+  "Prop_Bush_Berry": {
+   "collider": [],
+   "tags": [
+    "bush",
+    "plant",
+    "resource"
+   ],
+   "size": [
+    2.029,
+    1.853,
+    1.43
+   ],
+   "polys": 284,
+   "res": "berry",
+   "quads": 275,
+   "h": 1.43
+  },
+  "Prop_Bush_BerryBlue": {
+   "collider": [],
+   "tags": [
+    "bush",
+    "plant",
+    "resource"
+   ],
+   "size": [
+    1.902,
+    1.91,
+    1.5
+   ],
+   "polys": 284,
+   "res": "berry",
+   "quads": 275,
+   "h": 1.5
+  },
+  "Prop_Bush_Dry": {
+   "collider": [],
+   "tags": [
+    "bush",
+    "plant",
+    "deco"
+   ],
+   "size": [
+    0.978,
+    0.913,
+    1.031
+   ],
+   "polys": 258,
+   "res": "stick",
+   "quads": 129,
+   "h": 1.03
+  },
+  "Prop_TallGrass_A": {
+   "collider": [],
+   "tags": [
+    "grass",
+    "plant"
+   ],
+   "size": [
+    1.543,
+    1.4,
+    1.171
+   ],
+   "polys": 252,
+   "res": "fiber",
+   "quads": 144,
+   "h": 1.17
+  },
+  "Prop_TallGrass_B": {
+   "collider": [],
+   "tags": [
+    "grass",
+    "plant"
+   ],
+   "size": [
+    1.382,
+    1.343,
+    1.683
+   ],
+   "polys": 224,
+   "res": "fiber",
+   "quads": 146,
+   "h": 1.68
+  },
+  "Prop_TallGrass_C": {
+   "collider": [],
+   "tags": [
+    "grass",
+    "plant"
+   ],
+   "size": [
+    2.123,
+    2.366,
+    2.159
+   ],
+   "polys": 238,
+   "res": "fiber",
+   "quads": 145,
+   "h": 2.16
+  },
+  "Prop_Grass_Patch": {
+   "collider": [],
+   "tags": [
+    "grass",
+    "plant",
+    "ground"
+   ],
+   "size": [
+    1.572,
+    1.359,
+    0.458
+   ],
+   "polys": 290,
+   "quads": 176,
+   "h": 0.46
+  },
+  "Prop_Reeds": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "water",
+    "resource"
+   ],
+   "size": [
+    2.1,
+    2.666,
+    1.904
+   ],
+   "polys": 262,
+   "res": "fiber",
+   "quads": 148,
+   "h": 1.9
+  },
+  "Prop_Mushrooms_Red": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    0.897,
+    0.751,
+    0.476
+   ],
+   "polys": 244,
+   "res": "mushroom",
+   "quads": 128,
+   "h": 0.48
+  },
+  "Prop_Mushrooms_Brown": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    0.868,
+    0.885,
+    0.389
+   ],
+   "polys": 300,
+   "res": "mushroom",
+   "quads": 155,
+   "h": 0.39
+  },
+  "Prop_Flowers_A": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "deco"
+   ],
+   "size": [
+    0.959,
+    0.924,
+    0.675
+   ],
+   "polys": 266,
+   "res": "herb",
+   "quads": 203,
+   "h": 0.68
+  },
+  "Prop_Flowers_B": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "deco"
+   ],
+   "size": [
+    0.875,
+    0.888,
+    0.867
+   ],
+   "polys": 216,
+   "res": "herb",
+   "quads": 153,
+   "h": 0.87
+  },
+  "Prop_Aloe": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    1.04,
+    1.055,
+    1.054
+   ],
+   "polys": 172,
+   "res": "herb",
+   "quads": 115,
+   "h": 1.05
+  },
+  "Prop_Herb_Plant": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    0.699,
+    0.772,
+    0.955
+   ],
+   "polys": 148,
+   "res": "herb",
+   "quads": 130,
+   "h": 0.95
+  },
+  "Prop_Fiber_Plant": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    0.816,
+    0.959,
+    1.376
+   ],
+   "polys": 260,
+   "res": "fiber",
+   "quads": 158,
+   "h": 1.38
+  },
+  "Prop_Wild_Root": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    1.284,
+    1.551,
+    0.564
+   ],
+   "polys": 282,
+   "res": "herb",
+   "kind": "root",
+   "quads": 192,
+   "h": 0.56
+  },
+  "Prop_Cactus_Prickly": {
+   "collider": [
+    [
+     0,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    1.14,
+    1.098,
+    1.704
+   ],
+   "polys": 276,
+   "res": "berry",
+   "kind": "prickly_pear",
+   "quads": 240,
+   "h": 1.7
+  },
+  "Prop_Vines": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "ground"
+   ],
+   "size": [
+    2.838,
+    3.021,
+    0.142
+   ],
+   "polys": 174,
+   "res": "fiber",
+   "quads": 129,
+   "h": 0.14
+  },
+  "Prop_Rock_S_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.36
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    0.886,
+    0.668,
+    0.356
+   ],
+   "polys": 120,
+   "res": "stone",
+   "quads": 120,
+   "h": 0.36
+  },
+  "Prop_Rock_S_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.36
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    0.691,
+    0.746,
+    0.446
+   ],
+   "polys": 120,
+   "res": "stone",
+   "quads": 120,
+   "h": 0.45
+  },
+  "Prop_Rock_S_C": {
+   "collider": [
+    [
+     0,
+     0,
+     0.38
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    1.028,
+    0.787,
+    0.336
+   ],
+   "polys": 120,
+   "res": "stone",
+   "quads": 120,
+   "h": 0.34
+  },
+  "Prop_Rock_M_A": {
+   "collider": [
+    [
+     0,
+     0,
+     0.7
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    2.239,
+    1.503,
+    0.89
+   ],
+   "polys": 400,
+   "res": "stone",
+   "quads": 400,
+   "h": 0.89
+  },
+  "Prop_Rock_M_B": {
+   "collider": [
+    [
+     0,
+     0,
+     0.8
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    2.389,
+    1.736,
+    0.803
+   ],
+   "polys": 380,
+   "res": "stone",
+   "quads": 380,
+   "h": 0.8
+  },
+  "Prop_Rock_M_C": {
+   "collider": [
+    [
+     0,
+     0,
+     0.65
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    2.123,
+    1.335,
+    1.171
+   ],
+   "polys": 484,
+   "res": "stone",
+   "quads": 448,
+   "h": 1.17
+  },
+  "Prop_Rock_L_A": {
+   "collider": [
+    [
+     0,
+     0.0,
+     1.3
+    ],
+    [
+     -1.6,
+     -0.7,
+     0.8
+    ],
+    [
+     1.5,
+     -0.9,
+     0.7
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    5.011,
+    3.39,
+    2.236
+   ],
+   "polys": 620,
+   "res": "stone",
+   "quads": 620,
+   "h": 2.24
+  },
+  "Prop_Rock_L_B": {
+   "collider": [
+    [
+     -0.2,
+     0,
+     1.2
+    ],
+    [
+     1.4,
+     -0.6,
+     0.8
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    3.997,
+    2.676,
+    2.042
+   ],
+   "polys": 554,
+   "res": "stone",
+   "quads": 488,
+   "h": 2.04
+  },
+  "Prop_Boulder_Cluster": {
+   "collider": [
+    [
+     0,
+     0,
+     1.0
+    ],
+    [
+     -1.3,
+     -0.6,
+     0.65
+    ],
+    [
+     1.2,
+     -0.7,
+     0.55
+    ],
+    [
+     0.3,
+     1.2,
+     0.5
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    3.992,
+    3.039,
+    1.378
+   ],
+   "polys": 660,
+   "res": "stone",
+   "quads": 660,
+   "h": 1.38
+  },
+  "Prop_Stone_Pile": {
+   "collider": [
+    [
+     0,
+     0,
+     0.5
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource",
+    "loot"
+   ],
+   "size": [
+    1.269,
+    1.113,
+    0.431
+   ],
+   "polys": 340,
+   "res": "flint",
+   "kind": "flint",
+   "quads": 340,
+   "h": 0.43
+  },
+  "Prop_Ore_Iron": {
+   "collider": [
+    [
+     0,
+     0,
+     0.75
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    1.76,
+    1.511,
+    0.944
+   ],
+   "polys": 520,
+   "res": "ore_iron",
+   "quads": 520,
+   "h": 0.94
+  },
+  "Prop_Ore_Copper": {
+   "collider": [
+    [
+     0,
+     0,
+     0.75
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    1.435,
+    1.572,
+    0.992
+   ],
+   "polys": 520,
+   "res": "ore_copper",
+   "quads": 520,
+   "h": 0.99
+  },
+  "Prop_Rock_Sandstone": {
+   "collider": [
+    [
+     0,
+     0,
+     1.2
+    ],
+    [
+     0.3,
+     0.2,
+     0.8
+    ]
+   ],
+   "tags": [
+    "rock",
+    "resource"
+   ],
+   "size": [
+    3.392,
+    2.788,
+    1.812
+   ],
+   "polys": 380,
+   "res": "stone",
+   "quads": 380,
+   "h": 1.81
+  },
+  "Prop_Rock_Ridge": {
+   "collider": [
+    [
+     -3.2,
+     0.0,
+     1.15
+    ],
+    [
+     -2.1,
+     0.0,
+     1.15
+    ],
+    [
+     -1.0,
+     0.0,
+     1.15
+    ],
+    [
+     0.1,
+     0.0,
+     1.15
+    ],
+    [
+     1.2,
+     0.0,
+     1.15
+    ],
+    [
+     2.3,
+     0.0,
+     1.15
+    ],
+    [
+     3.4,
+     0.0,
+     1.15
+    ]
+   ],
+   "tags": [
+    "rock",
+    "wall"
+   ],
+   "size": [
+    9.045,
+    3.161,
+    2.048
+   ],
+   "polys": 900,
+   "res": "stone",
+   "quads": 900,
+   "h": 2.05
+  },
+  "Prop_Pebbles": {
+   "collider": [],
+   "tags": [
+    "rock",
+    "ground",
+    "deco"
+   ],
+   "size": [
+    1.302,
+    1.105,
+    0.145
+   ],
+   "polys": 240,
+   "res": "flint",
+   "quads": 240,
+   "h": 0.14
+  },
+  "Prop_Rock_Rubble": {
+   "collider": [],
+   "tags": [
+    "rock",
+    "ground",
+    "deco"
+   ],
+   "size": [
+    1.174,
+    1.311,
+    0.186
+   ],
+   "polys": 160,
+   "res": "stone",
+   "variant_of": "Prop_Rock_M_A",
+   "quads": 160,
+   "h": 0.19
+  },
+  "Prop_Dirt_Mound": {
+   "collider": [
+    [
+     0,
+     0,
+     0.7
+    ]
+   ],
+   "tags": [
+    "ground",
+    "deco"
+   ],
+   "size": [
+    3.108,
+    2.372,
+    0.693
+   ],
+   "polys": 240,
+   "quads": 220,
+   "h": 0.69
+  },
+  "Prop_Puddle": {
+   "collider": [],
+   "tags": [
+    "water",
+    "ground"
+   ],
+   "size": [
+    2.045,
+    1.573,
+    0.056
+   ],
+   "polys": 148,
+   "res": "water",
+   "quads": 88,
+   "h": 0.06
+  },
+  "Prop_Pond": {
+   "collider": [],
+   "tags": [
+    "water",
+    "ground"
+   ],
+   "size": [
+    6.155,
+    4.601,
+    1.475
+   ],
+   "polys": 498,
+   "res": "water",
+   "quads": 380,
+   "h": 1.48
+  },
+  "Prop_Bones_Pile": {
+   "collider": [],
+   "tags": [
+    "ground",
+    "deco",
+    "loot"
+   ],
+   "size": [
+    1.602,
+    1.377,
+    0.466
+   ],
+   "polys": 396,
+   "res": "bone",
+   "quads": 280,
+   "h": 0.47
+  },
+  "Prop_Dune_Mound": {
+   "collider": [],
+   "tags": [
+    "ground",
+    "deco"
+   ],
+   "size": [
+    6.0,
+    3.9,
+    1.187
+   ],
+   "polys": 166,
+   "res": "sand",
+   "quads": 85,
+   "h": 1.19
+  },
+  "Prop_Fallen_Leaves": {
+   "collider": [],
+   "tags": [
+    "ground",
+    "deco"
+   ],
+   "size": [
+    1.608,
+    1.428,
+    0.058
+   ],
+   "polys": 122,
+   "quads": 113,
+   "h": 0.06
+  },
+  "Prop_Clay_Deposit": {
+   "collider": [],
+   "tags": [
+    "ground",
+    "resource"
+   ],
+   "size": [
+    2.506,
+    1.788,
+    0.3
+   ],
+   "polys": 380,
+   "res": "clay",
+   "quads": 380,
+   "h": 0.3
+  },
+  "Prop_Dates_Cluster": {
+   "collider": [],
+   "tags": [
+    "plant",
+    "resource"
+   ],
+   "size": [
+    1.79,
+    1.491,
+    0.328
+   ],
+   "polys": 204,
+   "res": "berry",
+   "kind": "dates",
+   "quads": 160,
+   "h": 0.33
+  },
+  "Prop_Bird_Nest": {
+   "collider": [],
+   "tags": [
+    "ground",
+    "resource"
+   ],
+   "size": [
+    0.76,
+    0.843,
+    0.222
+   ],
+   "polys": 226,
+   "res": "egg",
+   "quads": 149,
+   "h": 0.22
+  },
+  "Prop_Beehive_Wild": {
+   "collider": [
+    [
+     0,
+     0,
+     0.35
+    ]
+   ],
+   "tags": [
+    "resource",
+    "tree"
+   ],
+   "size": [
+    1.591,
+    1.421,
+    1.601
+   ],
+   "polys": 223,
+   "res": "honey",
+   "quads": 150,
+   "h": 1.6
+  },
+  "Prop_Hare_Tracks": {
+   "collider": [],
+   "tags": [
+    "ground",
+    "deco",
+    "tracks"
+   ],
+   "size": [
+    3.202,
+    1.664,
+    0.059
+   ],
+   "polys": 136,
+   "res": "hunt",
+   "quads": 96,
+   "h": 0.06
+  },
+  "Prop_Rag_Pile": {
+   "collider": [],
+   "tags": [
+    "loot",
+    "junk",
+    "resource"
+   ],
+   "size": [
+    1.203,
+    1.18,
+    0.41
+   ],
+   "polys": 128,
+   "res": "cloth",
+   "quads": 128,
+   "h": 0.41
+  }
+ }
+}

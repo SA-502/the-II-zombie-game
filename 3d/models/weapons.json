@@ -1,0 +1,1468 @@
+{
+ "W_Stick": {
+  "tags": [
+   "melee",
+   "wood"
+  ],
+  "len": 0.703,
+  "size": [
+   0.114,
+   1.006,
+   0.092
+  ],
+  "polys": 636,
+  "hands": 1,
+  "dmg": "low",
+  "back": 0.303,
+  "top": 0.042,
+  "bottom": -0.049
+ },
+ "W_Branch_Club": {
+  "tags": [
+   "melee",
+   "wood",
+   "blunt"
+  ],
+  "len": 0.857,
+  "size": [
+   0.203,
+   0.98,
+   0.217
+  ],
+  "polys": 928,
+  "hands": 1,
+  "dmg": "medium",
+  "back": 0.123,
+  "top": 0.096,
+  "bottom": -0.12
+ },
+ "W_Spear_Wood": {
+  "tags": [
+   "melee",
+   "wood",
+   "pierce",
+   "long"
+  ],
+  "len": 1.12,
+  "size": [
+   0.071,
+   1.745,
+   0.139
+  ],
+  "polys": 744,
+  "hands": 2,
+  "dmg": "medium",
+  "back": 0.625,
+  "top": 0.033,
+  "bottom": -0.106
+ },
+ "W_Spear_Stone": {
+  "tags": [
+   "melee",
+   "wood",
+   "stone",
+   "pierce",
+   "long"
+  ],
+  "len": 1.2,
+  "size": [
+   0.16,
+   1.825,
+   0.179
+  ],
+  "polys": 1142,
+  "hands": 2,
+  "dmg": "medium",
+  "back": 0.625,
+  "top": 0.036,
+  "bottom": -0.143
+ },
+ "W_Bat_Wood": {
+  "tags": [
+   "melee",
+   "wood",
+   "blunt"
+  ],
+  "len": 0.765,
+  "size": [
+   0.102,
+   0.915,
+   0.102
+  ],
+  "polys": 1066,
+  "hands": 1,
+  "dmg": "medium",
+  "back": 0.15,
+  "top": 0.052,
+  "bottom": -0.05
+ },
+ "W_Bat_Nails": {
+  "tags": [
+   "melee",
+   "wood",
+   "blunt",
+   "nails"
+  ],
+  "len": 0.765,
+  "size": [
+   0.225,
+   0.915,
+   0.214
+  ],
+  "polys": 1850,
+  "hands": 1,
+  "dmg": "high",
+  "back": 0.15,
+  "top": 0.113,
+  "bottom": -0.101
+ },
+ "W_Machete": {
+  "tags": [
+   "melee",
+   "blade",
+   "chop"
+  ],
+  "len": 0.66,
+  "size": [
+   0.055,
+   0.804,
+   0.14
+  ],
+  "polys": 558,
+  "hands": 1,
+  "dmg": "high",
+  "edge": "down",
+  "back": 0.144,
+  "top": 0.037,
+  "bottom": -0.103
+ },
+ "W_Knife_Hunting": {
+  "tags": [
+   "melee",
+   "blade",
+   "pierce"
+  ],
+  "len": 0.294,
+  "size": [
+   0.051,
+   0.41,
+   0.09
+  ],
+  "polys": 552,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "back": 0.116,
+  "top": 0.04,
+  "bottom": -0.05
+ },
+ "W_Axe_Stone": {
+  "tags": [
+   "melee",
+   "tool",
+   "chop",
+   "stone"
+  ],
+  "len": 0.885,
+  "size": [
+   0.141,
+   0.988,
+   0.194
+  ],
+  "polys": 1316,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "res": "wood",
+  "back": 0.103,
+  "top": 0.052,
+  "bottom": -0.142
+ },
+ "W_Axe_Iron": {
+  "tags": [
+   "melee",
+   "tool",
+   "chop",
+   "axe"
+  ],
+  "len": 0.91,
+  "size": [
+   0.067,
+   1.013,
+   0.222
+  ],
+  "polys": 798,
+  "hands": 2,
+  "dmg": "high",
+  "edge": "down",
+  "res": "wood",
+  "back": 0.103,
+  "top": 0.062,
+  "bottom": -0.16
+ },
+ "W_Hatchet": {
+  "tags": [
+   "melee",
+   "tool",
+   "chop",
+   "axe"
+  ],
+  "len": 0.509,
+  "size": [
+   0.065,
+   0.582,
+   0.133
+  ],
+  "polys": 674,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "res": "wood",
+  "back": 0.073,
+  "top": 0.034,
+  "bottom": -0.099
+ },
+ "W_Pickaxe": {
+  "tags": [
+   "melee",
+   "tool",
+   "mine",
+   "pick"
+  ],
+  "len": 0.908,
+  "size": [
+   0.07,
+   1.031,
+   0.604
+  ],
+  "polys": 960,
+  "hands": 2,
+  "dmg": "high",
+  "edge": "down",
+  "res": "stone",
+  "back": 0.123,
+  "top": 0.302,
+  "bottom": -0.302
+ },
+ "W_Hammer": {
+  "tags": [
+   "melee",
+   "tool",
+   "blunt",
+   "build"
+  ],
+  "len": 0.421,
+  "size": [
+   0.068,
+   0.529,
+   0.232
+  ],
+  "polys": 758,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "back": 0.108,
+  "top": 0.127,
+  "bottom": -0.105
+ },
+ "W_Sledgehammer": {
+  "tags": [
+   "melee",
+   "tool",
+   "blunt",
+   "heavy"
+  ],
+  "len": 0.971,
+  "size": [
+   0.142,
+   1.134,
+   0.3
+  ],
+  "polys": 872,
+  "hands": 2,
+  "dmg": "very_high",
+  "edge": "down",
+  "back": 0.163,
+  "top": 0.15,
+  "bottom": -0.15
+ },
+ "W_Crowbar": {
+  "tags": [
+   "melee",
+   "tool",
+   "pry",
+   "steel"
+  ],
+  "len": 0.743,
+  "size": [
+   0.045,
+   0.902,
+   0.191
+  ],
+  "polys": 336,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "back": 0.159,
+  "top": 0.024,
+  "bottom": -0.167
+ },
+ "W_Wrench_Pipe": {
+  "tags": [
+   "melee",
+   "tool",
+   "blunt",
+   "repair"
+  ],
+  "len": 0.499,
+  "size": [
+   0.088,
+   0.699,
+   0.189
+  ],
+  "polys": 648,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "back": 0.2,
+  "top": 0.084,
+  "bottom": -0.104
+ },
+ "W_Shovel": {
+  "tags": [
+   "melee",
+   "tool",
+   "dig",
+   "blunt"
+  ],
+  "len": 1.0,
+  "size": [
+   0.231,
+   1.502,
+   0.074
+  ],
+  "polys": 852,
+  "hands": 2,
+  "dmg": "medium",
+  "edge": "front",
+  "res": "dirt",
+  "back": 0.502,
+  "top": 0.037,
+  "bottom": -0.037
+ },
+ "W_Saw": {
+  "tags": [
+   "melee",
+   "tool",
+   "saw",
+   "blade"
+  ],
+  "len": 0.67,
+  "size": [
+   0.04,
+   0.837,
+   0.204
+  ],
+  "polys": 518,
+  "hands": 1,
+  "dmg": "medium",
+  "edge": "down",
+  "res": "wood",
+  "back": 0.167,
+  "top": 0.1,
+  "bottom": -0.104
+ },
+ "W_Torch": {
+  "tags": [
+   "light",
+   "melee",
+   "fire",
+   "wood",
+   "blunt"
+  ],
+  "len": 0.746,
+  "size": [
+   0.179,
+   0.909,
+   0.37
+  ],
+  "polys": 1610,
+  "hands": 1,
+  "dmg": "low",
+  "light": true,
+  "back": 0.163,
+  "top": 0.308,
+  "bottom": -0.063
+ },
+ "W_Lantern_Hand": {
+  "tags": [
+   "light",
+   "tool",
+   "fire",
+   "metal"
+  ],
+  "len": 0.093,
+  "size": [
+   0.167,
+   0.185,
+   0.487
+  ],
+  "polys": 1036,
+  "hands": 1,
+  "dmg": "none",
+  "light": true,
+  "back": 0.092,
+  "top": 0.017,
+  "bottom": -0.47
+ },
+ "W_Flashlight": {
+  "tags": [
+   "light",
+   "tool",
+   "plastic"
+  ],
+  "len": 0.193,
+  "size": [
+   0.125,
+   0.454,
+   0.168
+  ],
+  "polys": 794,
+  "hands": 1,
+  "dmg": "low",
+  "light": true,
+  "back": 0.261,
+  "top": 0.063,
+  "bottom": -0.105
+ },
+ "W_Slingshot": {
+  "tags": [
+   "ranged",
+   "wood",
+   "primitive"
+  ],
+  "len": 0.181,
+  "size": [
+   0.175,
+   0.31,
+   0.217
+  ],
+  "polys": 898,
+  "hands": 1,
+  "dmg": "low",
+  "ammo": "stone",
+  "back": 0.13,
+  "top": 0.178,
+  "bottom": -0.039
+ },
+ "W_Bow_Simple": {
+  "tags": [
+   "ranged",
+   "wood",
+   "primitive",
+   "bow"
+  ],
+  "len": 0.6,
+  "size": [
+   0.08,
+   0.833,
+   1.221
+  ],
+  "polys": 692,
+  "hands": 2,
+  "dmg": "medium",
+  "ammo": "arrow",
+  "back": 0.233,
+  "top": 0.611,
+  "bottom": -0.61
+ },
+ "W_Fishing_Rod": {
+  "tags": [
+   "tool",
+   "fishing",
+   "wood"
+  ],
+  "len": 1.614,
+  "size": [
+   0.126,
+   1.912,
+   0.531
+  ],
+  "polys": 1614,
+  "hands": 1,
+  "dmg": "low",
+  "res": "fish",
+  "back": 0.299,
+  "top": 0.179,
+  "bottom": -0.352
+ },
+ "W_Waterskin": {
+  "tags": [
+   "tool",
+   "water",
+   "leather"
+  ],
+  "len": 0.262,
+  "size": [
+   0.125,
+   0.462,
+   0.199
+  ],
+  "polys": 588,
+  "hands": 1,
+  "dmg": "none",
+  "res": "water",
+  "back": 0.2,
+  "top": 0.107,
+  "bottom": -0.092
+ },
+ "W_Pistol": {
+  "tags": [
+   "ranged",
+   "firearm",
+   "pistol",
+   "sidearm"
+  ],
+  "len": 0.29,
+  "size": [
+   0.051,
+   0.382,
+   0.299
+  ],
+  "polys": 614,
+  "hands": 1,
+  "dmg": "medium",
+  "ammo": "9mm",
+  "back": 0.092,
+  "top": 0.2,
+  "bottom": -0.099
+ },
+ "W_Revolver": {
+  "tags": [
+   "ranged",
+   "firearm",
+   "pistol",
+   "sidearm"
+  ],
+  "len": 0.337,
+  "size": [
+   0.103,
+   0.408,
+   0.295
+  ],
+  "polys": 792,
+  "hands": 1,
+  "dmg": "high",
+  "ammo": "357",
+  "back": 0.071,
+  "top": 0.216,
+  "bottom": -0.079
+ },
+ "W_Shotgun": {
+  "tags": [
+   "ranged",
+   "firearm",
+   "shotgun",
+   "twohand"
+  ],
+  "len": 0.793,
+  "size": [
+   0.073,
+   1.122,
+   0.217
+  ],
+  "polys": 1064,
+  "hands": 2,
+  "dmg": "very_high",
+  "ammo": "shell",
+  "back": 0.329,
+  "top": 0.163,
+  "bottom": -0.054
+ },
+ "W_Rifle_Hunting": {
+  "tags": [
+   "ranged",
+   "firearm",
+   "rifle",
+   "twohand"
+  ],
+  "len": 0.8,
+  "size": [
+   0.129,
+   1.228,
+   0.282
+  ],
+  "polys": 1342,
+  "hands": 2,
+  "dmg": "very_high",
+  "ammo": "rifle",
+  "back": 0.428,
+  "top": 0.223,
+  "bottom": -0.059
+ },
+ "W_Rifle_Assault": {
+  "tags": [
+   "ranged",
+   "firearm",
+   "rifle",
+   "twohand",
+   "auto"
+  ],
+  "len": 0.75,
+  "size": [
+   0.05,
+   1.152,
+   0.282
+  ],
+  "polys": 972,
+  "hands": 2,
+  "dmg": "very_high",
+  "ammo": "rifle",
+  "back": 0.402,
+  "top": 0.185,
+  "bottom": -0.097
+ },
+ "W_Pickup_Can": {
+  "tags": [
+   "pickup",
+   "loot",
+   "food"
+  ],
+  "len": 0.0,
+  "size": [
+   0.097,
+   0.1,
+   0.116
+  ],
+  "polys": 428,
+  "pickup": true,
+  "h": 0.12,
+  "top": 0.116,
+  "bottom": 0.0
+ },
+ "W_Pickup_Bottle": {
+  "tags": [
+   "pickup",
+   "loot",
+   "water"
+  ],
+  "len": 0.0,
+  "size": [
+   0.075,
+   0.075,
+   0.226
+  ],
+  "polys": 360,
+  "pickup": true,
+  "h": 0.24,
+  "top": 0.226,
+  "bottom": 0.0
+ },
+ "W_Pickup_Bandage": {
+  "tags": [
+   "pickup",
+   "loot",
+   "medical"
+  ],
+  "len": 0.0,
+  "size": [
+   0.081,
+   0.217,
+   0.101
+  ],
+  "polys": 568,
+  "pickup": true,
+  "h": 0.09,
+  "top": 0.1,
+  "bottom": -0.001
+ },
+ "W_Pickup_Bullets": {
+  "tags": [
+   "pickup",
+   "loot",
+   "ammo"
+  ],
+  "len": 0.0,
+  "size": [
+   0.22,
+   0.212,
+   0.086
+  ],
+  "polys": 920,
+  "pickup": true,
+  "h": 0.07,
+  "top": 0.086,
+  "bottom": -0.0
+ },
+ "W_Pickup_Rope": {
+  "tags": [
+   "pickup",
+   "loot",
+   "material"
+  ],
+  "len": 0.0,
+  "size": [
+   0.255,
+   0.272,
+   0.069
+  ],
+  "polys": 720,
+  "pickup": true,
+  "h": 0.09,
+  "top": 0.071,
+  "bottom": 0.002
+ },
+ "W_Pickup_Scrap": {
+  "tags": [
+   "pickup",
+   "loot",
+   "material",
+   "metal"
+  ],
+  "len": 0.0,
+  "size": [
+   0.252,
+   0.222,
+   0.099
+  ],
+  "polys": 400,
+  "pickup": true,
+  "h": 0.12,
+  "top": 0.1,
+  "bottom": 0.001
+ },
+ "models": {
+  "W_Stick": {
+   "tags": [
+    "melee",
+    "wood"
+   ],
+   "len": 0.703,
+   "size": [
+    0.114,
+    1.006,
+    0.092
+   ],
+   "polys": 636,
+   "hands": 1,
+   "dmg": "low",
+   "back": 0.303,
+   "top": 0.042,
+   "bottom": -0.049
+  },
+  "W_Branch_Club": {
+   "tags": [
+    "melee",
+    "wood",
+    "blunt"
+   ],
+   "len": 0.857,
+   "size": [
+    0.203,
+    0.98,
+    0.217
+   ],
+   "polys": 928,
+   "hands": 1,
+   "dmg": "medium",
+   "back": 0.123,
+   "top": 0.096,
+   "bottom": -0.12
+  },
+  "W_Spear_Wood": {
+   "tags": [
+    "melee",
+    "wood",
+    "pierce",
+    "long"
+   ],
+   "len": 1.12,
+   "size": [
+    0.071,
+    1.745,
+    0.139
+   ],
+   "polys": 744,
+   "hands": 2,
+   "dmg": "medium",
+   "back": 0.625,
+   "top": 0.033,
+   "bottom": -0.106
+  },
+  "W_Spear_Stone": {
+   "tags": [
+    "melee",
+    "wood",
+    "stone",
+    "pierce",
+    "long"
+   ],
+   "len": 1.2,
+   "size": [
+    0.16,
+    1.825,
+    0.179
+   ],
+   "polys": 1142,
+   "hands": 2,
+   "dmg": "medium",
+   "back": 0.625,
+   "top": 0.036,
+   "bottom": -0.143
+  },
+  "W_Bat_Wood": {
+   "tags": [
+    "melee",
+    "wood",
+    "blunt"
+   ],
+   "len": 0.765,
+   "size": [
+    0.102,
+    0.915,
+    0.102
+   ],
+   "polys": 1066,
+   "hands": 1,
+   "dmg": "medium",
+   "back": 0.15,
+   "top": 0.052,
+   "bottom": -0.05
+  },
+  "W_Bat_Nails": {
+   "tags": [
+    "melee",
+    "wood",
+    "blunt",
+    "nails"
+   ],
+   "len": 0.765,
+   "size": [
+    0.225,
+    0.915,
+    0.214
+   ],
+   "polys": 1850,
+   "hands": 1,
+   "dmg": "high",
+   "back": 0.15,
+   "top": 0.113,
+   "bottom": -0.101
+  },
+  "W_Machete": {
+   "tags": [
+    "melee",
+    "blade",
+    "chop"
+   ],
+   "len": 0.66,
+   "size": [
+    0.055,
+    0.804,
+    0.14
+   ],
+   "polys": 558,
+   "hands": 1,
+   "dmg": "high",
+   "edge": "down",
+   "back": 0.144,
+   "top": 0.037,
+   "bottom": -0.103
+  },
+  "W_Knife_Hunting": {
+   "tags": [
+    "melee",
+    "blade",
+    "pierce"
+   ],
+   "len": 0.294,
+   "size": [
+    0.051,
+    0.41,
+    0.09
+   ],
+   "polys": 552,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "back": 0.116,
+   "top": 0.04,
+   "bottom": -0.05
+  },
+  "W_Axe_Stone": {
+   "tags": [
+    "melee",
+    "tool",
+    "chop",
+    "stone"
+   ],
+   "len": 0.885,
+   "size": [
+    0.141,
+    0.988,
+    0.194
+   ],
+   "polys": 1316,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "res": "wood",
+   "back": 0.103,
+   "top": 0.052,
+   "bottom": -0.142
+  },
+  "W_Axe_Iron": {
+   "tags": [
+    "melee",
+    "tool",
+    "chop",
+    "axe"
+   ],
+   "len": 0.91,
+   "size": [
+    0.067,
+    1.013,
+    0.222
+   ],
+   "polys": 798,
+   "hands": 2,
+   "dmg": "high",
+   "edge": "down",
+   "res": "wood",
+   "back": 0.103,
+   "top": 0.062,
+   "bottom": -0.16
+  },
+  "W_Hatchet": {
+   "tags": [
+    "melee",
+    "tool",
+    "chop",
+    "axe"
+   ],
+   "len": 0.509,
+   "size": [
+    0.065,
+    0.582,
+    0.133
+   ],
+   "polys": 674,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "res": "wood",
+   "back": 0.073,
+   "top": 0.034,
+   "bottom": -0.099
+  },
+  "W_Pickaxe": {
+   "tags": [
+    "melee",
+    "tool",
+    "mine",
+    "pick"
+   ],
+   "len": 0.908,
+   "size": [
+    0.07,
+    1.031,
+    0.604
+   ],
+   "polys": 960,
+   "hands": 2,
+   "dmg": "high",
+   "edge": "down",
+   "res": "stone",
+   "back": 0.123,
+   "top": 0.302,
+   "bottom": -0.302
+  },
+  "W_Hammer": {
+   "tags": [
+    "melee",
+    "tool",
+    "blunt",
+    "build"
+   ],
+   "len": 0.421,
+   "size": [
+    0.068,
+    0.529,
+    0.232
+   ],
+   "polys": 758,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "back": 0.108,
+   "top": 0.127,
+   "bottom": -0.105
+  },
+  "W_Sledgehammer": {
+   "tags": [
+    "melee",
+    "tool",
+    "blunt",
+    "heavy"
+   ],
+   "len": 0.971,
+   "size": [
+    0.142,
+    1.134,
+    0.3
+   ],
+   "polys": 872,
+   "hands": 2,
+   "dmg": "very_high",
+   "edge": "down",
+   "back": 0.163,
+   "top": 0.15,
+   "bottom": -0.15
+  },
+  "W_Crowbar": {
+   "tags": [
+    "melee",
+    "tool",
+    "pry",
+    "steel"
+   ],
+   "len": 0.743,
+   "size": [
+    0.045,
+    0.902,
+    0.191
+   ],
+   "polys": 336,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "back": 0.159,
+   "top": 0.024,
+   "bottom": -0.167
+  },
+  "W_Wrench_Pipe": {
+   "tags": [
+    "melee",
+    "tool",
+    "blunt",
+    "repair"
+   ],
+   "len": 0.499,
+   "size": [
+    0.088,
+    0.699,
+    0.189
+   ],
+   "polys": 648,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "back": 0.2,
+   "top": 0.084,
+   "bottom": -0.104
+  },
+  "W_Shovel": {
+   "tags": [
+    "melee",
+    "tool",
+    "dig",
+    "blunt"
+   ],
+   "len": 1.0,
+   "size": [
+    0.231,
+    1.502,
+    0.074
+   ],
+   "polys": 852,
+   "hands": 2,
+   "dmg": "medium",
+   "edge": "front",
+   "res": "dirt",
+   "back": 0.502,
+   "top": 0.037,
+   "bottom": -0.037
+  },
+  "W_Saw": {
+   "tags": [
+    "melee",
+    "tool",
+    "saw",
+    "blade"
+   ],
+   "len": 0.67,
+   "size": [
+    0.04,
+    0.837,
+    0.204
+   ],
+   "polys": 518,
+   "hands": 1,
+   "dmg": "medium",
+   "edge": "down",
+   "res": "wood",
+   "back": 0.167,
+   "top": 0.1,
+   "bottom": -0.104
+  },
+  "W_Torch": {
+   "tags": [
+    "light",
+    "melee",
+    "fire",
+    "wood",
+    "blunt"
+   ],
+   "len": 0.746,
+   "size": [
+    0.179,
+    0.909,
+    0.37
+   ],
+   "polys": 1610,
+   "hands": 1,
+   "dmg": "low",
+   "light": true,
+   "back": 0.163,
+   "top": 0.308,
+   "bottom": -0.063
+  },
+  "W_Lantern_Hand": {
+   "tags": [
+    "light",
+    "tool",
+    "fire",
+    "metal"
+   ],
+   "len": 0.093,
+   "size": [
+    0.167,
+    0.185,
+    0.487
+   ],
+   "polys": 1036,
+   "hands": 1,
+   "dmg": "none",
+   "light": true,
+   "back": 0.092,
+   "top": 0.017,
+   "bottom": -0.47
+  },
+  "W_Flashlight": {
+   "tags": [
+    "light",
+    "tool",
+    "plastic"
+   ],
+   "len": 0.193,
+   "size": [
+    0.125,
+    0.454,
+    0.168
+   ],
+   "polys": 794,
+   "hands": 1,
+   "dmg": "low",
+   "light": true,
+   "back": 0.261,
+   "top": 0.063,
+   "bottom": -0.105
+  },
+  "W_Slingshot": {
+   "tags": [
+    "ranged",
+    "wood",
+    "primitive"
+   ],
+   "len": 0.181,
+   "size": [
+    0.175,
+    0.31,
+    0.217
+   ],
+   "polys": 898,
+   "hands": 1,
+   "dmg": "low",
+   "ammo": "stone",
+   "back": 0.13,
+   "top": 0.178,
+   "bottom": -0.039
+  },
+  "W_Bow_Simple": {
+   "tags": [
+    "ranged",
+    "wood",
+    "primitive",
+    "bow"
+   ],
+   "len": 0.6,
+   "size": [
+    0.08,
+    0.833,
+    1.221
+   ],
+   "polys": 692,
+   "hands": 2,
+   "dmg": "medium",
+   "ammo": "arrow",
+   "back": 0.233,
+   "top": 0.611,
+   "bottom": -0.61
+  },
+  "W_Fishing_Rod": {
+   "tags": [
+    "tool",
+    "fishing",
+    "wood"
+   ],
+   "len": 1.614,
+   "size": [
+    0.126,
+    1.912,
+    0.531
+   ],
+   "polys": 1614,
+   "hands": 1,
+   "dmg": "low",
+   "res": "fish",
+   "back": 0.299,
+   "top": 0.179,
+   "bottom": -0.352
+  },
+  "W_Waterskin": {
+   "tags": [
+    "tool",
+    "water",
+    "leather"
+   ],
+   "len": 0.262,
+   "size": [
+    0.125,
+    0.462,
+    0.199
+   ],
+   "polys": 588,
+   "hands": 1,
+   "dmg": "none",
+   "res": "water",
+   "back": 0.2,
+   "top": 0.107,
+   "bottom": -0.092
+  },
+  "W_Pistol": {
+   "tags": [
+    "ranged",
+    "firearm",
+    "pistol",
+    "sidearm"
+   ],
+   "len": 0.29,
+   "size": [
+    0.051,
+    0.382,
+    0.299
+   ],
+   "polys": 614,
+   "hands": 1,
+   "dmg": "medium",
+   "ammo": "9mm",
+   "back": 0.092,
+   "top": 0.2,
+   "bottom": -0.099
+  },
+  "W_Revolver": {
+   "tags": [
+    "ranged",
+    "firearm",
+    "pistol",
+    "sidearm"
+   ],
+   "len": 0.337,
+   "size": [
+    0.103,
+    0.408,
+    0.295
+   ],
+   "polys": 792,
+   "hands": 1,
+   "dmg": "high",
+   "ammo": "357",
+   "back": 0.071,
+   "top": 0.216,
+   "bottom": -0.079
+  },
+  "W_Shotgun": {
+   "tags": [
+    "ranged",
+    "firearm",
+    "shotgun",
+    "twohand"
+   ],
+   "len": 0.793,
+   "size": [
+    0.073,
+    1.122,
+    0.217
+   ],
+   "polys": 1064,
+   "hands": 2,
+   "dmg": "very_high",
+   "ammo": "shell",
+   "back": 0.329,
+   "top": 0.163,
+   "bottom": -0.054
+  },
+  "W_Rifle_Hunting": {
+   "tags": [
+    "ranged",
+    "firearm",
+    "rifle",
+    "twohand"
+   ],
+   "len": 0.8,
+   "size": [
+    0.129,
+    1.228,
+    0.282
+   ],
+   "polys": 1342,
+   "hands": 2,
+   "dmg": "very_high",
+   "ammo": "rifle",
+   "back": 0.428,
+   "top": 0.223,
+   "bottom": -0.059
+  },
+  "W_Rifle_Assault": {
+   "tags": [
+    "ranged",
+    "firearm",
+    "rifle",
+    "twohand",
+    "auto"
+   ],
+   "len": 0.75,
+   "size": [
+    0.05,
+    1.152,
+    0.282
+   ],
+   "polys": 972,
+   "hands": 2,
+   "dmg": "very_high",
+   "ammo": "rifle",
+   "back": 0.402,
+   "top": 0.185,
+   "bottom": -0.097
+  },
+  "W_Pickup_Can": {
+   "tags": [
+    "pickup",
+    "loot",
+    "food"
+   ],
+   "len": 0.0,
+   "size": [
+    0.097,
+    0.1,
+    0.116
+   ],
+   "polys": 428,
+   "pickup": true,
+   "h": 0.12,
+   "top": 0.116,
+   "bottom": 0.0
+  },
+  "W_Pickup_Bottle": {
+   "tags": [
+    "pickup",
+    "loot",
+    "water"
+   ],
+   "len": 0.0,
+   "size": [
+    0.075,
+    0.075,
+    0.226
+   ],
+   "polys": 360,
+   "pickup": true,
+   "h": 0.24,
+   "top": 0.226,
+   "bottom": 0.0
+  },
+  "W_Pickup_Bandage": {
+   "tags": [
+    "pickup",
+    "loot",
+    "medical"
+   ],
+   "len": 0.0,
+   "size": [
+    0.081,
+    0.217,
+    0.101
+   ],
+   "polys": 568,
+   "pickup": true,
+   "h": 0.09,
+   "top": 0.1,
+   "bottom": -0.001
+  },
+  "W_Pickup_Bullets": {
+   "tags": [
+    "pickup",
+    "loot",
+    "ammo"
+   ],
+   "len": 0.0,
+   "size": [
+    0.22,
+    0.212,
+    0.086
+   ],
+   "polys": 920,
+   "pickup": true,
+   "h": 0.07,
+   "top": 0.086,
+   "bottom": -0.0
+  },
+  "W_Pickup_Rope": {
+   "tags": [
+    "pickup",
+    "loot",
+    "material"
+   ],
+   "len": 0.0,
+   "size": [
+    0.255,
+    0.272,
+    0.069
+   ],
+   "polys": 720,
+   "pickup": true,
+   "h": 0.09,
+   "top": 0.071,
+   "bottom": 0.002
+  },
+  "W_Pickup_Scrap": {
+   "tags": [
+    "pickup",
+    "loot",
+    "material",
+    "metal"
+   ],
+   "len": 0.0,
+   "size": [
+    0.252,
+    0.222,
+    0.099
+   ],
+   "polys": 400,
+   "pickup": true,
+   "h": 0.12,
+   "top": 0.1,
+   "bottom": 0.001
+  }
+ }
+}

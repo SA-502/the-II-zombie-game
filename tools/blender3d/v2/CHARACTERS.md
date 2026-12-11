@@ -1,0 +1,19 @@
+# Gravewave 3D — Character contract (zombies, player, weapons)  — read STYLE.md first (look rules apply; budgets: 1500–3500 tris per character)
+
+Helpers: `gw_char.py` (rig + bind + animation + export). Working example: `/tmp/char_test.py` (capsule robot, 2 clips) — copy its structure.
+Rig: `make_humanoid_rig(height)` → armature object **'Rig'**, bones fixed: Hips, Spine, Chest, Neck, Head, Shoulder_L/R, UpperArm_L/R, LowerArm_L/R, Hand_L/R, UpperLeg_L/R, LowerLeg_L/R, Foot_L/R.
+Facing: front = Blender −Y. `_L` = +X side. Feet on z=0. Rest pose = arms hanging at the sides. Joint table = `joints(height)` (use it to place body parts so they line up with bones).
+Binding: limbs/hats/gear → `bind_rigid(mesh, rig, 'Bone')`; one joined torso/body/clothing mesh → `bind_auto(mesh, rig)` (smooth weights; falls back to nearest-bone) or `bind_nearest(mesh, rig, blend=0.08)`.
+Make characters look like *people* (stylized, chunky, expressive silhouettes): tapered torso (not a box), shoulders, neck, head with brow/nose/jaw/ears, hands with 4 chunky fingers or a mitten+thumb, boots, clothes with folds/hems/collars/belts/pockets as separate chunky shells, hair/headwear as sculpted shapes.
+Vertex AO: `bake_colors(meshes, mode='ao', ao_dist=0.25)` BEFORE `export_character` (white×AO, so the game can still tint materials by name).
+Material roles the game can tint per instance: `skin`, `shirt`/`jacket`, `pants`, `hair`, `cloth`. Eyes/glowing parts: `glow_eye` (emit). Use few materials (≤6 per mesh).
+
+## Animation (add_anim, 24 fps, names are EXACT; loops wrap cleanly)
+Zombie clips: Idle (48f, loop), Walk (24f, loop, shambling: lurch, dragging foot, arms forward/hanging), Run (16f, loop, frantic lean), Attack (20f, NOT loop — rear back, lunge/swipe, return), Hit (12f, flinch), Death (30f, NOT loop — fall backwards/crumple and stay down; last frame = lying pose).
+Player clips: Idle (48f loop, breathing), Walk (24f loop), Run (16f loop), Swing (18f not loop — two-handed/one-handed melee overhead/diagonal swing, right hand), Gather (28f loop-ish — chopping/mining/picking motion), Shoot (6f hold — arms raised aiming straight, right hand forward), Hurt (10f), Death (30f).
+Check signs with `snap.py --chars` (poses at several t) — limbs must swing the natural way, feet must not sink through the ground (Hips_loc), arms forward = negative X rotation on UpperArm (in our rig).
+
+## Exports
+Zombies → `/home/claude/the-ii-zombie-game/3d/models/zombies.glb` : ONE Rig + one skinned mesh object per variant named `Z_<Variant>` (all share the same Rig and clips; game clones one variant at a time by hiding others). JSON next to it `zombies.json`: {"variants": {"Z_Walker_A": {"h":1.8, "speed":0.9, "desc":"…"}}}.
+Player (file name hero) → `/home/claude/the-ii-zombie-game/3d/models/hero.glb`: Rig + meshes `P_Body` (skin: head/neck/hands/face features, optionally ears/eyes), `P_Jacket` (torso+arms clothing), `P_Pants`, `P_Boots`, `P_Vest` (tactical vest, optional layer), `P_Pack` (backpack), headgear/hair/beard variants as separate meshes all prefixed `H_` / `B_` (H_Hair_Short, H_Hair_Long, H_Hair_Curly, H_Cap, H_Beanie, H_Helmet, H_Goggles, H_Shemagh, H_Ghutra (white cloth with black agal ring), H_Bandana, B_Stubble, B_Beard), all bound to the Rig (head items rigid to 'Head'). The game shows/hides parts by name and tints materials by role. JSON `hero.json` lists parts + default visibility + material roles.
+Weapons/tools → `/home/claude/the-ii-zombie-game/3d/models/weapons.glb` (+ weapons.json): static objects (no rig) named `W_<Name>` (root Empty, children meshes), origin = the GRIP point (where the right hand holds it), the business end extends along Blender −Y (forward), up = +Z. Include `glow_*` materials for torch flame/embers. `weapons.json`: {"W_Axe": {"tags":["melee","tool"], "len":0.9}}.

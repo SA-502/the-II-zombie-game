@@ -1,0 +1,287 @@
+{
+ "height": 1.8,
+ "file": "hero.glb",
+ "rig": "Rig",
+ "bones": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head",
+  "Shoulder_L",
+  "UpperArm_L",
+  "LowerArm_L",
+  "Hand_L",
+  "Shoulder_R",
+  "UpperArm_R",
+  "LowerArm_R",
+  "Hand_R",
+  "UpperLeg_L",
+  "LowerLeg_L",
+  "Foot_L",
+  "UpperLeg_R",
+  "LowerLeg_R",
+  "Foot_R"
+ ],
+ "parts": {
+  "P_Body": {
+   "default": true,
+   "roles": [
+    "skin",
+    "eye",
+    "hair",
+    "mouth",
+    "cloth"
+   ],
+   "group": "body",
+   "tris": 1268
+  },
+  "P_Jacket": {
+   "default": true,
+   "roles": [
+    "jacket",
+    "metal_d",
+    "metal"
+   ],
+   "group": "layers",
+   "tris": 796
+  },
+  "P_Pants": {
+   "default": true,
+   "roles": [
+    "pants",
+    "boots",
+    "metal"
+   ],
+   "group": "layers",
+   "tris": 580
+  },
+  "P_Boots": {
+   "default": true,
+   "roles": [
+    "boots",
+    "sole",
+    "cloth"
+   ],
+   "group": "layers",
+   "tris": 528
+  },
+  "P_Vest": {
+   "default": false,
+   "roles": [
+    "vest"
+   ],
+   "group": "layers",
+   "tris": 316
+  },
+  "P_Pack": {
+   "default": false,
+   "roles": [
+    "pack",
+    "metal",
+    "strap",
+    "cloth"
+   ],
+   "group": "layers",
+   "tris": 428
+  },
+  "H_Hair_Short": {
+   "default": true,
+   "roles": [
+    "hair"
+   ],
+   "group": "hair",
+   "tris": 258
+  },
+  "H_Hair_Long": {
+   "default": false,
+   "roles": [
+    "hair",
+    "strap"
+   ],
+   "group": "hair",
+   "tris": 364
+  },
+  "H_Hair_Curly": {
+   "default": false,
+   "roles": [
+    "hair"
+   ],
+   "group": "hair",
+   "tris": 556
+  },
+  "H_Cap": {
+   "default": false,
+   "roles": [
+    "cloth",
+    "strap"
+   ],
+   "group": "headgear",
+   "tris": 346
+  },
+  "H_Beanie": {
+   "default": false,
+   "roles": [
+    "cloth"
+   ],
+   "group": "headgear",
+   "tris": 304
+  },
+  "H_Helmet": {
+   "default": false,
+   "roles": [
+    "helmet",
+    "strap",
+    "metal_d"
+   ],
+   "group": "headgear",
+   "tris": 518
+  },
+  "H_Goggles": {
+   "default": false,
+   "roles": [
+    "rubber",
+    "glass"
+   ],
+   "group": "eyewear",
+   "tris": 188
+  },
+  "H_Shemagh": {
+   "default": false,
+   "roles": [
+    "cloth",
+    "pattern"
+   ],
+   "group": "headgear",
+   "tris": 452
+  },
+  "H_Ghutra": {
+   "default": false,
+   "roles": [
+    "cloth",
+    "agal"
+   ],
+   "group": "headgear",
+   "tris": 604
+  },
+  "H_Bandana": {
+   "default": false,
+   "roles": [
+    "cloth",
+    "pattern"
+   ],
+   "group": "headgear",
+   "tris": 272
+  },
+  "B_Stubble": {
+   "default": false,
+   "roles": [
+    "hair"
+   ],
+   "group": "beard",
+   "tris": 116
+  },
+  "B_Beard": {
+   "default": false,
+   "roles": [
+    "hair"
+   ],
+   "group": "beard",
+   "tris": 214
+  }
+ },
+ "groups": {
+  "hair": [
+   "H_Hair_Short",
+   "H_Hair_Long",
+   "H_Hair_Curly"
+  ],
+  "headgear": [
+   "H_Cap",
+   "H_Beanie",
+   "H_Helmet",
+   "H_Shemagh",
+   "H_Ghutra",
+   "H_Bandana"
+  ],
+  "eyewear": [
+   "H_Goggles"
+  ],
+  "beard": [
+   "B_Stubble",
+   "B_Beard"
+  ],
+  "layers": [
+   "P_Jacket",
+   "P_Pants",
+   "P_Boots",
+   "P_Vest",
+   "P_Pack"
+  ]
+ },
+ "clips": [
+  "Idle",
+  "Walk",
+  "Run",
+  "Swing",
+  "Gather",
+  "Shoot",
+  "Hurt",
+  "Death"
+ ],
+ "clipInfo": {
+  "Idle": {
+   "frames": 48,
+   "fps": 24,
+   "loop": true
+  },
+  "Walk": {
+   "frames": 24,
+   "fps": 24,
+   "loop": true
+  },
+  "Run": {
+   "frames": 16,
+   "fps": 24,
+   "loop": true
+  },
+  "Swing": {
+   "frames": 18,
+   "fps": 24,
+   "loop": false
+  },
+  "Gather": {
+   "frames": 28,
+   "fps": 24,
+   "loop": true
+  },
+  "Shoot": {
+   "frames": 6,
+   "fps": 24,
+   "loop": false
+  },
+  "Hurt": {
+   "frames": 10,
+   "fps": 24,
+   "loop": false
+  },
+  "Death": {
+   "frames": 30,
+   "fps": 24,
+   "loop": false
+  }
+ },
+ "attach": {
+  "weapon_bone": "Hand_R",
+  "grip_offset_along_bone_m": 0.08,
+  "grip_rest_pos_blender": [
+   -0.285,
+   0.0,
+   0.8
+  ],
+  "note": "Grip point = fist centre = Hand_R bone head + 0.08 m along the bone (toward the fingertips; bone points DOWN in rest pose, wrist at z=0.88, fist centre z=0.80). The fist is a closed hammer grip: finger rolls line up along world Y at rest, so a handle through the fist runs along Y (weapon forward = -Y at rest, up = +Z). Hand_R rotates with the forearm: in Shoot the arm points forward (-Y) and the hole axis is vertical (pistol grip, barrel along the forearm = bone +Y direction); Hand_L supports just inside/below it."
+ },
+ "defaultTris": 3430,
+ "totalTris": 8108,
+ "notes": "Multi-material parts export as a Group node named like the part with child meshes P_x_0, P_x_1... toggle the NODE by name. Materials are roles: skin hair jacket pants boots vest pack cloth (+eye mouth sole metal strap pattern agal helmet glass rubber fixed colours). Vertex colour = white*AO."
+}
