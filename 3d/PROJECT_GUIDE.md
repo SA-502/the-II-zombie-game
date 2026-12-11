@@ -1,180 +1,177 @@
 ---
 name: gravewave-3d
-description: Full working knowledge of Fares's zombie survival game FR Survival (formerly Gravewave 3D) (repo SA-502/the-II-zombie-game, 3d/ folder) - code layout, build, test, deploy to Hostinger, Blender model and audio pipelines, game design numbers, lessons learned, the owner's preferences and the roadmap. Read before touching the game.
+description: Full working knowledge of Fares's zombie survival game FR Survival 2.0 (formerly Gravewave 3D; repo SA-502/the-II-zombie-game, 3d/ folder) - module map, build, test, Hostinger deploy, Blender models, audio, design numbers, lessons learned, his preferences and the roadmap. Read before touching the game.
 ---
 
-# FR Survival (formerly Gravewave 3D) - project guide
-
-The game is named **FR Survival** (FR = Fares, the creator; shown as an orange FR badge + SURVIVAL). Internal names keep `gravewave` on purpose: the docker project, localStorage keys (`gw3dSave3`, `gravewave.lang`), the repo name. Do not rename those (saves and deploys depend on them).
+# FR Survival 2.0 (formerly Gravewave 3D) - project guide
 
 Read this whole file before you change anything. It replaces a very long conversation.
+The same text lives in the repo at `3d/PROJECT_GUIDE.md` (keep both in sync when the project changes).
+
+The game is named **FR Survival** (FR = Fares, the creator; the logo is an orange FR badge + SURVIVAL,
+Latin letters in both languages). Internal names keep `gravewave` on purpose: the docker project, the
+repo, older storage keys. Do not rename those (saves and deploys depend on them).
+
 The owner is Fares (فارس), Riyadh. Talk to him in **Arabic**, natural and human (not a report).
 Any English word inside an Arabic reply goes **in parentheses**. Never put **music** in anything
 (sound effects only). Keep chat replies short; he reads on a phone.
 
+Fares works on the game with more than one AI: Claude (this guide) and Google Antigravity (Gemini).
+Version 2.0 (commit `91a53db`, 11 Dec 2026, "FR Survival 2.0 survival overhaul") was written in Antigravity:
+it split the single `main.js` into ~35 modules and added regions, enterable buildings, a base grid, raids,
+wildlife, a dog, quests and levels. **Always `git fetch` and read the latest commits before working**:
+the other AI may have pushed since this guide was written.
+
 ## 1. What the game is
 
 - Top-down 3D zombie **survival** for the browser (phone first, landscape and portrait, also PC).
-  Low-poly stylised look (not hyper-real, but never "just boxes"). Open-ended: no rounds, day/night,
-  every night harder. You start with fists beside a ruined tent.
-- Loop: gather from nature (trees, rocks, plants, clay, flint, water, nests, hives) -> craft stone
-  tools -> build/light the campfire -> repair workbench -> scavenge containers -> tent (sleep/save) ->
-  snares for meat -> survive nights, hordes and graveyards.
-- The original 2D game lives at the repo root (index.html, js/, css/, assets/) with a Node
-  multiplayer server (server/server.js, WebSocket rooms, co-op). The 3D game is `3d/` and is
-  linked from the 2D menu (`../index.html`).
+  Najdi / Saudi desert identity, low-poly stylised look (never "just boxes"). Open-ended, day/night,
+  weather, every night harder. You start with fists at the Homestead Camp.
+- Loop: gather from nature -> craft tools -> build the camp on a free grid -> travel to regions from the
+  world map -> break into buildings and loot rooms -> level up, unlock blueprints -> repair the pickup
+  truck and radio tower to reach far regions -> bosses. Night raids attack the camp walls every few days.
+- The original 2D game lives at the repo root (index.html, js/, css/, assets/) with a Node multiplayer
+  server (server/server.js, WebSocket rooms, co-op). The 3D game is `3d/`, linked from the 2D menu.
 
 ## 2. Where things are
 
 | Thing | Value |
 | --- | --- |
-| Repo | `SA-502/the-II-zombie-game` (GitHub) |
+| Repo | `SA-502/the-II-zombie-game` (GitHub). Guide: `https://github.com/SA-502/the-II-zombie-game/blob/claude/3d-prototype/3d/PROJECT_GUIDE.md` |
 | Work branch | `claude/3d-prototype` |
-| Deploy branch | `claude/friendly-goodall-njen4s` (fast-forward it to the work branch, push) |
+| Deploy branch | `claude/friendly-goodall-njen4s` (push the tested commit there: `git push origin <sha>:refs/heads/claude/friendly-goodall-njen4s`) |
 | Live server | Hostinger VPS id `2082532`, docker project `gravewave` (clones the deploy branch on start) |
 | Live URL | `https://game.srv2082532.hstgr.cloud/3d/` (2D at `/`) |
-| Deploy step | after push: Hostinger `vps_docker_restart {virtualMachineId: 2082532, projectName: "gravewave"}`, check `vps_docker_logs` for "Cloning" + "serving". Never touch other docker projects on that VPS (n8n, solar, taqat, huroof, shifra...). |
-| Preview artifact | claude.ai artifact slug `fc31671a-981e-44c2-9b0c-2b3d398f3804` (owner-only; publish `index.html`, `game.bundle.js`, `models/models.json`, `audio/pack.json`; files must be under /home, not /tmp) |
-| Regions plan doc | `https://claude.ai/artifact/7JhYASar1FWMNR1Ymaaj9n` (Claude Doc) |
+| Deploy step | after push: Hostinger `vps_docker_restart {virtualMachineId: 2082532, projectName: "gravewave"}`, then `vps_docker_logs` must show a new "Cloning" + "serving" line. Never touch other docker projects on that VPS (n8n, solar, taqat, huroof, shifra...). |
+| Preview artifact | claude.ai artifact slug `fc31671a-981e-44c2-9b0c-2b3d398f3804`, title "FR Survival" (owner-only; publish `index.html`, `game.bundle.js`, `models/models.json`, `audio/pack.json`; files must be under /home, not /tmp). Not updated to 2.0 yet. |
+| Regions plan doc | `https://claude.ai/artifact/7JhYASar1FWMNR1Ymaaj9n` (Claude Doc, the pre-2.0 plan; 2.0 implemented its own larger version) |
 | Commit trailer | `Co-Authored-By: Claude ... <noreply@anthropic.com>` + session line |
 
 ### Files in `3d/`
-- `src/main.js` - the WHOLE game in one ES module (~2600 lines). Three.js 0.187 from npm.
-- `game.bundle.js` - built output, committed (the server serves it).
-- `index.html` - DOM HUD + CSS (RTL Arabic), loads the bundle.
-- `models/*.glz` - gzip of each Blender pack (committed). `*.json` - per-pack metadata (colliders, size,
-  tags, kind, res, h). Raw `*.glb` of the new packs are gitignored (rebuilt by the Blender scripts);
-  legacy `player.glb zombie.glb props.glb` are committed. `models/models.json` = base64 of all packs
-  for the artifact viewer (gitignored, built by `tools/pack_models.py`).
-- `audio/*.mp3` + `audio/manifest.json` + `audio/CREDITS.md` (275 CC0 recordings, ~3.5 MB).
-  `audio/pack.json` = base64 copy for the artifact (gitignored).
-- `PROJECT_GUIDE.md` - this file.
-- Repo `tools/pack_models.py` - writes the .glz files, models.json and audio/pack.json. Run after any model/audio change.
-- Repo `tools/blender3d/v2/` - Blender kit: `gw_kit.py`, `gw_char.py` (rig + clips), `STYLE.md`,
-  `CHARACTERS.md`, `jobs/*.md`, `build_nature.py build_objects.py build_buildings.py build_vehicles.py
-  build_weapons.py build_zombies.py build_player.py`, `viewer/` (contact-sheet renderer).
-- Repo `server/server.js` - static server + multiplayer. **It whitelists 3d paths** with a regex:
-  `3d/(index.html|game.bundle.js|models/*.(glb|glz|json)|audio/*.(mp3|json))`. Any new file type
-  or folder under 3d MUST be added there or it is 404 on the live site.
+- `src/main.js` (~1660 lines) - orchestrator: boot, game loop, input, travel, panels, debug API.
+- `src/core/` - `config.js` (CFG balance, SET settings in `gw3dSet`, DAY_LEN, looks), `state.js` (serialisable `S`),
+  `save.js` (`gw3dSave4`, migrates `gw3dSave3`/`gw3dSave2`), `i18n.js` (Arabic first, `tr`, `T`), `utils.js` (PRNG, math).
+- `src/world/` - `regions.js` (pure data: 7 regions, 3 underground floors, 2 timed events, 25 resource node types),
+  `worldBuilder.js` (builds one region/floor at a time).
+- `src/buildings/` - `prefabs.js` (pure data, 13 enterable buildings), `interiors.js` (doors, windows, cracked walls, room shrouds).
+- `src/base/` - `gridBuilder.js` (22x22 free grid, 2 m cells, wall tiers wood / mud-stone / iron, doors, windows, traps,
+  stations, chests), `projects.js` (pickup truck, radio tower), `raids.js` (night sieges; never destroy chests).
+- `src/ai/` - `zombies.js` (8 classes + 2 bosses on the 10 skinned Blender variants), `wildlife.js` (hares, gazelles, wolves),
+  `companion.js` (dog Raad, rescued in Palm Wadi).
+- `src/combat/` - `combat.js` (melee arcs, backstab, dodge, hit-stop, arrows, bullets, acid, barrels), `injuries.js` (bleed, infection, sprain, poison, armour).
+- `src/inventory/` - `items.js` (items, weapons, armour, packs, 49 recipes, loot tables), `containers.js` (grid bag 16-48 slots, stacks to 50, toolbelt, quick-stack).
+- `src/progression/` - `blueprints.js` (levels 1-30, skill tree, perks), `quests.js` (5 chapters, 25 quests, notes).
+- `src/render/` - `pipeline.js` (renderer, camera, dark nights, quality governor), `terrain.js` (biome splats, footstep surfaces),
+  `vision.js` (roof cut-away, room darkness, line of sight), `weather.js` (clear, mist, sandstorm, thunderstorm).
+- `src/assets/` - `loader.js` (GLZ/GLB loader, vertex-colour baking, materials; loads packs nature, objects, weapons,
+  zombies, hero - buildings and vehicles packs are NOT loaded in 2.0), `procModels.js` (procedural walls, doors, roofs,
+  stations, animal rigs).
+- `src/audio/soundscape.js` - CC0 samples, indoor occlusion, surface footsteps, heartbeat/breathing. Zero music.
+- `src/ui/` - `hud.js` (HUD, radar, slots, build bar, iOS-safe `onTap`), `inventoryModal.js`, `baseModal.js`,
+  `journalModal.js`, `worldMapModal.js`, `icons.js` (SVG icons, no crosses).
+- `game.bundle.js` - built output, committed (~1 MB). `index.html` - DOM HUD + CSS (RTL Arabic).
+- `models/*.glz` + `*.json` (gzip Blender packs + metadata; raw `.glb` gitignored), `audio/*.mp3` + `manifest.json` + `CREDITS.md`.
+- Repo `tools/check_3d_world.js` - data integrity check (prefabs, regions, recipes obtainable, save migration). Must print `OK`.
+- Repo `tools/pack_models.py` - writes `.glz`, `models/models.json` and `audio/pack.json` (the last two for the artifact only).
+- Repo `tools/blender3d/v2/` - Blender kit and `build_*.py` per category (see section 6).
+- Repo `server/server.js` - static server + multiplayer. **It whitelists 3d paths** with a regex
+  (`3d/(index.html|game.bundle.js|models/*.(glb|glz|json)|audio/*.(mp3|json))`) and maps `/3d` and `/3d/` to `3d/index.html`.
+  Any new file type or folder under 3d MUST be added there or it is 404 on the live site.
 
 ## 3. Build, run, test
 
 ```
-cd 3d && npx esbuild src/main.js --bundle --minify --format=iife --target=es2019 --outfile=game.bundle.js
-python3 -m http.server 8123 --bind 127.0.0.1        # quick local test (serves everything)
-PORT=8125 node ../server/server.js                    # REAL server rules (catches whitelist 404s)
+cd 3d && npm install && npm run build      # = esbuild src/main.js --bundle --minify --format=iife --target=es2019 --outfile=game.bundle.js
+node ../tools/check_3d_world.js             # must print OK
+PORT=8125 node ../server/server.js           # REAL server rules (catches whitelist 404s); open http://127.0.0.1:8125/3d/
 ```
 - Query flags: `?autostart&continue&touch&debug&pr=1&lang=ar|en&daylen=<sec per day>&hour=`.
-- Debug hook `window.__gw`: `S, zombies, containers, BASE, RES, SNARES, YARDS, SET, audio(), spawn(n,type,state,dist),
-  setHour(h), tp(x,z), item(id,n), horde(), act(), save(), load(), die(), respawn(), open('bag'|'craft'|'tent'|'fire'|'site:bench'...),
-  advance(hours), stats()`.
+- Debug API `window.__gw`: `S, zombies, wildlife, containers, RES, REGIONS, player, input, camera, scene,
+  travel(id,'walk'|'drive'), enterFloor(id), setHour(h), setWeather(k), startRaid(), spawn(n,type,state,dist),
+  tp(x,z), item(id,n), give(id), rescueDog(), unlockAll(), buildPiece(p), act(), open('bag'|'journal'|'map'|'fire'|'bench'|'tent'|'pickup'|'radio'...),
+  closePanel(), save(), load(), die(), respawn(), stats()`.
 - Headless tests: Playwright + `/usr/bin/google-chrome` with SwiftShader flags
-  (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`).
-  It runs at 5-20 fps and dt is capped at 0.05 s, so game time is slow: always wait until
-  `__gw.S.running && !__gw.S.emerge` before acting. Test phone sizes (844x390 landscape, 390x800 portrait, `touch`).
-- ALWAYS look at screenshots of real play (walking in 4 directions, gathering, fighting, night, death,
-  menus on a phone viewport). Number-only checks missed an obvious bug once (player not facing walk
-  direction). Run the build and play test after every change.
+  (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). 5-20 fps,
+  dt capped, so wait for state (game running, no intro walk) rather than fixed sleeps. Test phone sizes
+  (844x390 landscape, 390x800 portrait, touch). Record every response >= 400 to catch missing files.
+- ALWAYS look at screenshots of real play (walking in 4 directions, gathering, fighting, building, entering a
+  building, travel, night, death, menus on a phone viewport). Number-only checks once missed an obvious bug.
 
-## 4. Code map of `src/main.js` (search these names)
+## 4. Regions (2.0)
 
-- Audio: `loadAudio, loadSnd (queue of 3), snd(id,{x,z,vol,rate,cd,far,delay}), loopTo, updateAudio, stepSurface, SFXMAP`
-  -> `sfx.<event>(x,z)`. Positional fade + stereo pan. Synth `SYNTH` only if the recordings fail to load.
-- Rendering: `MAT_LIT` (vertex colours baked from Blender materials) + `MAT_GLOW`; `collect / bakeProps / bakeRig`;
-  see-through shader patched into `MAT_LIT.onBeforeCompile` (uniforms `SEE.uP/uC/uOn`, discards fragments
-  between camera and player above 0.75 m). Static props merged per 22 m chunk (`placeStatic, chunkFor,
-  flushChunks`); resource nodes are per-model `InstancedMesh` (`addRes, setRes, finalizeRes, flushRes`).
-- Assets: `loadAssets` (tries `models/<n>.glz` -> `.glb` -> `models/models.json`; packs `nature objects buildings
-  vehicles`, `weapons`, skinned `zombies` + `hero`), `ensureProp / firstProp / STAND_IN / FBP` fallbacks
-  (a missing model never crashes: `propMesh` returns an empty group).
-- World: `WORLD = 34` (circle radius), `cwx` clamp, rings R0 0-10 (camp) R1 10-18 R2 18-27 R3 27-34,
-  `buildWorld()` order: camp -> pond oasis (13,-7), well grove (-17,15), seep, hare tracks -> graveyards
-  (crypt + chest, graves) -> abandoned buildings (`BLD`, each with its loot container) -> containers by ring
-  (`CONT`), cars (`CARS`), police crates, barrels -> resource fill (`NCOUNT`) -> small flora, fruit/nests/hives
-  on trees -> lamps, fence, treeline. Order matters: later steps only get the space left.
-- Resources: `NDEF` (21 node types: verb, tool class axe/pick/knife, yields per tier hands/stone/metal,
-  respawn in play-hours, noise, models), `TOOLS`, `gatherPlan, finishGather, fellTree, updateRes`.
-- Items/crafting: `ITEM, RECIPES (st: hand|fire|grill|bench1-3), UPG (fire, bench[3], tent[2], grill, storage, sand), LOOT, rollLoot, CKIND`.
-- Build panels: `SITE_INFO, pSite(kind), reqRows, SRC (where each material comes from), buildMarkers/updateMarkers` (hammer icons, green when ready).
-- Actions: `nearestAct` (score = distance minus min(radius,1.5) so big camp sites never hide the plant at
-  your feet), `actLabel, doAct, updateSearch, updateContainers, updateGatherAnim`.
-- Population: `popTarget, spawnAmbient, updatePopulation, triggerHorde, updateHeat, updateYards`.
-- Player: `updatePlayer` (body faces walking direction unless aiming by hand within 0.3 s touch / 1.2 s mouse;
-  `input.aimAt`), skinned hero `initHeroSkinned, buildPlayerProto, makePlayer, pAction/updatePlayerAnim`,
-  weapons `WMODEL` -> `W_*` models in `Hand_R` with `HAND_OFF`.
-- Zombies: `ZTYPES (walker runner brute)`, skinned variants `ZV, initZombieSkinned, createZombie (scale 0.92 * variant scale), zPlay, setZ`.
-- Time/save: `DAY_LEN` (600 s default), `S.play` (play seconds), `playH()` (timers run on play time, not
-  sleep), `advanceClock, startSleep (energy < 70, one sleep per night), startEmerge/updateEmerge (step out of
-  the tent, 45 s safety), applyAway (offline credit 0.2 h per minute away, cap 6 h, needs floor 20),
-  SAVE_KEY 'gw3dSave3' (+ migration of 'gw3dSave2'), snapshot/loadGame/wipeWorld/resetGame/startGame`.
-- UI: `T()/tr(ar,en)`, `applyLang`, `onTap(el, fn)` (pointerup taps - iOS drops clicks when the finger slides),
-  `openPanel/renderPanel/PA.*`, settings, customization studio.
+| id | Arabic name | skulls (danger) | size | travel walk / drive | needs |
+| --- | --- | --- | --- | --- | --- |
+| camp | مخيم القاعدة | 0 | 140 x 140 m | - | - |
+| najdi_quarter | حي الأطلال والقرية النجدية | 1.5 | 160 x 160 | 1.5 h / 0.4 h | - |
+| palm_wadi | وادي النخيل وواحة الصيد | 1.5 | 180 x 180 | 1.5 / 0.4 | - |
+| highway_rest | استراحة الطريق ومحطة الوقود | 2.5 | 180 x 180 | 2.5 / 0.7 | level 4 + workbench 1 |
+| highland_woods | غابات المرتفعات الضبابية | 3 | - | 3.5 / 1.0 | - |
+| quarry_mine | المحجر والمنجم العميق | 4 | - | drive only (1.2 h) | pickup truck repaired |
+| sector_zero | المخبأ العسكري — القطاع صفر | 5 | - | drive only (1.5 h) | pickup + radio tower code |
 
-## 5. Design numbers (survival v3) - keep the balance
+Underground floors: `mine_b1` (from the quarry lift), `bunker_f1`, `bunker_f2` (vault). Timed events:
+`event_airdrop`, `event_convoy`. Each region has exits to the world map, roads, fixed loot and a survivor note.
+Enterable buildings (13 prefabs): Najdi courtyard house, Najdi elder house, suburban house, minimart, clinic,
+shepherd mud hut, gas station office, mechanic garage, hunter wood cabin, lumber mill shed, quarry foreman
+office, mine tunnel vault (+1). Roofs cut away when you enter; closed rooms stay dark until opened or a weak wall is broken.
 
-- Start: fists only, starter crate = 2 cloth, 2 dates, 1 dirty water. **No ammo anywhere early**; zombies never drop ammo or guns.
-- Guns only from 2 police crates on the far edge, locked until 90 min play and day 6 ("distant sirens"), 4 % pistol per opening with pity on the 8th.
-- Tools: stone axe (2 wood, 2 stone, 1 fibre), stone pick (2 wood, 3 stone, 1 fibre), flint knife, spear;
-  iron axe/pickaxe at bench 2, machete bench 3. Stone tools repaired by hand (1 stone + 1 fibre). Tools wear 2 per hit.
-- Campfire = build (5 wood, 4 stone) then light (1 wood + 1 flint); 3 h fuel per wood, max 12. Boil water costs 0.5 h fuel.
-- Workbench L1 = 12 wood, 6 stone, 2 rope, 3 scrap. Tent L1 = 5 cloth, 4 wood, 2 rope. Clay oven = 6 clay, 4 stone, 2 wood.
-  Storage (needs bench) = 10 wood, 4 nails, 1 rope. Nails: by hand 2 scrap + 1 stone -> 2, at bench 2 scrap -> 4, scrap heaps drop some.
-- Population by day band; runners from day 3, brutes from day 6; hordes from day 4 (size 2 + day/2, cap 12);
-  graveyards rise at night only near the player and never within 18 m of camp, one grave every 20-35 s.
-- Perishable food spoils on `S.totalH`; mushrooms raw are poison (cook in clay oven).
+## 5. Design and balance (CFG in core/config.js)
+
+- Movement: walk 4.4, sprint 6.4 (stamina 14/s), crouch 2.6 (enemy sight x0.45). Dodge 3.2 m, i-frames 0.26 s, cost 22.
+  Backstab x3 (knife x3.5).
+- Needs per in-game hour: hunger 1.65, thirst 3.0, energy 1.15. Bag 16 slots base (up to 48). Campfire 3 h per wood, max 14.
+- Raids every 4 days at 21:00, 12 h warning. Containers respawn 28 h, nodes 42 h, your death bag lasts 36 h.
+- Zombie classes: walker, runner, screamer, bloater, worker, soldier, stalker (fears torch and fire), brute;
+  bosses garage_boss and bunker_boss.
+- Kept from v3: no ammo early, guns only from police crates / military areas, every material obtainable
+  (the checker verifies recipes), Arabic first, no music.
 
 ## 6. Models (Blender pipeline)
 
-- Headless Blender: `/home/claude/bpyenv/bin/python script.py` (bpy 4.5) in the Claude sandbox; machine has 2 cores, no GPU.
+- Headless Blender: `/home/claude/bpyenv/bin/python script.py` (bpy 4.5) in the Claude sandbox; 2 cores, no GPU.
 - Naming: props `Prop_*`, weapons `W_*`, zombies `Z_*`, hero parts `P_* H_* B_*`. Blender (x,y,z) -> three (x,z,-y);
   model front = three +Z; collider `[x,y,r]` in JSON -> game `[x,-y,r]`.
-- Glow parts = materials named `glow_flame / glow_ember / glow_lamp / glow_eye*` (emissive). Lamp light point = empty `Lamp_Light`.
-- Packs now: nature 73, objects (camp + containers + decor) 67, buildings 61 (houses, Najdi houses, ruins,
-  walls, graveyard pieces - no crosses), vehicles 18, weapons/tools 36, zombies 10 skinned variants
-  (one Rig, clips Idle Walk Run Attack Hit Death; Death holds last frame; Brute uses `scale`), hero
-  (parts toggled by node name, clips Idle Walk Run Swing Gather Shoot Hurt Death; grip = Hand_R).
+- Glow parts = materials `glow_flame / glow_ember / glow_lamp / glow_eye*`. Lamp light point = empty `Lamp_Light`.
+- Packs: nature 73, objects 67, buildings 61, vehicles 18, weapons/tools 36, zombies 10 skinned variants
+  (one Rig, clips Idle Walk Run Attack Hit Death), hero (parts toggled by node name, clips Idle Walk Run Swing
+  Gather Shoot Hurt Death; grip = Hand_R). 2.0 builds buildings procedurally and does not load the buildings/vehicles packs.
 - Budgets: props 100-900 tris, trees under ~900, bushes under 300, buildings 800-4500, characters 1800-3200.
-  Vertex colours carry AO and per-variant tints (the game keeps them).
-- After any export: `python3 tools/pack_models.py`, rebuild, test, commit the .glz + .json.
+- After any export: `python3 tools/pack_models.py`, rebuild, test, commit the `.glz` + `.json`.
 
 ## 7. Audio pipeline
 
-- Only real CC0 recordings (sources: OpenGameArt packs via the zuujis-cc0 GitHub mirrors, Kenney). Mono 32 kHz mp3,
-  one-shots ~-14 LUFS, loops 8.5 s crossfaded. `manifest.json`: id -> files, gain, pitch, loop, bus, category.
-- Missing (do not fake with synth): heartbeat, owl, horn, bell. Weak: tree_fall, distant_howl, fire_ignite.
-- Network in the sandbox: only GitHub, npm, PyPI work; freesound/opengameart/kenney sites are blocked.
+- Only real CC0 recordings (OpenGameArt packs via the zuujis-cc0 GitHub mirrors, Kenney). Mono 32 kHz mp3.
+  `manifest.json`: id -> files, gain, pitch, loop, bus, category. 275 files, ~3.5 MB.
+- Missing in the original set (2.0 may have added): heartbeat, owl, horn, bell. Never fake with synth tones.
+- Claude sandbox network: only GitHub, npm, PyPI work; freesound/opengameart/kenney sites are blocked.
 
 ## 8. Lessons learned (do not repeat these)
 
 1. The live server whitelist made new files 404 -> game crashed with "undefined is not an object (e.lit)" on iPhone. Test with the real `server/server.js`.
 2. iOS: `touch-action: none` + a touchmove `preventDefault` eats clicks if the finger moves a hair. Use `onTap` (pointerup) for buttons.
 3. Facing: bodies follow movement unless the player aims. Check in screenshots, 4 directions.
-4. Every buildable needs ONE clear panel (have/need per material + where to find it + big button). The broken workbench was un-repairable because its repair was hidden until level 1.
-5. Every required material must be obtainable early (nails were not).
-6. World-gen order decides what fits (containers/graveyards placed after the resource fill got no space).
-7. Grave/zombie spawn distance rules can silently block spawns; log counts.
-8. Tall props in front of the camera hide the player: keep R0 free of trees, use the see-through shader.
-9. Headless browser is slow; wait for state, not fixed sleeps. The local `python -m http.server` dies sometimes: restart it.
-10. Artifact viewer cannot serve binaries well and `publish_files` takes max 256 files and only paths under /home -> base64 packs.
-11. Background Blender/audio agents can hit rate limits: resume the same agent with SendMessage, never spawn duplicates.
+4. Every buildable needs ONE clear panel (have/need per material + where to find it + big button).
+5. Every required material must be obtainable early (nails were not once). `check_3d_world.js` now guards this.
+6. World-gen order decides what fits; spawn distance rules can silently block spawns; log counts.
+7. Tall props in front of the camera hide the player: keep spawn areas clear, cut away roofs, see-through for trees.
+8. Headless browser is slow; wait for state, not fixed sleeps. `python -m http.server` dies sometimes: restart it.
+9. Artifact viewer cannot serve binaries well; `publish_files` takes max 256 files and only paths under /home -> base64 packs.
+10. Background Blender/audio agents can hit rate limits: resume the same agent with SendMessage, never spawn duplicates.
+11. Another AI may push to the same branch: fetch first, never force-push over its work.
 12. Report honestly what was tested and what was not.
 
 ## 9. How Fares wants us to work
 
 - Every update should be "radical" (big, real progress), at top quality (he compares to world-class games).
 - Use parallel agents for big asset work (Blender categories, audio) and integrate their output.
-- Deploy every finished update (push both branches, restart docker, republish the preview) and tell him in a few Arabic lines.
+- Deploy every finished update (push the deploy branch, restart docker, check logs) and tell him in a few Arabic lines.
 - He plays on an iPhone in landscape. Big, clear buttons. Arabic UI first, English second.
 - Catch obvious bugs yourself before he does: play-test visually after every change.
 
-## 10. Roadmap
+## 10. Status and next steps
 
-- **Next big update - regions** (plan in the Claude Doc above, waiting for his answers on 6 decisions):
-  camp hub + valley (water, hunting, palms; danger 2) + forest (hardwood, hunter cabin; 2-3) + quarry
-  (iron, coal, smelter; 3). One region loaded at a time; world-map screen; travel costs game hours +
-  hunger/thirst (no energy system); per-region saved state (save v4, current world becomes "camp");
-  lock-and-key progression; phases: framework -> valley -> forest -> quarry -> balance, each tested on his phone.
-- Later: live animals/hunting AI, mounts, dog/companion, 3D co-op on the existing server, pixelfx effects, base damage.
-- Known weak spots: buildings.glz 2.2 MB and vehicles.glz 2.5 MB are heavy; mobile performance not yet
-  measured on a real phone (~200 draw calls, ~300k tris in tests); clay oven is still an old box model;
-  fists need ~5 hits per walker (he may want faster).
+- 2.0 is live (deployed 11 Dec 2026 from `91a53db`). Claude checked only that it builds, the checker passes,
+  the menu loads and a new game starts in the camp with no errors and no 404s through the real server.
+  Travel, buildings, base grid, raids, weather, dog, bosses and save migration on a real phone were NOT tested by Claude.
+- Next: a full visual play-test of 2.0 on phone sizes; update the preview artifact; mobile performance on a real
+  iPhone; balance pass per region; 3D co-op on the existing server; pixelfx effects.
