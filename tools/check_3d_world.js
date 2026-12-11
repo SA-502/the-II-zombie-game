@@ -173,12 +173,22 @@ else {
   if (!mig.baseGrid.chests.length || mig.baseGrid.chests[0].items.length !== 2) errors.push('Save migration lost base storage items');
 }
 
-// 5. Verify 100% Nano Banana icon atlas coverage for every ITEM, WDEF, and ADEF
+// 5. Verify 100% Nano Banana icon atlas & world/terrain asset coverage
 const fs = require('fs');
 const iconsMod = loadEsm('3d/src/ui/icons.js');
-const atlasFile = path.join(__dirname, '..', '3d', 'icons', 'items_atlas.webp');
-if (!fs.existsSync(atlasFile)) {
-  errors.push('Missing 3d/icons/items_atlas.webp');
+const requiredAssets = [
+  '3d/icons/items_atlas.webp',
+  '3d/icons/build_atlas.webp',
+  '3d/icons/world_map.webp',
+  '3d/textures/ground_desert.webp',
+  '3d/textures/ground_grass.webp',
+  '3d/textures/ground_rock.webp',
+  '3d/textures/ground_asphalt.webp',
+];
+for (const rel of requiredAssets) {
+  if (!fs.existsSync(path.join(__dirname, '..', rel))) {
+    errors.push(`Missing Nano Banana asset ${rel}`);
+  }
 }
 const allCatalogIds = [...Object.keys(ITEM), ...Object.keys(WDEF), ...Object.keys(ADEF)];
 for (const id of allCatalogIds) {
@@ -186,9 +196,19 @@ for (const id of allCatalogIds) {
     errors.push(`Missing Nano Banana icon in ICON_INDEX for '${id}'`);
   }
 }
+const buildDockIds = [
+  'wall', 'door', 'window', 'floor', 'spikes',
+  'chest_wood', 'locker_iron', 'oven', 'carpentry',
+  'smelter', 'chem', 'garden', 'rain_collector', 'dog_house',
+];
+for (const bid of buildDockIds) {
+  if (iconsMod.BUILD_ICON_INDEX[bid] === undefined) {
+    errors.push(`Missing Nano Banana icon in BUILD_ICON_INDEX for '${bid}'`);
+  }
+}
 
 if (errors.length) {
   console.error('CHECK FAILED:\n - ' + errors.join('\n - '));
   process.exit(1);
 }
-console.log(`OK: verified ${Object.keys(BUILDING_PREFABS).length} building prefabs, ${allZones.length} regions/floors/events, ${RECIPES.length} recipes, ${allCatalogIds.length} illustrated item icons, and gw3dSave3 -> gw3dSave4 save migration.`);
+console.log(`OK: verified ${Object.keys(BUILDING_PREFABS).length} building prefabs, ${allZones.length} regions/floors/events, ${RECIPES.length} recipes, ${allCatalogIds.length} item icons, ${buildDockIds.length} build icons, 4 ground textures + world map, and gw3dSave3 -> gw3dSave4 save migration.`);

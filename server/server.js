@@ -55,9 +55,9 @@ function resolve(urlPath) {
   const rel = path.relative(ROOT, full);
   if (rel.split(path.sep).some((part) => part.startsWith('.'))) return null; // dotfiles, .git
   const top = rel.includes(path.sep) ? rel.split(path.sep)[0] : '';
-  // the optional 3D map: only its page, bundle, icons, models and audio (never its source, package files or node_modules)
+  // the optional 3D map: only its page, bundle, icons, textures, models and audio (never its source, package files or node_modules)
   if (top === '3d') {
-    if (!/^3d\/(index\.html|game\.bundle\.js|icons\/[\w-]+\.(webp|png)|models\/[\w-]+\.(glb|glz|json)|audio\/[\w-]+\.(mp3|json))$/.test(rel.split(path.sep).join('/'))) return null;
+    if (!/^3d\/(index\.html|game\.bundle\.js|icons\/[\w-]+\.(webp|png)|textures\/[\w-]+\.(webp|png|jpg)|models\/[\w-]+\.(glb|glz|json)|audio\/[\w-]+\.(mp3|json))$/.test(rel.split(path.sep).join('/'))) return null;
   } else if (!PUBLIC_DIRS.has(top)) return null;
   if (!TYPES[path.extname(full).toLowerCase()]) return null;
   return full;

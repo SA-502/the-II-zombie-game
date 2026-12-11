@@ -69,10 +69,20 @@ function mergeList(parts) {
   };
 }
 
-function reg(A, name, parts, colliders = [], meta = {}, tags = []) {
+function reg(A, name, parts, colliders = [], meta = {}, tags = [], opts = {}) {
   const { lit, glow } = mergeList(parts);
   for (const p of parts) p.g.dispose();
-  A.props[name] = { name, lit, glow, colliders, meta, tags, pack: 'proc', wind: false };
+  A.props[name] = {
+    name,
+    lit,
+    glow,
+    colliders,
+    meta,
+    tags,
+    pack: 'proc',
+    wind: !!opts.wind,
+    shortGrass: !!opts.shortGrass,
+  };
 }
 
 const P = (geom, hex, x = 0, y = 0, z = 0, ry = 0, rz = 0, rx = 0, ao = 0.72) => ({
@@ -360,6 +370,56 @@ export function registerProceduralModels(A) {
     P(bevelBlock(2.1, 0.18, 2.1), '#282c30', 0, 0.43, 0),
     G(new THREE.SphereGeometry(0.15, 8, 6), '#5fe08a', 1.25, 0.55, 1.25),
   ], [[0, 0, 0.9]], {}, ['portal']);
+
+  // Sculpted lightweight swaying desert grass tufts & desert scrub shrubs (zero colliders, high FPS instancing)
+  const grassColsDry = ['#6f7d42', '#87844a', '#998b51', '#7b8749'];
+  const dryParts = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + (i % 2) * 0.22;
+    const rad = i === 0 ? 0.02 : 0.11 + (i % 3) * 0.04;
+    const h = i === 0 ? 0.42 : 0.28 + (i % 3) * 0.06;
+    const tilt = i === 0 ? 0.06 : 0.26 + (i % 2) * 0.14;
+    dryParts.push(P(
+      new THREE.ConeGeometry(0.048, h, 3),
+      grassColsDry[i % grassColsDry.length],
+      Math.cos(a) * rad, h * 0.46, Math.sin(a) * rad,
+      a, Math.cos(a) * tilt, Math.sin(a) * tilt,
+      0.52
+    ));
+  }
+  reg(A, 'Proc_Grass_Dry', dryParts, [], {}, ['grass', 'plant'], { wind: true, shortGrass: true });
+
+  const grassColsLush = ['#3d7a36', '#4c8c41', '#63a64b', '#447e39'];
+  const lushParts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rad = i < 2 ? 0.04 : 0.13 + (i % 2) * 0.05;
+    const h = i < 2 ? 0.52 : 0.34 + (i % 3) * 0.07;
+    const tilt = i < 2 ? 0.1 : 0.28 + (i % 2) * 0.16;
+    lushParts.push(P(
+      new THREE.ConeGeometry(0.052, h, 3),
+      grassColsLush[i % grassColsLush.length],
+      Math.cos(a) * rad, h * 0.46, Math.sin(a) * rad,
+      a, Math.cos(a) * tilt, Math.sin(a) * tilt,
+      0.50
+    ));
+  }
+  reg(A, 'Proc_Grass_Lush', lushParts, [], {}, ['grass', 'plant'], { wind: true, shortGrass: true });
+
+  reg(A, 'Proc_Shrub_Desert', [
+    P(new THREE.CylinderGeometry(0.04, 0.065, 0.46, 5), '#5b432c', -0.06, 0.21, 0.04, 0, 0.24, 0.15, 0.6),
+    P(new THREE.CylinderGeometry(0.035, 0.055, 0.42, 5), '#5b432c', 0.08, 0.19, -0.05, 0, -0.28, -0.14, 0.6),
+    P(new THREE.IcosahedronGeometry(0.26, 0), '#667444', 0, 0.44, 0, 0.3, 0.2, 0.1, 0.65),
+    P(new THREE.IcosahedronGeometry(0.21, 0), '#798852', -0.22, 0.34, 0.12, 0.8, 0.1, 0.2, 0.65),
+    P(new THREE.IcosahedronGeometry(0.20, 0), '#5d6b3d', 0.22, 0.33, -0.10, 1.4, -0.1, 0, 0.65),
+    P(new THREE.IcosahedronGeometry(0.17, 0), '#89965d', 0.05, 0.48, -0.16, 2.0, 0.2, -0.2, 0.68),
+  ], [], {}, ['bush', 'plant'], { wind: true, shortGrass: true });
+
+  reg(A, 'Proc_Pebble_Cluster', [
+    P(new THREE.IcosahedronGeometry(0.14, 0), '#8d7b63', -0.12, 0.05, 0.06, 0.4, 0.18, 0.22, 0.72),
+    P(new THREE.IcosahedronGeometry(0.11, 0), '#a18e73', 0.14, 0.04, -0.05, 1.1, -0.25, 0.12, 0.75),
+    P(new THREE.IcosahedronGeometry(0.085, 0), '#6f6250', 0.03, 0.035, 0.16, 2.2, 0.14, -0.28, 0.7),
+  ], [], {}, ['rock', 'pebble']);
 }
 
 // Articulated animated wildlife & companion dog rigs

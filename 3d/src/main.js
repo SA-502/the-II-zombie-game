@@ -17,7 +17,7 @@ import {
   renderer, scene, camera, applySky, SKY, blobGeo, blobMat, createFlashlightBeam,
   updateCamera, resetCamFocus, updateLights, applyQuality, resizeRenderer, stepQualityGovernor,
 } from './render/pipeline.js';
-import { updateTerrainWater } from './render/terrain.js';
+import { updateTerrainWater, groundY } from './render/terrain.js';
 import { updateVision, enterableBuildings } from './render/vision.js';
 import { setWeather, updateWeather } from './render/weather.js';
 import { unlockAudio, setMasterVolume, bindAudioRefs, sfx, updateAudio, audioStats } from './audio/soundscape.js';
@@ -350,8 +350,9 @@ async function travelToRegion(regionId, mode = 'walk') {
   buildRegionWorld(regionId, 'surface', ev, player, sfx);
   applySky(S.clockH, spec, 'surface');
   resetCamFocus(player.x, player.z);
-  player.obj.position.set(player.x, 0, player.z);
-  player.blob.position.set(player.x, 0.03, player.z);
+  const py = groundY(player.x, player.z);
+  player.obj.position.set(player.x, py, player.z);
+  player.blob.position.set(player.x, py + 0.03, player.z);
   renderBuildBar(onPlaceBuild, onRotateBuild, toggleBuildMode, selectBuildPiece);
   updateHudVitals();
   banner(spec[getLang()], 2200);
@@ -365,8 +366,9 @@ async function enterFloor(floorId) {
   buildRegionWorld(S.regionId, floorId, null, player, sfx);
   applySky(S.clockH, spec, floorId);
   resetCamFocus(player.x, player.z);
-  player.obj.position.set(player.x, 0, player.z);
-  player.blob.position.set(player.x, 0.03, player.z);
+  const py = groundY(player.x, player.z);
+  player.obj.position.set(player.x, py, player.z);
+  player.blob.position.set(player.x, py + 0.03, player.z);
   updateHudVitals();
   banner(spec[getLang()], 2200);
   saveGame();
@@ -1020,6 +1022,7 @@ function toggleBuildMode() {
 }
 function onPlaceBuild() {
   placeBuildPiece(player, input, addCollider, toast, sfx);
+  renderBuildBar(onPlaceBuild, onRotateBuild, toggleBuildMode, selectBuildPiece);
   updateHudVitals();
 }
 function onRotateBuild() {
@@ -1079,10 +1082,11 @@ function updatePlayer(dt) {
     p.z += S.dodgeDirZ * sp * dt;
     pushOut(p, p.r);
     p.yaw = Math.atan2(S.dodgeDirX, S.dodgeDirZ);
-    p.obj.position.set(p.x, Math.sin((S.dodgeT / CFG.dodgeDur) * Math.PI) * 0.25, p.z);
+    const py = groundY(p.x, p.z);
+    p.obj.position.set(p.x, py + Math.sin((S.dodgeT / CFG.dodgeDur) * Math.PI) * 0.25, p.z);
     p.obj.rotation.y = p.yaw;
-    p.blob.position.set(p.x, 0.03, p.z);
-    if (S.dodgeT <= 0) { S.dodging = false; p.obj.position.y = 0; }
+    p.blob.position.set(p.x, py + 0.03, p.z);
+    if (S.dodgeT <= 0) { S.dodging = false; p.obj.position.y = py; }
     return;
   }
 
@@ -1148,9 +1152,10 @@ function updatePlayer(dt) {
 
   const wantYaw = Math.atan2(input.ax, input.az);
   p.yaw += angDiff(p.yaw, wantYaw) * Math.min(1, dt * (gait === 3 ? 10 : 14));
-  p.obj.position.set(p.x, S.crouching ? -0.18 : 0, p.z);
+  const py = groundY(p.x, p.z);
+  p.obj.position.set(p.x, py + (S.crouching ? -0.18 : 0), p.z);
   p.obj.rotation.y = p.yaw;
-  p.blob.position.set(p.x, 0.03, p.z);
+  p.blob.position.set(p.x, py + 0.03, p.z);
 
   // animation follows the REAL speed: walk clip below ~3 m/s, run clip above, playback rate = speed / stride speed
   let cyc = 0;
@@ -1453,7 +1458,7 @@ if (/\/3d\/(index\.html)?$/.test(location.pathname)) {
 }
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => {
-  if (e.target.closest && e.target.closest('.card, #custom, input, button, a, .overlay')) return;
+  if (e.target.closest && e.target.closest('.card, #custom, #buildBar, input, button, a, .overlay')) return;
   e.preventDefault();
 }, { passive: false });
 
@@ -1639,6 +1644,7 @@ window.__gw = {
     updateHudVitals();
   },
   buildPiece: (piece) => { S.buildPiece = piece; return placeBuildPiece(player, input, addCollider, toast, sfx); },
+  toggleBuild: () => toggleBuildMode(),
   act: () => { S.act = nearestAct(); if (S.act) doAct(); },
   open: (name) => {
     const map = { bag: pBagModal, journal: pJournalModal, map: pWorldMap, fire: pFireSite, bench: pBenchSite, tent: pTentSite, pickup: pPickupProject, radio: pRadioProject, dog: pDogHouse };

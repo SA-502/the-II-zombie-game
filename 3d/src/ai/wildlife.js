@@ -5,6 +5,7 @@ import { S } from '../core/state.js';
 import { tr } from '../core/i18n.js';
 import { createAnimalRig, animateAnimalRig } from '../assets/procModels.js';
 import { scene, blobGeo, blobMat } from '../render/pipeline.js';
+import { groundY } from '../render/terrain.js';
 import { burst, addDecal } from '../combat/combat.js';
 import { bagAdd } from '../inventory/containers.js';
 import { itemName } from '../inventory/items.js';
@@ -27,14 +28,15 @@ export function clearWildlife() {
 
 export function spawnAnimal(type, x, z) {
   const def = WDEF_ANIMAL[type] || WDEF_ANIMAL.hare;
+  const gy = groundY(x, z);
   const rig = createAnimalRig(type);
-  rig.root.position.set(x, 0, z);
+  rig.root.position.set(x, gy, z);
   scene.add(rig.root);
 
   const blob = new THREE.Mesh(blobGeo, blobMat);
   const bs = type === 'hare' ? 0.65 : 1.35;
   blob.scale.set(bs, 1, bs);
-  blob.position.set(x, 0.025, z);
+  blob.position.set(x, gy + 0.025, z);
   scene.add(blob);
 
   const a = {
@@ -64,13 +66,13 @@ export function damageAnimal(w, dmg, dx, dz, deps = {}) {
   const { sfx, toast, addXpFn } = deps;
   if (w.dead) return;
   w.hp -= dmg;
-  burst(w.x, 0.6, w.z, 5, 0x9c1820, 2.5, 2.2);
+  burst(w.x, groundY(w.x, w.z) + 0.6, w.z, 5, 0x9c1820, 2.5, 2.2);
   if (sfx && sfx.hit) sfx.hit(w.x, w.z);
 
   if (w.hp <= 0) {
     w.dead = true;
     w.rig.root.rotation.z = Math.PI / 2;
-    w.rig.root.position.y = 0.15;
+    w.rig.root.position.y = groundY(w.x, w.z) + 0.15;
     addDecal(w.x, w.z, 0.9);
     if (addXpFn) addXpFn(w.def.xp);
     for (const [id, n] of w.def.drops) {

@@ -40,11 +40,34 @@ const ICON_ORDER = [
 
 export const ICON_INDEX = Object.fromEntries(ICON_ORDER.map((id, idx) => [id, idx]));
 
-// Preload sprite atlas in browser so icons render instantaneously without flash
+// Exact 0..15 index order matching 3d/icons/build_atlas.webp (4 cols x 4 rows, 128x128 per tile)
+const BUILD_ICON_ORDER = [
+  'wall', 'door', 'window', 'floor',
+  'spikes', 'chest_wood', 'locker_iron', 'oven',
+  'carpentry', 'smelter', 'chem', 'garden',
+  'rain_collector', 'dog_house', 'cooler', 'gunrack',
+];
+export const BUILD_ICON_INDEX = Object.fromEntries(BUILD_ICON_ORDER.map((id, idx) => [id, idx]));
+
+// Preload sprite atlases & tactical map in browser so UI renders instantaneously
 if (typeof Image !== 'undefined') {
-  const pre = new Image();
-  pre.decoding = 'async';
-  pre.src = 'icons/items_atlas.webp';
+  for (const src of ['icons/items_atlas.webp', 'icons/build_atlas.webp', 'icons/world_map.webp']) {
+    const pre = new Image();
+    pre.decoding = 'async';
+    pre.src = src;
+  }
+}
+
+export function buildIconHtml(id, size = 'md') {
+  const idx = BUILD_ICON_INDEX[id];
+  if (idx !== undefined) {
+    const col = idx % 4;
+    const row = Math.floor(idx / 4);
+    const px = ((col / 3) * 100).toFixed(3);
+    const py = ((row / 3) * 100).toFixed(3);
+    return `<span class="bico bico-${size}" style="background-position:${px}% ${py}%" aria-hidden="true"></span>`;
+  }
+  return itemIconSvg('loot_crate', size);
 }
 
 export function itemTierClass(id) {

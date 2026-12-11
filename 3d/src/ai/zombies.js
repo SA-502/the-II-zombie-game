@@ -11,6 +11,7 @@ import { getWeatherSightMultiplier } from '../render/weather.js';
 import { fireAcidSpit, spawnGasCloud, burst, addDecal } from '../combat/combat.js';
 import { activeWeaponObj } from '../inventory/containers.js';
 import { breakDoor } from '../buildings/interiors.js';
+import { groundY } from '../render/terrain.js';
 
 export const ZTYPES = {
   walker: { hp: 10, speed: 2.8, wander: 0.65, sight: 13, r: 0.48, dmg: 10, armor: 0, scale: 1.0, anim: 1.15, xp: 12, variants: ['Z_Walker_A', 'Z_Walker_B', 'Z_Walker_C', 'Z_Farmer'] },
@@ -72,7 +73,7 @@ export function updateAlerts(dt) {
     }
     a.sp.visible = !a.z.hiddenInRoom;
     const k = Math.min(1, (1.0 - a.t) * 8);
-    a.sp.position.set(a.z.x, 2.4 * a.z.def.scale + Math.sin(S.t * 14) * 0.05, a.z.z);
+    a.sp.position.set(a.z.x, groundY(a.z.x, a.z.z) + 2.4 * a.z.def.scale + Math.sin(S.t * 14) * 0.05, a.z.z);
     a.sp.scale.setScalar(0.35 + 0.65 * k);
   }
 }
@@ -641,10 +642,11 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
   }
 
   for (const z of zombies) {
+    const gy = groundY(z.x, z.z);
     z.obj.position.x = z.x;
     z.obj.position.z = z.z;
-    z.blob.position.x = z.x;
-    z.blob.position.z = z.z;
+    if (z.state !== 'rising') z.obj.position.y = gy;
+    z.blob.position.set(z.x, gy + 0.03, z.z);
     z.obj.rotation.y = z.yaw;
     if ((z.state !== 'dead' || z.deadT < 2.2) && Math.abs(z.x - player.x) < 48 && Math.abs(z.z - player.z) < 48) {
       z.mixer.update(dt);

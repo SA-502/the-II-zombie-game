@@ -5,6 +5,7 @@ import { S } from '../core/state.js';
 import { tr } from '../core/i18n.js';
 import { createAnimalRig, animateAnimalRig } from '../assets/procModels.js';
 import { scene, blobGeo, blobMat } from '../render/pipeline.js';
+import { groundY } from '../render/terrain.js';
 import { bagCount, bagTake } from '../inventory/containers.js';
 import { enterableBuildings } from '../render/vision.js';
 
@@ -50,13 +51,14 @@ export function spawnCompanionForRegion(regionId, floorId, player) {
     return;
   }
 
+  const gy = groundY(dogRuntime.x, dogRuntime.z);
   const rig = createAnimalRig('dog');
-  rig.root.position.set(dogRuntime.x, 0, dogRuntime.z);
+  rig.root.position.set(dogRuntime.x, gy, dogRuntime.z);
   scene.add(rig.root);
 
   const blob = new THREE.Mesh(blobGeo, blobMat);
   blob.scale.set(1.25, 1, 1.25);
-  blob.position.set(dogRuntime.x, 0.025, dogRuntime.z);
+  blob.position.set(dogRuntime.x, gy + 0.025, dogRuntime.z);
   scene.add(blob);
 
   dogRuntime.rig = rig;

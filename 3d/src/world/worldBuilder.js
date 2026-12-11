@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mulberry32, clampWorldPos, rand, irand } from '../core/utils.js';
 import { S } from '../core/state.js';
 import { tr, getLang } from '../core/i18n.js';
-import { A, MAT_LIT, MAT_FOLIAGE, MAT_LOOTED, MAT_GLOW, ensureProp, firstProp, propMesh } from '../assets/loader.js';
+import { A, MAT_LIT, MAT_FOLIAGE, MAT_GRASS, MAT_LOOTED, MAT_GLOW, ensureProp, firstProp, propMesh } from '../assets/loader.js';
 import { scene, lampPos, createGlowSprite } from '../render/pipeline.js';
-import { buildTerrain, clearTerrain } from '../render/terrain.js';
+import { buildTerrain, clearTerrain, groundY } from '../render/terrain.js';
 import { clearVisionWorld, enterableBuildings } from '../render/vision.js';
 import { spawnModularBuilding } from '../buildings/interiors.js';
 import { rebuildBaseVisuals, clearBaseVisuals, BASE_RUNTIME } from '../base/gridBuilder.js';
@@ -78,6 +78,7 @@ const chunks = new Map();
 const PARTS = [];
 const spots = [];
 const dynObjects = [];
+const clutterMeshes = [];
 const CHUNK = 24;
 
 const tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3();
@@ -112,13 +113,14 @@ function rebuildChunk(ch) {
     ch.group.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
     ch.group = null;
   }
-  const L = [], F = [], G = [];
+  const L = [], F = [], GR = [], G = [];
   for (const p of ch.parts) {
     if (!p.on) continue;
     const t = A.props[p.type];
     if (!t) continue;
-    _cm.compose(tmpV.set(p.x, 0, p.z), tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), tmpS.set(p.scale, p.scale, p.scale));
-    if (t.lit) (t.wind ? F : L).push(t.lit.clone().applyMatrix4(_cm));
+    const py = p.y != null ? p.y : groundY(p.x, p.z);
+    _cm.compose(tmpV.set(p.x, py, p.z), tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), tmpS.set(p.scale, p.scale, p.scale));
+    if (t.lit) (t.shortGrass ? GR : t.wind ? F : L).push(t.lit.clone().applyMatrix4(_cm));
     if (t.glow) G.push(t.glow.clone().applyMatrix4(_cm));
   }
   const grp = new THREE.Group();
@@ -132,12 +134,17 @@ function rebuildChunk(ch) {
     m.castShadow = true; m.receiveShadow = true; m.geometry.computeBoundingSphere();
     grp.add(m);
   }
+  if (GR.length) {
+    const m = new THREE.Mesh(mergeGeometries(GR, false), MAT_GRASS);
+    m.receiveShadow = true; m.geometry.computeBoundingSphere();
+    grp.add(m);
+  }
   if (G.length) {
     const m = new THREE.Mesh(mergeGeometries(G, false), MAT_GLOW);
     m.geometry.computeBoundingSphere();
     grp.add(m);
   }
-  for (const g of [...L, ...F, ...G]) g.dispose();
+  for (const g of [...L, ...F, ...GR, ...G]) g.dispose();
   scene.add(grp);
   ch.group = grp;
   ch.dirty = false;
@@ -147,11 +154,11 @@ export function flushChunks() {
   for (const ch of chunks.values()) if (ch.dirty) rebuildChunk(ch);
 }
 
-function placeStatic(type, x, z, yaw = 0, scale = 1, { collide = true, spacing = 0 } = {}) {
+function placeStatic(type, x, z, yaw = 0, scale = 1, { collide = true, spacing = 0, y = null } = {}) {
   const t = A.props[type];
   if (!t) return null;
   const ch = chunkFor(x, z);
-  const p = { type, x, z, yaw, scale, on: true, cols: [], ch, noCol: !collide };
+  const p = { type, x, z, y, yaw, scale, on: true, cols: [], ch, noCol: !collide };
   ch.parts.push(p);
   ch.dirty = true;
   PARTS.push(p);
@@ -167,7 +174,7 @@ function placeStatic(type, x, z, yaw = 0, scale = 1, { collide = true, spacing =
   if (t.lamp) {
     const lpos = new THREE.Vector3(
       x + (t.lamp.x * Math.cos(yaw) + t.lamp.z * Math.sin(yaw)) * scale,
-      t.lamp.y * scale,
+      groundY(x, z) + t.lamp.y * scale,
       z + (-t.lamp.x * Math.sin(yaw) + t.lamp.z * Math.cos(yaw)) * scale
     );
     lampPos.push({ pos: lpos, color: 0xffc678, intensity: 48, dist: 16 });
@@ -178,11 +185,12 @@ function placeStatic(type, x, z, yaw = 0, scale = 1, { collide = true, spacing =
 export function addContainer(kind, x, z, yaw = 0, opts = {}) {
   const K = CKIND[kind];
   if (!K) return null;
+  const gy = groundY(x, z);
   let obj = null, col = null;
   const pn = opts.propOverride || (K.prop ? firstProp(K.prop) : null);
   if (pn && ensureProp(pn)) {
     obj = propMesh(pn);
-    obj.position.set(x, 0, z);
+    obj.position.set(x, gy, z);
     obj.rotation.y = yaw;
     scene.add(obj);
     dynObjects.push(obj);
@@ -190,7 +198,7 @@ export function addContainer(kind, x, z, yaw = 0, opts = {}) {
     addCollider(col);
   }
   const ring = new THREE.Mesh(ringGeo, ringMats[K.tier]);
-  ring.position.set(x, 0.06, z);
+  ring.position.set(x, gy + 0.06, z);
   ring.scale.setScalar(K.ring);
   scene.add(ring);
   dynObjects.push(ring);
@@ -226,7 +234,7 @@ export function removeContainer(c) {
 
 function addBarrel(x, z) {
   const g = propMesh(firstProp(['Prop_Barrel_Toxic', 'Prop_Barrel_Rust']));
-  g.position.set(x, 0, z);
+  g.position.set(x, groundY(x, z), z);
   scene.add(g);
   dynObjects.push(g);
   const c = { x, z, r: 0.4, kind: 'barrel', hp: 3, obj: g, dead: false };
@@ -246,7 +254,7 @@ function addRes(type, x, z, rng, o = {}) {
   const yaw = rng() * Math.PI * 2;
   const sc = o.sc || (nd.big ? 0.9 + rng() * 0.25 : 0.9 + rng() * 0.2);
   const n = {
-    type, nd, x, z, yaw, sc, y0: o.y || 0, names, st: 'full',
+    type, nd, x, z, yaw, sc, y0: groundY(x, z) + (o.y || 0), names, st: 'full',
     respH: 0, sapH: 0, uses: nd.uses || 0, nextH: 0, rr: nd.rr,
     parent: o.parent || null, kids: [], slot: {}, cols: {}, id: RES.length,
   };
@@ -344,6 +352,12 @@ export function disposeWorld() {
   resMeshes.clear();
   RES.length = 0;
 
+  for (const m of clutterMeshes) {
+    scene.remove(m);
+    m.dispose();
+  }
+  clutterMeshes.length = 0;
+
   for (const o of dynObjects) scene.remove(o);
   dynObjects.length = 0;
 
@@ -393,6 +407,189 @@ export function captureRegionDelta() {
   S.regionDeltas[key] = delta;
 }
 
+function populateAmbientGroundClutter(spec, rng) {
+  const biome = spec.terrainBiome || 'camp';
+  if (biome === 'bunker') return;
+
+  const hw = spec.bounds.hw || 70;
+  const hd = spec.bounds.hd || 70;
+  const buckets = new Map();
+  const qTmp = new THREE.Quaternion();
+  const pTmp = new THREE.Vector3();
+  const sTmp = new THREE.Vector3();
+  const upAxis = new THREE.Vector3(0, 1, 0);
+
+  const pushInst = (propName, x, z, sc = 1, yaw = rng() * Math.PI * 2, ySink = -0.025) => {
+    const t = A.props[propName];
+    if (!t || !t.lit) return;
+    let arr = buckets.get(propName);
+    if (!arr) buckets.set(propName, (arr = []));
+    const m = new THREE.Matrix4().compose(
+      pTmp.set(x, groundY(x, z) + ySink, z),
+      qTmp.setFromAxisAngle(upAxis, yaw),
+      sTmp.set(sc, sc, sc)
+    );
+    arr.push(m);
+  };
+
+  const blocked = (x, z, { minCampR = 11.5, roadPad = 0.45, keepClearCampGrid = false } = {}) => {
+    if (spec.id === 'camp') {
+      if (Math.hypot(x, z) < minCampR) return true;
+      if (keepClearCampGrid && Math.max(Math.abs(x), Math.abs(z)) < 21.5) return true;
+    }
+    for (const b of spec.buildings || []) {
+      if (Math.abs(x - b.x) < 7.2 && Math.abs(z - b.z) < 7.2) return true;
+    }
+    for (const ex of spec.exits || []) {
+      if (Math.hypot(x - ex.x, z - ex.z) < 4.5) return true;
+    }
+    for (const pt of spec.portals || []) {
+      if (Math.hypot(x - pt.x, z - pt.z) < 4.8) return true;
+    }
+    for (const wb of spec.waterBodies || []) {
+      if (wb.shape === 'stream') {
+        const dx = x - wb.x, dz = z - wb.z;
+        const c = Math.cos(-(wb.yaw || 0)), s = Math.sin(-(wb.yaw || 0));
+        if (Math.abs(dx * c - dz * s) < wb.w * 0.56 && Math.abs(dx * s + dz * c) < wb.d * 0.52) return true;
+      } else if (Math.hypot(x - wb.x, z - wb.z) < wb.r * 1.05) {
+        return true;
+      }
+    }
+    for (const rd of spec.roads || []) {
+      const vx = rd.x2 - rd.x1, vz = rd.z2 - rd.z1;
+      const l2 = vx * vx + vz * vz;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - rd.x1) * vx + (z - rd.z1) * vz) / l2)) : 0;
+      const d = Math.hypot(x - (rd.x1 + vx * t), z - (rd.z1 + vz * t));
+      if (d < (rd.w || 6) * roadPad) return true;
+    }
+    return false;
+  };
+
+  if (biome === 'mine_b1') {
+    for (let i = 0; i < 36; i++) {
+      const x = (rng() * 2 - 1) * (hw - 4), z = (rng() * 2 - 1) * (hd - 4);
+      if (!blocked(x, z, { minCampR: 0, roadPad: 0.42 })) {
+        pushInst(i % 3 === 0 ? 'Prop_Rock_Rubble' : 'Proc_Pebble_Cluster', x, z, 0.75 + rng() * 0.65);
+      }
+    }
+  } else {
+    // Organic clumped grass tufts across the playable world
+    const dryCount = biome === 'camp' ? 250 : biome === 'najdi' || biome === 'highway' ? 200 : biome === 'wadi' ? 110 : 90;
+    const lushCount = biome === 'wadi' ? 220 : biome === 'forest' ? 240 : biome === 'camp' ? 95 : 24;
+
+    const scatterClumps = (propName, total, { minR = 11.5, biasGreen = false, scLo = 0.85, scHi = 1.45 } = {}) => {
+      let placed = 0;
+      let guard = 0;
+      while (placed < total && guard < total * 4) {
+        guard++;
+        let ax, az;
+        if (biasGreen && spec.patches && spec.patches.length && rng() < 0.55) {
+          const pt = spec.patches[Math.floor(rng() * spec.patches.length)];
+          const a = rng() * Math.PI * 2;
+          const d = rng() * (pt.r || 16) * 0.92;
+          ax = pt.x + Math.cos(a) * d;
+          az = pt.z + Math.sin(a) * d;
+        } else {
+          ax = (rng() * 2 - 1) * (hw - 2);
+          az = (rng() * 2 - 1) * (hd - 2);
+        }
+        const clumpN = 2 + Math.floor(rng() * 4);
+        for (let k = 0; k < clumpN && placed < total; k++) {
+          const x = ax + (rng() * 2 - 1) * 2.3;
+          const z = az + (rng() * 2 - 1) * 2.3;
+          if (!blocked(x, z, { minCampR: minR, roadPad: 0.48 })) {
+            pushInst(propName, x, z, scLo + rng() * (scHi - scLo));
+            placed++;
+          }
+        }
+      }
+    };
+
+    scatterClumps('Proc_Grass_Dry', dryCount, { minR: 11.2, scLo: 0.9, scHi: 1.5 });
+    if (lushCount > 0) scatterClumps('Proc_Grass_Lush', lushCount, { minR: 13.5, biasGreen: true, scLo: 0.85, scHi: 1.4 });
+    scatterClumps('Prop_Grass_Patch', biome === 'forest' ? 30 : biome === 'wadi' ? 24 : 12, { minR: 15, biasGreen: true, scLo: 0.7, scHi: 1.1 });
+
+    // Reeds ringing Palm Wadi pond & stream waterlines
+    for (const wb of spec.waterBodies || []) {
+      const nReeds = wb.shape === 'stream' ? 20 : 14;
+      for (let i = 0; i < nReeds; i++) {
+        let rx, rz;
+        if (wb.shape === 'stream') {
+          const along = (rng() * 2 - 1) * wb.d * 0.48;
+          const side = (rng() < 0.5 ? -1 : 1) * (wb.w * 0.52 + rng() * 1.4);
+          const c = Math.cos(wb.yaw || 0), s = Math.sin(wb.yaw || 0);
+          rx = wb.x + side * c + along * s;
+          rz = wb.z - side * s + along * c;
+        } else {
+          const a = (i / nReeds) * Math.PI * 2 + rng() * 0.25;
+          const rr = wb.r * (0.95 + rng() * 0.22);
+          rx = wb.x + Math.cos(a) * rr;
+          rz = wb.z + Math.sin(a) * rr;
+        }
+        pushInst('Prop_Reeds', rx, rz, 0.72 + rng() * 0.45);
+      }
+    }
+
+    // Desert scrub bushes, oasis shrubs & wildflowers
+    const shrubNames = biome === 'forest' || biome === 'wadi'
+      ? ['Proc_Shrub_Desert', 'Proc_Shrub_Desert', 'Prop_Bush_A', 'Prop_Flowers_A', 'Prop_Flowers_B']
+      : ['Proc_Shrub_Desert', 'Proc_Shrub_Desert', 'Proc_Shrub_Desert', 'Prop_Bush_Dry', 'Prop_Flowers_B'];
+    for (let i = 0; i < 56; i++) {
+      const x = (rng() * 2 - 1) * (hw + 2);
+      const z = (rng() * 2 - 1) * (hd + 2);
+      if (!blocked(x, z, { minCampR: 18, roadPad: 0.56, keepClearCampGrid: true })) {
+        const pn = shrubNames[Math.floor(rng() * shrubNames.length)];
+        const sc = pn.includes('Flowers') ? 0.8 + rng() * 0.45 : 0.75 + rng() * 0.5;
+        pushInst(pn, x, z, sc);
+      }
+    }
+
+    // Small ground pebbles & fallen leaves (lightweight procedural pebbles + accent leaves)
+    for (let i = 0; i < 70; i++) {
+      const x = (rng() * 2 - 1) * (hw - 2);
+      const z = (rng() * 2 - 1) * (hd - 2);
+      if (!blocked(x, z, { minCampR: 9.5, roadPad: 0.42 })) {
+        const pn = biome === 'forest'
+          ? (rng() < 0.65 ? 'Prop_Fallen_Leaves' : 'Proc_Pebble_Cluster')
+          : (rng() < 0.75 ? 'Proc_Pebble_Cluster' : 'Prop_Fallen_Leaves');
+        pushInst(pn, x, z, 0.7 + rng() * 0.65);
+      }
+    }
+
+    // Sculpted perimeter sand dunes, mounds & sandstone outcrops framing the horizon
+    const ridgeChoices = biome === 'quarry' || biome === 'sector_zero'
+      ? ['Prop_Rock_Sandstone', 'Prop_Dune_Mound']
+      : biome === 'forest'
+        ? ['Prop_Dirt_Mound', 'Prop_Rock_L_B']
+        : ['Prop_Dune_Mound', 'Prop_Dune_Mound', 'Prop_Rock_Sandstone'];
+    for (let i = 0; i < 18; i++) {
+      const side = i % 4;
+      const t = (rng() * 2 - 1) * (hw + 8);
+      const distOut = (side < 2 ? hd : hw) - 2 + rng() * 14;
+      const x = side < 2 ? t : (side === 2 ? distOut : -distOut);
+      const z = side < 2 ? (side === 0 ? distOut : -distOut) : t;
+      if (!blocked(x, z, { minCampR: 25, roadPad: 0.7 })) {
+        const pn = ridgeChoices[Math.floor(rng() * ridgeChoices.length)];
+        pushInst(pn, x, z, 0.95 + rng() * 0.55, rng() * Math.PI * 2, -0.15);
+      }
+    }
+  }
+
+  for (const [propName, matrices] of buckets) {
+    if (!matrices.length) continue;
+    const t = A.props[propName];
+    const mat = (t.shortGrass || t.wind) ? MAT_GRASS : MAT_LIT;
+    const im = new THREE.InstancedMesh(t.lit, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = false;
+    im.receiveShadow = propName.includes('Dune') || propName.includes('Mound') || propName.includes('Rock');
+    im.frustumCulled = false;
+    scene.add(im);
+    clutterMeshes.push(im);
+  }
+}
+
 export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null, player = null, sfx = null) {
   disposeWorld();
   const spec = getRegionSpec(regionId, floorId, eventObj);
@@ -429,12 +626,13 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
 
   // Exit Signs & Portals
   for (const ex of spec.exits || []) {
+    const gy = groundY(ex.x, ex.z);
     const sign = propMesh('Prop_TravelSign');
-    sign.position.set(ex.x, 0, ex.z);
+    sign.position.set(ex.x, gy, ex.z);
     scene.add(sign);
     dynObjects.push(sign);
     const halo = createGlowSprite(0x5fe08a, 4.2, 0.55);
-    halo.position.set(ex.x, 2.3, ex.z);
+    halo.position.set(ex.x, gy + 2.3, ex.z);
     scene.add(halo);
     dynObjects.push(halo);
     spots.push({ x: ex.x, z: ex.z, r: 3.5 });
@@ -442,13 +640,14 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
   }
 
   for (const pt of spec.portals || []) {
+    const gy = groundY(pt.x, pt.z);
     const propName = pt.kind === 'mine_lift' ? 'Prop_MineLift' : 'Prop_BunkerHatch';
     const pm = propMesh(propName);
-    pm.position.set(pt.x, 0, pt.z);
+    pm.position.set(pt.x, gy, pt.z);
     scene.add(pm);
     dynObjects.push(pm);
     const halo = createGlowSprite(0xffb347, 4.5, 0.55);
-    halo.position.set(pt.x, 2.0, pt.z);
+    halo.position.set(pt.x, gy + 2.0, pt.z);
     scene.add(halo);
     dynObjects.push(halo);
     spots.push({ x: pt.x, z: pt.z, r: 4.0 });
@@ -498,7 +697,7 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
   // Survivor Lore Notes
   if (spec.note && !S.quests.notesRead.includes(spec.note.id)) {
     const nMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.35), new THREE.MeshStandardMaterial({ color: 0xf4e3b8 }));
-    nMesh.position.set(spec.note.x, 0.08, spec.note.z);
+    nMesh.position.set(spec.note.x, groundY(spec.note.x, spec.note.z) + 0.08, spec.note.z);
     scene.add(nMesh);
     dynObjects.push(nMesh);
     WORLD_SITES.push({ kind: 'note', x: spec.note.x, z: spec.note.z, r: 2.0, note: spec.note, mesh: nMesh });
@@ -546,6 +745,8 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
       }
     }
   }
+
+  populateAmbientGroundClutter(spec, rng);
 
   flushChunks();
   finalizeRes();

@@ -3,12 +3,12 @@ import { clamp } from '../core/utils.js';
 import { getLang, tr, T } from '../core/i18n.js';
 import { S } from '../core/state.js';
 import { ITEM, WDEF, ADEF, TIER_COL, itemName } from '../inventory/items.js';
-import { getBagCapacity, bagCount, listCount } from '../inventory/containers.js';
+import { getBagCapacity, bagCount, listCount, hasAllCost } from '../inventory/containers.js';
 import { getEffectiveMaxStamina } from '../combat/injuries.js';
 import { BUILD_CATALOG } from '../base/gridBuilder.js';
 import { getActiveQuest } from '../progression/quests.js';
 import { getRegionSpec } from '../world/regions.js';
-import { itemIconSvg } from './icons.js';
+import { itemIconSvg, buildIconHtml } from './icons.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -94,24 +94,51 @@ export function renderSlots(onSelectWeapon, onUseQuick) {
 export function renderBuildBar(onPlace, onRotate, onExit, onSelectPiece) {
   const bar = $('buildBar');
   if (!bar) return;
-  if (!S.buildMode || S.regionId !== 'camp' || S.floorId !== 'surface') {
+  const active = !!(S.buildMode && S.regionId === 'camp' && S.floorId === 'surface');
+  document.body.classList.toggle('building', active);
+  if (!active) {
     bar.classList.remove('show');
     return;
   }
   bar.classList.add('show');
+  const lang = getLang();
   const pieces = [
     'wall', 'door', 'window', 'floor', 'spikes', 'chest_wood', 'locker_iron',
     'oven', 'carpentry', 'smelter', 'chem', 'garden', 'rain_collector', 'dog_house',
   ];
-  const opts = pieces.map((id) => {
+  const selDef = BUILD_CATALOG[S.buildPiece] || BUILD_CATALOG.wall;
+  const selCan = hasAllCost(selDef.cost || {});
+  const costChips = Object.entries(selDef.cost || {}).map(([mat, need]) => {
+    const have = bagCount(mat);
+    return `<span class="mat-chip ${have >= need ? 'ok' : 'no'}">${itemIconSvg(mat, 'xs')}${itemName(mat)} ${have}/${need}</span>`;
+  }).join('');
+
+  const cards = pieces.map((id) => {
     const d = BUILD_CATALOG[id];
     const on = S.buildPiece === id ? ' on' : '';
-    return `<button class="tab${on}" data-bp="${id}">${d[getLang()]}</button>`;
+    const aff = hasAllCost(d.cost || {}) ? ' ok' : ' lack';
+    return `<button class="bb-card${on}${aff}" data-bp="${id}">
+      <span class="bb-dot"></span>
+      ${buildIconHtml(id, 'md')}
+      <span class="bb-name">${d[lang]}</span>
+    </button>`;
   }).join('');
-  bar.innerHTML = `${opts}
-    <button class="cbtn" id="bbRot">${tr('تدوير 90°', 'Rotate')}</button>
-    <button class="cbtn go" id="bbPlace">${tr('ثبّت البناء', 'Place')}</button>
-    <button class="cbtn" id="bbExit">${tr('إنهاء', 'Done')}</button>`;
+
+  bar.innerHTML = `<div class="bb-head">
+      <div class="bb-sel">
+        ${buildIconHtml(S.buildPiece, 'sm')}
+        <div class="bb-meta">
+          <b>${selDef[lang]}</b>
+          <div class="bb-costs">${costChips}</div>
+        </div>
+      </div>
+      <div class="bb-acts">
+        <button class="cbtn" id="bbRot">${tr('تدوير 90°', 'Rotate')}</button>
+        <button class="cbtn go${selCan ? '' : ' lack-btn'}" id="bbPlace">${tr('ثبّت البناء', 'Place')}</button>
+        <button class="cbtn" id="bbExit">${tr('إنهاء', 'Done')}</button>
+      </div>
+    </div>
+    <div class="bb-strip">${cards}</div>`;
 
   bar.querySelectorAll('[data-bp]').forEach((b) => onTap(b, () => {
     onSelectPiece(b.dataset.bp);

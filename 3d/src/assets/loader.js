@@ -27,7 +27,7 @@ export const WIND = {
   uWindAmp: { value: 0.08 },
 };
 
-export function createLitMaterial({ wind = false, color = 0xffffff, roughness = 0.82 } = {}) {
+export function createLitMaterial({ wind = false, windBase = 0.55, windScale = 0.35, color = 0xffffff, roughness = 0.82 } = {}) {
   const m = new THREE.MeshStandardMaterial({
     color,
     vertexColors: true,
@@ -48,15 +48,15 @@ uniform float uWindAmp;`
         '#include <begin_vertex>',
         wind
           ? `#include <begin_vertex>
-float wH = max(0.0, position.y - 0.55);
+float wH = max(0.0, position.y - ${windBase.toFixed(2)});
 if (wH > 0.0) {
   vec4 wp0 = modelMatrix * vec4(position, 1.0);
   #ifdef USE_INSTANCING
     wp0 = modelMatrix * instanceMatrix * vec4(position, 1.0);
   #endif
   float phase = wp0.x * 0.45 + wp0.z * 0.35 + uWindTime * 2.2;
-  transformed.x += sin(phase) * uWindAmp * min(2.2, wH * 0.35);
-  transformed.z += cos(phase * 0.85) * uWindAmp * 0.65 * min(2.2, wH * 0.35);
+  transformed.x += sin(phase) * uWindAmp * min(2.2, wH * ${windScale.toFixed(2)});
+  transformed.z += cos(phase * 0.85) * uWindAmp * 0.65 * min(2.2, wH * ${windScale.toFixed(2)});
 }`
           : '#include <begin_vertex>'
       )
@@ -112,12 +112,13 @@ if (uOn > 0.5 && vGwW.y > 0.75) {
 #include <dithering_fragment>`
       );
   };
-  m.customProgramCacheKey = () => (wind ? 'gw-lit-wind-v2' : 'gw-lit-v2');
+  m.customProgramCacheKey = () => (wind ? `gw-lit-wind-${windBase}-${windScale}-v2` : 'gw-lit-v2');
   return m;
 }
 
 export const MAT_LIT = createLitMaterial({ wind: false });
 export const MAT_FOLIAGE = createLitMaterial({ wind: true, roughness: 0.88 });
+export const MAT_GRASS = createLitMaterial({ wind: true, windBase: 0.03, windScale: 0.72, roughness: 0.92 });
 export const MAT_LOOTED = createLitMaterial({ wind: false, color: 0x6a6a6a, roughness: 0.95 });
 export const MAT_GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: true });
 
@@ -258,6 +259,7 @@ export function bakeProps(scene3, meta, tag) {
     const cols = mm ? (mm.collider || []).map(([x, y, r]) => [x, -y, r]) : (PROP_COLLIDERS[node.name] || []);
     const tags = (mm && mm.tags) || [];
     const isWind = tag === 'nature' && tags.some((tg) => tg === 'tree' || tg === 'grass' || tg === 'bush' || tg === 'plant');
+    const isShort = tag === 'nature' && !tags.includes('tree') && tags.some((tg) => tg === 'grass' || tg === 'bush' || tg === 'plant');
     const t = {
       name: node.name,
       lit,
@@ -267,6 +269,7 @@ export function bakeProps(scene3, meta, tag) {
       tags,
       pack: tag,
       wind: isWind,
+      shortGrass: isShort,
     };
     const lamp = node.getObjectByName('Lamp_Light');
     if (lamp) t.lamp = lamp.position.clone();
@@ -533,8 +536,10 @@ export async function loadAssets(onProgress) {
 
   // Stage 2: Background stream heavy exterior packs (buildings + vehicles)
   _extendedPromise = (async () => {
-    const [bldgG, vehG] = await Promise.all([loadGLB('buildings', true, false), loadGLB('vehicles', true, false)]);
+    const bldgG = await loadGLB('buildings', true, false);
     if (bldgG) bakeProps(bldgG.scene, await loadMeta('buildings'), 'buildings');
+    await new Promise((r) => setTimeout(r, 40));
+    const vehG = await loadGLB('vehicles', true, false);
     if (vehG) bakeProps(vehG.scene, await loadMeta('vehicles'), 'vehicles');
     A.extendedReady = true;
   })();
