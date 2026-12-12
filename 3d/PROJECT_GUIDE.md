@@ -159,6 +159,8 @@ office, mine tunnel vault (+1). Roofs cut away when you enter; closed rooms stay
 10. Background Blender/audio agents can hit rate limits: resume the same agent with SendMessage, never spawn duplicates.
 11. Another AI may push to the same branch: fetch first, never force-push over its work.
 12. Report honestly what was tested and what was not.
+13. One thrown error inside `frame()` freezes the whole game every frame (a missing `lerp` import in the heartbeat sound froze players at low HP; a `const` used before its line in the zombie loop did the same). Before every push run ESLint with `no-undef` and `no-use-before-define` (variables) over `3d/src`, and test low HP + combat in the browser.
+14. Combat 2.1: zombies wind up each swing (`ATK` table in ai/zombies.js) and only hit if you are still in reach and in front; walkers can grab (`S.grab`, mash attack/act/dodge or shove); runners lunge and stumble if they miss; zombies spawn and wake in packs (`gid`) and flank. Every swing costs stamina (`CFG.swingStamina`), hits cause hit-stop, knockback and stagger; shove = `CFG.shoveCost`.
 
 ## 9. How Fares wants us to work
 

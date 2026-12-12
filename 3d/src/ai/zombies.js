@@ -54,6 +54,30 @@ const alerts = Array.from({ length: 10 }, () => {
   return { sp, t: 0, z: null };
 });
 
+// ---- packs: zombies that spawn or stand together share one group id, wander together and wake together
+let nextGid = 1;
+export function newGroupId() { return nextGid++; }
+export function groupMates(z, radius = 16) {
+  if (!z.gid) return [];
+  return zombies.filter((o) => o !== z && o.gid === z.gid && o.state !== 'dead' && o.state !== 'rising' && Math.hypot(o.x - z.x, o.z - z.z) < radius);
+}
+function groupLeader(z) {
+  if (!z.gid) return null;
+  return zombies.find((o) => o.gid === z.gid && o.state !== 'dead' && o.state !== 'rising') || null;
+}
+let groupT = 0;
+function groupLoners() { // zombies placed by hand in a region become packs if they stand close
+  for (const z of zombies) {
+    if (z.gid || z.raider || z.def.boss || z.state === 'dead') continue;
+    const near = zombies.find((o) => o !== z && !o.raider && !o.def.boss && o.state !== 'dead' && Math.hypot(o.x - z.x, o.z - z.z) < 9);
+    if (near) { if (!near.gid) near.gid = newGroupId(); z.gid = near.gid; }
+    else z.gid = -1; // a true loner: checked once
+  }
+}
+// how long each type winds up a swing, and the gap after it: the swing only lands if you are still in reach
+const ATK = { walker: [0.55, 0.8], runner: [0.38, 0.65], screamer: [0.6, 0.9], bloater: [0.7, 1.0], worker: [0.6, 0.85], soldier: [0.5, 0.75], stalker: [0.36, 0.6], brute: [0.75, 1.0], garage_boss: [0.7, 0.9], bunker_boss: [0.6, 0.85] };
+const GRABBERS = { walker: 0.2, worker: 0.22, soldier: 0.16, bloater: 0.12 };
+
 export function showAlert(z) {
   const a = alerts.find((q) => q.t <= 0);
   if (!a) return;
@@ -118,9 +142,10 @@ export function setZState(z, st, sfx) {
     zPlay(z, 'Attack', true, 0.12);
     if (sfx && sfx.zattack) sfx.zattack(z.x, z.z);
     z.atkT = 0;
-  } else if (st === 'idle' || st === 'rising' || st === 'stunned' || st === 'scream_windup' || st === 'charge_windup') {
+    z.swung = false;
+  } else if (st === 'idle' || st === 'rising' || st === 'stunned' || st === 'scream_windup' || st === 'charge_windup' || st === 'lunge_windup' || st === 'grab') {
     zPlay(z, 'Idle');
-  } else if ((st === 'chase' || st === 'charge') && z.acts.Run && (z.def.run || z.horde || st === 'charge')) {
+  } else if ((st === 'chase' || st === 'charge' || st === 'lunge') && z.acts.Run && (z.def.run || z.horde || st === 'charge' || st === 'lunge')) {
     zPlay(z, 'Run');
   } else {
     zPlay(z, 'Walk');
@@ -221,6 +246,11 @@ export function createZombie(type, x, z, state = 'idle', sfx = null) {
     stunT: 0,
     swellT: 0,
     trapSlowT: 0,
+    staggerT: 0,
+    kbx: 0,
+    kbz: 0,
+    gid: 0,
+    flank: Math.random() < 0.5 ? -1 : 1,
     hiddenInRoom: false,
     killMe: null,
   };
@@ -251,6 +281,7 @@ export function removeZombie(z) {
 export function clearAllZombies() {
   for (const z of [...zombies]) removeZombie(z);
   corpses.length = 0;
+  S.grab = null;
 }
 
 function zFlash(z, r, g, b) {
@@ -258,10 +289,15 @@ function zFlash(z, r, g, b) {
 }
 
 export function awareZombie(z, sfx) {
-  if (z.state === 'chase' || z.state === 'attack' || z.state === 'dead' || z.state === 'rising' || z.state === 'charge' || z.state === 'charge_windup') return;
+  if (z.state === 'chase' || z.state === 'attack' || z.state === 'dead' || z.state === 'rising' || z.state === 'charge' || z.state === 'charge_windup' || z.state === 'grab' || z.state === 'lunge' || z.state === 'lunge_windup') return;
   setZState(z, 'chase', sfx);
   showAlert(z);
   if (sfx && Math.random() < 0.65) sfx.growl(z.x, z.z);
+  // the whole pack hears it
+  for (const o of groupMates(z, 18)) {
+    if (o.state === 'chase' || o.state === 'attack' || o.state === 'charge' || o.state === 'charge_windup' || o.state === 'grab' || o.state === 'lunge' || o.state === 'lunge_windup') continue;
+    o.wakeT = 0.25 + Math.random() * 0.6; // a beat later, so it reads as a reaction
+  }
 }
 
 export function makeNoise(x, z, radius, ring = true, spawnRingFn = null, sfx = null) {
@@ -298,9 +334,19 @@ export function damageZombie(z, dmg, dx, dz, opts = {}, deps = {}) {
   z.hp -= finalDmg;
 
   const l = Math.hypot(dx, dz) || 1;
-  z.x += (dx / l) * knock;
-  z.z += (dz / l) * knock;
+  const heavyBody = z.def.boss ? 0.25 : z.def.charger ? 0.45 : 1;
+  const push = (knock * 7 + 2.4) * heavyBody * (crit ? 1.4 : 1);
+  z.kbx = (dx / l) * push;
+  z.kbz = (dz / l) * push;
+  if (z.state !== 'charge') {
+    const st = (crit ? 0.75 : finalDmg >= 4.5 ? 0.5 : 0.3) * heavyBody;
+    z.staggerT = Math.max(z.staggerT || 0, st);
+    if (z.state === 'attack') z.atkT = 0; // a hit breaks the swing
+    if (z.state === 'lunge_windup') setZState(z, 'chase', sfx);
+    if (z.state === 'grab') releaseGrab(z, sfx, true);
+  }
   z.flashT = 0.12;
+  addDecal(z.x - (dx / l) * 0.3, z.z - (dz / l) * 0.3, 0.35 + Math.random() * 0.35);
 
   if (armor > 0.3 && !blunt && !crit) {
     burst(z.x, 1.35, z.z, 5, 0xffd27a, 3, 2.5);
@@ -330,7 +376,15 @@ export function damageZombie(z, dmg, dx, dz, opts = {}, deps = {}) {
   }
 }
 
+export function releaseGrab(z, sfx, shoved = false) {
+  if (S.grab && S.grab.z === z) S.grab = null;
+  if (z.state === 'dead') return;
+  z.staggerT = Math.max(z.staggerT || 0, shoved ? 1.0 : 0.6);
+  setZState(z, 'chase', sfx);
+}
+
 export function killZombie(z, deps = {}) {
+  if (S.grab && S.grab.z === z) S.grab = null;
   const { sfx, addXpFn, onBossKill, addDropFn, toast } = deps;
   if (z.state === 'dead') return;
 
@@ -388,6 +442,10 @@ function moveZ(z, tx, tz, speed, dt, face = true) {
 export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings, deps) {
   const { hurtPlayerFn, makeNoiseFn, sfx, toast, spawnZombieFn } = deps;
   const sightMul = getWeatherSightMultiplier() * (S.crouching ? CFG.crouchSightMult : 1.0);
+  let chasers = 0;
+  for (const o of zombies) if ((o.state === 'chase' || o.state === 'attack') && Math.abs(o.x - player.x) + Math.abs(o.z - player.z) < 12) chasers++;
+  groupT -= dt;
+  if (groupT <= 0) { groupT = 1.5; groupLoners(); }
 
   for (const z of zombies) {
     z.killMe = () => killZombie(z, deps);
@@ -395,6 +453,7 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
 
     if (z.trapSlowT > 0) z.trapSlowT = Math.max(0, z.trapSlowT - dt);
     if (z.cdSpecial > 0) z.cdSpecial -= dt;
+    if (z.lungeCd > 0) z.lungeCd -= dt;
     if (z.flashT > 0) {
       z.flashT -= dt;
       const f = Math.max(0, z.flashT / 0.12);
@@ -435,9 +494,24 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
       continue;
     }
 
+    const night = SKY.dark > 0.6;
+    // knocked back / staggered: slide with the blow and do nothing else
+    if (z.kbx || z.kbz) {
+      z.x += z.kbx * dt; z.z += z.kbz * dt;
+      const f = Math.max(0, 1 - dt * 7);
+      z.kbx *= f; z.kbz *= f;
+      if (Math.abs(z.kbx) + Math.abs(z.kbz) < 0.05) { z.kbx = 0; z.kbz = 0; }
+    }
+    if (z.staggerT > 0) {
+      z.staggerT -= dt;
+      if (z.cur) z.cur.timeScale = 0.35;
+      if (z.staggerT <= 0 && (z.state === 'idle' || z.state === 'wander' || z.state === 'investigate')) awareZombie(z, sfx);
+      continue;
+    }
+    if (z.wakeT > 0) { z.wakeT -= dt; if (z.wakeT <= 0) awareZombie(z, sfx); }
+
     // Senses (stealth crouch & weather reduce detection dramatically, closed rooms block sight!)
-    if (z.state !== 'chase' && z.state !== 'attack' && z.state !== 'scream_windup' && z.state !== 'charge_windup' && z.state !== 'charge' && z.state !== 'stunned' && S.running && !S.over && !z.hiddenInRoom) {
-      const night = SKY.dark > 0.6;
+    if (z.state !== 'chase' && z.state !== 'attack' && z.state !== 'scream_windup' && z.state !== 'charge_windup' && z.state !== 'charge' && z.state !== 'stunned' && z.state !== 'grab' && z.state !== 'lunge' && z.state !== 'lunge_windup' && S.running && !S.over && !z.hiddenInRoom) {
       const sr = z.def.sight * (night ? 0.78 : 1.0) * sightMul + (S.torch && SKY.dark > 0.4 ? 3.5 : 0);
       if (d < sr) {
         if (d < (S.crouching ? 1.5 : 2.8)) {
@@ -469,8 +543,10 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
     switch (z.state) {
       case 'idle':
         if (z.stateT > 2.4 + (z.wob % 2)) {
-          const a = Math.random() * 6.28, r = 3 + Math.random() * 6;
-          [z.tx, z.tz] = clampWorldPos(z.x + Math.cos(a) * r, z.z + Math.sin(a) * r, bounds, 1.2);
+          const lead = groupLeader(z);
+          const a = Math.random() * 6.28, r = lead && lead !== z ? 1.5 + Math.random() * 2.5 : 3 + Math.random() * 6;
+          const cx = lead && lead !== z ? lead.x : z.x, cz = lead && lead !== z ? lead.z : z.z;
+          [z.tx, z.tz] = clampWorldPos(cx + Math.cos(a) * r, cz + Math.sin(a) * r, bounds, 1.2);
           setZState(z, 'wander', sfx);
         }
         break;
@@ -585,12 +661,23 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
           break;
         }
 
+        if (z.def.run && !(z.lungeCd > 0) && d > 2.6 && d < 6 && !z.hiddenInRoom && !lightSlow) {
+          z.windupT = 0;
+          setZState(z, 'lunge_windup', sfx);
+          break;
+        }
         if (d < reach) {
           setZState(z, 'attack', sfx);
           break;
         }
-        const chaseSpd = (lightSlow ? 1.8 : z.def.speed) * (z.horde ? 1.06 : 1.0);
-        moveZ(z, player.x, player.z, chaseSpd, dt);
+        const chaseSpd = (lightSlow ? 1.8 : z.def.speed) * (z.horde ? 1.06 : 1.0) * (night ? 1.08 : 1.0);
+        // packs spread out and come at you from the sides instead of queuing in a line
+        let tx = player.x, tz = player.z;
+        if (chasers > 1 && d < 8 && d > reach + 0.4) {
+          const off = Math.min(2.4, (d - 1) * 0.55) * z.flank;
+          tx += (-dz / d) * off; tz += (dx / d) * off;
+        }
+        moveZ(z, tx, tz, chaseSpd, dt);
         if (d > 34 && !z.horde && !z.raider) {
           z.lostT += dt;
           if (z.lostT > 5) {
@@ -604,16 +691,74 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
         }
         break;
       }
-      case 'attack':
-        z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
-        if (d > reach + 0.65) {
-          setZState(z, 'chase', sfx);
-          break;
-        }
+      case 'attack': {
+        const [wind, rec] = ATK[z.type] || ATK.walker;
         z.atkT += dt;
-        if (z.atkT > 0.38) {
-          z.atkT = -0.52;
-          if (S.running && hurtPlayerFn) hurtPlayerFn(z.def.dmg, z.type);
+        if (z.atkT < wind * 0.7) z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 9); // locks on late in the swing: step aside to dodge it
+        if (z.atkT > 0 && z.atkT < wind) { const k = z.atkT / wind; zFlash(z, 0.55 * k, 0.12 * k, 0.02); z.fl = true; }
+        if (z.atkT <= 0 && d > reach + 0.65) { setZState(z, 'chase', sfx); break; }
+        if (z.atkT >= wind && !z.swung) {
+          z.swung = true;
+          const fx = Math.sin(z.yaw), fz = Math.cos(z.yaw);
+          const facing = (fx * dx + fz * dz) / d;
+          if (d < reach + 0.3 && facing > 0.35 && S.running) {
+            const grabP = (GRABBERS[z.type] || 0) * (night ? 1.4 : 1);
+            if (!S.grab && !S.dodging && Math.random() < grabP) {
+              S.grab = { z, prog: 0, t: 0 };
+              setZState(z, 'grab', sfx);
+              if (sfx && sfx.growl) sfx.growl(z.x, z.z);
+              break;
+            }
+            if (hurtPlayerFn) hurtPlayerFn(z.def.dmg, z.type);
+          } else if (sfx && sfx.swing) sfx.swing(); // whiff
+        }
+        if (z.atkT >= wind + rec) {
+          z.atkT = 0; z.swung = false;
+          if (z.acts.Attack) { z.acts.Attack.reset().play(); }
+          if (sfx && sfx.zattack && Math.random() < 0.5) sfx.zattack(z.x, z.z);
+          if (d > reach + 0.3) setZState(z, 'chase', sfx);
+        }
+        break;
+      }
+      case 'grab': {
+        // holds you in front of it and bites until you break free
+        if (!S.grab || S.grab.z !== z) { releaseGrab(z, sfx); break; }
+        z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 12);
+        const hold = z.r + player.r + 0.05;
+        z.x = player.x - (dx / d) * hold; z.z = player.z - (dz / d) * hold;
+        S.grab.t += dt;
+        S.grab.prog = Math.max(0, S.grab.prog - dt * 0.3);
+        z.atkT += dt;
+        if (z.atkT > 0.9) { z.atkT = 0; if (hurtPlayerFn) hurtPlayerFn(Math.max(3, z.def.dmg * 0.35), 'grab'); }
+        if (S.grab.prog >= 1) { releaseGrab(z, sfx, true); z.kbx = (-dx / d) * 5; z.kbz = (-dz / d) * 5; }
+        else if (S.grab.t > 3.6) { if (hurtPlayerFn) hurtPlayerFn(z.def.dmg * 0.8, 'grab'); releaseGrab(z, sfx); }
+        break;
+      }
+      case 'lunge_windup':
+        z.windupT += dt;
+        z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
+        { const k = z.windupT / 0.42; zFlash(z, 0.7 * k, 0.25 * k, 0.05); z.fl = true; }
+        if (z.cur) z.cur.timeScale = 0.3;
+        if (z.windupT >= 0.42) {
+          z.chargeDx = Math.sin(z.yaw); z.chargeDz = Math.cos(z.yaw);
+          z.chargeT = 0.36; z.lungeHit = false;
+          setZState(z, 'lunge', sfx);
+          if (sfx && sfx.growl) sfx.growl(z.x, z.z);
+        }
+        break;
+      case 'lunge':
+        z.chargeT -= dt;
+        z.x += z.chargeDx * 11 * dt; z.z += z.chargeDz * 11 * dt;
+        if (z.cur) z.cur.timeScale = 1.8;
+        if (!z.lungeHit && d < z.r + player.r + 0.3) {
+          z.lungeHit = true;
+          if (hurtPlayerFn) hurtPlayerFn(z.def.dmg * 1.2, z.type);
+          z.chargeT = 0;
+        }
+        if (z.chargeT <= 0) {
+          z.lungeCd = 4 + Math.random() * 2;
+          if (!z.lungeHit) { z.stunT = 0.9; setZState(z, 'stunned', sfx); } // missed: stumbles, your chance
+          else setZState(z, 'chase', sfx);
         }
         break;
     }

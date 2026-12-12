@@ -35,9 +35,9 @@ import { updateSiegeRaids, startSiegeRaid } from './base/raids.js';
 import { applyIncomingPlayerDamage, updateInjuries, getEffectiveMaxStamina, getSprintMultiplier } from './combat/injuries.js';
 import {
   burst, updateParts, addDecal, updateDecals, updateGasClouds, updateSlash,
-  updateProjectiles, triggerDodge, useActiveWeapon,
+  updateProjectiles, triggerDodge, useActiveWeapon, shove,
 } from './combat/combat.js';
-import { zombies, createZombie, removeZombie, damageZombie, makeNoise, updateZombies, updateAlerts } from './ai/zombies.js';
+import { zombies, createZombie, removeZombie, damageZombie, makeNoise, updateZombies, updateAlerts, newGroupId } from './ai/zombies.js';
 import { wildlife, damageAnimal, updateWildlife } from './ai/wildlife.js';
 import { dogRuntime, rescueCompanionDog, updateCompanion, spawnCompanionForRegion } from './ai/companion.js';
 import { NDEF, REGIONS, EVENT_TEMPLATES, getRegionSpec } from './world/regions.js';
@@ -1042,6 +1042,25 @@ function selectWeaponSlot(slotName) {
   sfx.click();
 }
 
+// ---- grabbed by a zombie: mash attack / action / dodge to break free, or shove
+function struggle() {
+  if (!S.grab) return;
+  S.grab.prog += 0.2;
+  S.shake = Math.min(0.5, S.shake + 0.06);
+  sfx.click();
+}
+function doShove() { if (interactive()) shove(player, input, zombies, sfx, toast); }
+function updateGrabUI() {
+  if (S.grab && (S.over || S.sleep || !zombies.includes(S.grab.z) || S.grab.z.state !== 'grab')) S.grab = null; // never leave you held by nothing
+  const el = $('grabUI');
+  if (!el) return;
+  const on = !!S.grab;
+  el.classList.toggle('on', on);
+  if (on) el.querySelector('i').style.transform = `scaleX(${clamp(S.grab.prog, 0, 1)})`;
+  const sb = $('btnShove');
+  if (sb) sb.classList.toggle('cool', (S.shoveCd || 0) > 0 || S.stamina < CFG.shoveCost);
+}
+
 // ---- Ambient region zombie population
 function updatePopulation(dt) {
   S.popT -= dt;
@@ -1058,11 +1077,20 @@ function updatePopulation(dt) {
       const z = (Math.random() * 2 - 1) * hd;
       if (Math.hypot(x - player.x, z - player.z) < 22) continue;
       if (S.regionId === 'camp' && Math.hypot(x, z) < 28) continue;
-      let t = 'walker';
-      const r = Math.random();
-      if ((S.phase === 'night' || S.floorId !== 'surface') && (activeSpec.skulls || 0) >= 2 && r < 0.16) t = 'stalker';
-      else if (r < 0.35 && (activeSpec.skulls || 0) >= 1) t = 'runner';
-      createZombie(t, x, z, 'wander', sfx);
+      // zombies come in packs: bigger in dangerous regions and at night
+      const sk = activeSpec.skulls || 1;
+      const size = Math.min(cap - alive, 2 + Math.floor(Math.random() * (1 + sk)) + (S.phase === 'night' ? 2 : 0));
+      const gid = newGroupId();
+      for (let k = 0; k < Math.max(1, size); k++) {
+        let t = 'walker';
+        const r = Math.random();
+        if ((S.phase === 'night' || S.floorId !== 'surface') && sk >= 2 && r < 0.12) t = 'stalker';
+        else if (r < 0.3 && sk >= 1) t = 'runner';
+        else if (r < 0.38 && sk >= 2.5) t = 'worker';
+        const a = Math.random() * 6.28, rr = Math.random() * 3.2;
+        const zb = createZombie(t, x + Math.cos(a) * rr, z + Math.sin(a) * rr, 'wander', sfx);
+        if (zb) zb.gid = gid;
+      }
       break;
     }
   }
@@ -1073,6 +1101,8 @@ const aimAssist = () => SET.aim || Q.has('auto');
 function updatePlayer(dt) {
   const p = player;
   if (S.dodgeCd > 0) S.dodgeCd -= dt;
+  if (S.shoveCd > 0) S.shoveCd -= dt;
+  updateGrabUI();
 
   // Dodge Roll movement
   if (S.dodging) {
@@ -1113,11 +1143,14 @@ function updatePlayer(dt) {
     else if (ml >= RUN_AT) gait = 2;
     else gait = 1;
   }
+  if (S.grab) gait = 0; // held by a zombie: you can't walk away
   const wantSprint = gait === 3;
   const maxStam = getEffectiveMaxStamina();
   if (wantSprint) {
     S.stamina = Math.max(0, S.stamina - CFG.sprintStaminaDrain * dt);
     if (S.stamina <= 0) { S.exhausted = true; toast(tr('انقطع نفسك! امشِ شوي', 'Out of breath! Walk for a bit'), 'bad'); }
+  } else if (S.stamDelay > 0) {
+    S.stamDelay -= dt;
   } else {
     const regenRate = CFG.staminaRegen * (gait === 2 ? 0.45 : 1) * (S.stewBuffT > 0 ? 1.25 : 1.0) * (S.perks.includes('perk_artisan') ? 1.25 : 1.0);
     S.stamina = Math.min(maxStam, S.stamina + regenRate * dt);
@@ -1183,7 +1216,10 @@ function updatePlayer(dt) {
   p.cd -= dt;
   S.jamT -= dt;
 
-  if (firing && p.cd <= 0 && S.jamT <= 0 && !S.over) {
+  if (S.grab) { // every new press of attack struggles free a bit
+    if (firing && !input.wasFiring) struggle();
+    input.wasFiring = firing;
+  } else if (firing && p.cd <= 0 && S.jamT <= 0 && !S.over) {
     useActiveWeapon(player, input, zombies, wildlife, barrels, combatDeps);
     renderSlots(selectWeaponSlot, useItem);
   }
@@ -1227,6 +1263,8 @@ function applyLang() {
   $('lGear').textContent = tr('الإعدادات', 'Settings');
   $('btnCrouch').textContent = t.crouch;
   $('btnDodge').textContent = t.dodge;
+  $('btnShove').textContent = tr('دفع', 'Shove');
+  $('grabT').textContent = tr('زومبي ماسكك! اضغط بسرعة أو ادفعه', 'Grabbed! Mash attack or shove');
   $('btnSwap').textContent = t.swap;
 
   const saved = hasSave();
@@ -1372,6 +1410,7 @@ addEventListener('keydown', (e) => {
   unlockAudio();
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.sprint = true;
   if (e.code === 'Space') { e.preventDefault(); triggerDodge(player, input, sfx, toast); }
+  else if (e.code === 'KeyG') doShove();
   else if (e.code === 'KeyC') { S.crouching = !S.crouching; updateHudVitals(); sfx.click(); }
   else if (e.code === 'KeyE') { if (P.fn) closePanel(); else if (S.buildMode) onPlaceBuild(); else doAct(); }
   else if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); if (P.fn === pBagModal) closePanel(); else { resetBagSelection(); openPanel(pBagModal); } }
@@ -1448,9 +1487,10 @@ onTap($('btnBuild'), () => { unlockAudio(); if (interactive()) toggleBuildMode()
 onTap($('btnMap'), () => { unlockAudio(); if (interactive()) { P.fn === pWorldMap ? closePanel() : openPanel(pWorldMap); } });
 onTap($('miniWrap'), () => { unlockAudio(); if (interactive()) openPanel(pWorldMap); });
 onTap($('btnCrouch'), () => { unlockAudio(); if (interactive()) { S.crouching = !S.crouching; updateHudVitals(); sfx.click(); } });
-onTap($('btnDodge'), () => { unlockAudio(); if (interactive()) triggerDodge(player, input, sfx, toast); });
+onTap($('btnDodge'), () => { unlockAudio(); if (S.grab) { struggle(); return; } if (interactive()) triggerDodge(player, input, sfx, toast); });
+onTap($('btnShove'), () => { unlockAudio(); doShove(); });
 onTap($('btnSwap'), () => { unlockAudio(); if (interactive()) selectWeaponSlot(S.activeHand === 'primary' ? 'secondary' : 'primary'); });
-onTap($('btnAct'), () => { unlockAudio(); doAct(); });
+onTap($('btnAct'), () => { unlockAudio(); if (S.grab) { struggle(); return; } doAct(); });
 
 if (/\/3d\/(index\.html)?$/.test(location.pathname)) {
   $('btnMenu').style.display = '';
@@ -1635,6 +1675,7 @@ window.__gw = {
   item: (id, n = 1) => { const a = bagAdd(id, n); updateHudVitals(); return a; },
   give: (id) => smartReceiveEquipment({ t: WDEF[id] ? 'weapon' : ADEF[id] && ADEF[id].slot === 'pack' ? 'pack' : 'armor', id, n: 1 }, toast, onGearChanged),
   rescueDog: () => { S.companion.rescued = true; spawnCompanionForRegion(S.regionId, S.floorId, player); updateHudVitals(); },
+  shove: () => doShove(), struggle: () => struggle(),
   unlockAll: () => {
     S.level = 20; S.skillPoints = 10;
     S.unlockedRegions = Object.keys(REGIONS);

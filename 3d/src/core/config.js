@@ -44,6 +44,10 @@ export function saveSet() {
 
 export const CFG = {
   // Movement & Stamina
+  swingStamina: 5, // each melee swing
+  shoveCost: 14,
+  shoveCd: 1.1,
+  staminaRegenDelay: 0.7, // stamina waits this long after a swing/shove before refilling
   walkSlow: 1.3, // gentle stick push
   walkMax: 2.7, // just below the run threshold
   walkSpeed: 4.4, // run (firm push / WASD)

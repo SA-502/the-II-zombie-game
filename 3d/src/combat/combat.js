@@ -437,8 +437,12 @@ export function useActiveWeapon(player, input, zombies, wildlife, barrels, deps)
     return;
   }
 
-  // Melee attack (with stealth backstab bonus!)
-  player.cd = d.rate;
+  // Melee attack (with stealth backstab bonus!) - every swing costs stamina; out of breath = weak, slow swings
+  const swingCost = CFG.swingStamina * (d.blunt ? 1.3 : 1) * (d.rate > 0.7 ? 1.4 : 1);
+  const tired = S.stamina < swingCost;
+  S.stamina = Math.max(0, S.stamina - swingCost);
+  S.stamDelay = CFG.staminaRegenDelay;
+  player.cd = d.rate * (tired ? 1.6 : 1);
   player.swingT = 0;
   if (sfx && sfx.swing) sfx.swing();
   if (pActionFn) pActionFn(player, 'Swing', false, Math.max(0.85, 0.6 / d.rate));
@@ -464,7 +468,9 @@ export function useActiveWeapon(player, input, zombies, wildlife, barrels, deps)
         isCrit = true;
         critAny = true;
       }
-      damageZombieFn(z, dmg, dx, dz, { blunt: !!d.blunt, fire: !!d.fireLight, knock: d.knock, crit: isCrit, silent: S.crouching });
+      if (!isCrit && (z.state === 'stunned' || z.staggerT > 0.15) && Math.random() < 0.5) { dmg *= 1.5; isCrit = true; critAny = true; } // punish an off-balance zombie
+      if (tired) dmg *= 0.5;
+      damageZombieFn(z, dmg, dx, dz, { blunt: !!d.blunt, fire: !!d.fireLight, knock: tired ? (d.knock || 0.2) * 0.4 : d.knock, crit: isCrit, silent: S.crouching });
       hits++;
     }
   }
@@ -492,12 +498,49 @@ export function useActiveWeapon(player, input, zombies, wildlife, barrels, deps)
 
   if (hits) {
     if (sfx && sfx.thud) sfx.thud(player.x, player.z);
-    S.shake = Math.min(0.55, S.shake + (critAny ? 0.16 : 0.08 * hits));
-    if (critAny || w.id === 'sledgehammer' || w.id === 'machete') S.hitStop = 0.045;
+    S.shake = Math.min(0.6, S.shake + (critAny ? 0.22 : 0.1 + 0.05 * hits));
+    S.hitStop = critAny ? 0.09 : (d.blunt || d.rate > 0.7) ? 0.065 : 0.045; // every connecting hit freezes a beat
+  } else if (tired && toastFn && S.t - (S.tiredMsgT || 0) > 3) {
+    S.tiredMsgT = S.t; toastFn(tr('تعبان! ضرباتك ضعيفة، خذ نفس', 'Exhausted! Your swings are weak'), 'bad');
   }
 
   showSlash(w.id, d, aim, critAny ? 0xffc24d : d.fireLight ? 0xff8a3c : 0xffffff);
   if (makeNoiseFn) makeNoiseFn(player.x, player.z, S.crouching ? d.noise * 0.5 : d.noise, false);
   S.heat += d.heat;
   if (w.item) wearEquipmentItem(w.item, d.tool ? 1 : 1, toastFn, onGearChanged);
+}
+
+
+// Shove: knocks everyone in front of you back and off balance, breaks a grab. No damage, costs stamina.
+export function shove(player, input, zombies, sfx, toastFn) {
+  if (!player || S.sleep || S.emerge || (S.shoveCd || 0) > 0) return false;
+  if (S.stamina < CFG.shoveCost) {
+    if (toastFn) toastFn(tr('اللياقة ما تكفي للدفع', 'Not enough stamina to shove'), 'bad');
+    return false;
+  }
+  S.stamina -= CFG.shoveCost;
+  S.stamDelay = CFG.staminaRegenDelay;
+  S.shoveCd = CFG.shoveCd;
+  const aim = Math.atan2(input.ax, input.az);
+  let n = 0;
+  for (const z of zombies) {
+    if (z.state === 'dead' || z.state === 'rising' || z.hiddenInRoom) continue;
+    const dx = z.x - player.x, dz = z.z - player.z, dist = Math.hypot(dx, dz) || 1;
+    const grabbed = S.grab && S.grab.z === z;
+    if (!grabbed && (dist > 2.3 + z.r || Math.abs(angDiff(aim, Math.atan2(dx, dz))) > 1.15)) continue;
+    const heavy = z.def.boss ? 0.2 : z.def.charger ? 0.4 : 1;
+    z.kbx = (dx / dist) * 10 * heavy; z.kbz = (dz / dist) * 10 * heavy;
+    z.staggerT = Math.max(z.staggerT || 0, 1.0 * heavy + 0.2);
+    if (z.state === 'attack') z.atkT = 0;
+    if (z.state === 'lunge_windup' || z.state === 'grab') { z.state = 'chase'; }
+    n++;
+  }
+  if (S.grab) S.grab = null;
+  if (sfx && sfx.swing) sfx.swing();
+  if (n && sfx && sfx.thud) sfx.thud(player.x, player.z);
+  S.shake = Math.min(0.6, S.shake + 0.18);
+  if (n) S.hitStop = 0.05;
+  burst(player.x + Math.sin(aim) * 1.1, 0.9, player.z + Math.cos(aim) * 1.1, 8, 0xd8c39a, 4, 1.5);
+  showSlash('shove', { reach: 2.1, arc: 130 }, aim, 0xd8c39a);
+  return true;
 }

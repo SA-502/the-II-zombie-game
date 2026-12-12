@@ -536,6 +536,21 @@
     #obj { top: calc(max(8px, env(safe-area-inset-top)) + 84px); max-width: 160px; }
     #clock { top: calc(max(8px, env(safe-area-inset-top)) + 172px); }
   }
+
+  #btnShove { border-color: rgba(216,195,154,.55); }
+  #btnShove.cool { opacity: .45; }
+  #grabUI { position: fixed; left: 50%; top: 58%; transform: translate(-50%, 0) scale(.9); z-index: 6; pointer-events: none; opacity: 0; transition: opacity .12s, transform .12s;
+    background: rgba(90,10,10,.82); border: 1.5px solid #ff6b5b; border-radius: 14px; padding: 8px 14px; text-align: center; color: #fff; font-weight: 800; font-size: 14px; }
+  #grabUI.on { opacity: 1; transform: translate(-50%, 0) scale(1); animation: grabShake .18s infinite; }
+  #grabUI .gbar { margin-top: 6px; height: 7px; border-radius: 5px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #grabUI .gbar i { display: block; height: 100%; background: #ffd35a; transform-origin: left; transform: scaleX(0); }
+  @keyframes grabShake { 50% { margin-left: 2px; } }
+
+  /* right column: vitals card then the objective, stacked so a taller card never hides the objective */
+  #rightCol { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  [dir=ltr] #rightCol { right: auto; left: max(10px, env(safe-area-inset-left)); align-items: flex-start; }
+  #rightCol #vit, #rightCol #obj { position: static; top: auto; right: auto; left: auto; }
+  #vit .badges { flex-wrap: wrap; justify-content: flex-end; }
 </style>
 </head>
 <body>
@@ -544,6 +559,7 @@
 <div id="hurt"></div>
 
 <div id="hud">
+  <div id="rightCol">
   <div id="vit" class="glass">
     <div class="vrow hp"><i class="vico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.3h.9C12.1 6.1 13.6 5 15.6 5 19 5 21.1 8.4 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg></i><div class="vbar"><i id="hpFill" class="bar-fill"></i></div><b id="hpNum">100</b><span id="tHp" class="sr">الصحة</span></div>
     <div class="vrow st"><i class="vico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h6L9.8 22 19 9.8h-6z"/></svg></i><div class="vbar thin"><i id="stamFill" class="bar-fill"></i></div><b id="stamNum">100</b><span id="tStam" class="sr">اللياقة</span></div>
@@ -555,6 +571,7 @@
     </div>
   </div>
   <div id="obj"><span id="objT">المهمة</span><span id="objS">...</span></div>
+  </div>
 
   <div id="clock" class="glass">
     <div id="clockLine"><b id="clockTime">07:30</b><span class="dot"></span><span><span id="tDay">اليوم</span> <b id="dayNo">1</b></span><span id="phase" class="tag">النهار</span><span id="weatherTag" class="tag">صحو</span><span id="raidTag" class="tag"></span></div>
@@ -584,6 +601,7 @@
 <div class="thumb-right">
   <div class="t-row">
     <button class="t-fab" id="btnSwap">تبديل</button>
+    <button class="t-fab" id="btnShove">دفع</button>
     <button class="t-fab" id="btnDodge">مراوغة</button>
   </div>
   <div class="t-row">
@@ -591,6 +609,7 @@
   </div>
 </div>
 
+<div id="grabUI"><span id="grabT">زومبي ماسكك!</span><div class="gbar"><i></i></div></div>
 <div id="slots"></div>
 <div id="buildBar"></div>
 <div id="search" class="panel"><div id="searchLabel">...</div><div id="searchBar"><i id="searchFill"></i></div></div>
