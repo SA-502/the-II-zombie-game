@@ -50,7 +50,7 @@ import {
 import { addXp, unlockBlueprint } from './progression/blueprints.js';
 import { updateQuests, SURVIVOR_NOTES } from './progression/quests.js';
 import {
-  $, onTap, banner, toast, renderSlots, renderBuildBar, updateHudVitals, updateHudFrame,
+  $, onTap, banner, toast, renderSlots, renderBuildBar, updateHudVitals, updateHudFrame, openBigMap, closeBigMap,
 } from './ui/hud.js';
 import {
   pBagModal, pSplitContainer, registerInventoryActions, resetBagSelection,
@@ -1529,7 +1529,10 @@ onTap($('btnBag'), () => { unlockAudio(); if (interactive()) { resetBagSelection
 onTap($('btnJournal'), () => { unlockAudio(); if (interactive()) { P.fn === pJournalModal ? closePanel() : openPanel(pJournalModal); } });
 onTap($('btnBuild'), () => { unlockAudio(); if (interactive()) toggleBuildMode(); });
 onTap($('btnMap'), () => { unlockAudio(); if (interactive()) { P.fn === pWorldMap ? closePanel() : openPanel(pWorldMap); } });
-onTap($('miniWrap'), () => { unlockAudio(); if (interactive()) openPanel(pWorldMap); });
+onTap($('miniWrap'), () => { unlockAudio(); if (interactive()) openBigMap(); });
+onTap($('bigMapClose'), () => closeBigMap());
+onTap($('bigMapWorld'), () => { closeBigMap(); if (interactive()) openPanel(pWorldMap); });
+$('bigMap').addEventListener('pointerup', (e) => { if (e.target.id === 'bigMap') closeBigMap(); });
 onTap($('btnCrouch'), () => { unlockAudio(); if (interactive()) { S.crouching = !S.crouching; updateHudVitals(); sfx.click(); } });
 onTap($('btnDodge'), () => { unlockAudio(); if (S.grab) { struggle(); return; } if (interactive()) triggerDodge(player, input, sfx, toast); });
 onTap($('btnShove'), () => { unlockAudio(); doShove(); });

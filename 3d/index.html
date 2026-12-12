@@ -568,6 +568,17 @@
   #vit .badges { pointer-events: auto; } #vit .badge.inj { background: rgba(160,30,30,.85); cursor: pointer; }
   #btnAct.td { background: linear-gradient(180deg,#b3261e,#7a1712) !important; border-color: #ff6b5b !important; animation: tdPulse .9s infinite; }
   @keyframes tdPulse { 50% { box-shadow: 0 0 16px rgba(255,80,60,.75); } }
+
+  #bigMap { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
+  #bigMap.on { display: flex; }
+  #bigMap .bm-card { background: #0f1724; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 10px; max-width: 98vw; max-height: 96vh; display: flex; flex-direction: column; gap: 8px; }
+  #bigMap .bm-head { display: flex; align-items: center; gap: 8px; } #bigMap .bm-head b { flex: 1; font-size: 15px; }
+  #bigMap .bm-head .cbtn { padding: 6px 12px; font-size: 13px; }
+  #bigMap .bm-body { display: flex; gap: 10px; align-items: flex-start; }
+  #bigMapCv { width: min(78vh, 62vw); height: min(78vh, 62vw); border-radius: 12px; background: #0a101a; flex: none; }
+  #bigMapLegend { display: grid; gap: 4px; font-size: 12px; min-width: 150px; max-height: min(78vh, 62vw); overflow: auto; }
+  #bigMapLegend .lg-it { display: flex; align-items: center; gap: 6px; } #bigMapLegend svg { width: 20px; height: 20px; flex: none; }
+  @media (orientation: portrait) { #bigMap .bm-body { flex-direction: column; } #bigMapCv { width: 90vw; height: 90vw; } #bigMapLegend { grid-template-columns: 1fr 1fr; max-height: none; } }
 </style>
 </head>
 <body>
@@ -626,6 +637,7 @@
   </div>
 </div>
 
+<div id="bigMap"><div class="bm-card"><div class="bm-head"><b id="bigMapTitle">خريطة المنطقة</b><button id="bigMapWorld" class="cbtn">خريطة العالم</button><button id="bigMapClose" class="cbtn">إغلاق</button></div><div class="bm-body"><canvas id="bigMapCv"></canvas><div id="bigMapLegend"></div></div></div></div>
 <div id="grabUI"><span id="grabT">زومبي ماسكك!</span><div class="gbar"><i></i></div></div>
 <div id="slots"></div>
 <div id="buildBar"></div>

@@ -9,6 +9,7 @@ import { BUILD_CATALOG } from '../base/gridBuilder.js';
 import { getActiveQuest } from '../progression/quests.js';
 import { getRegionSpec } from '../world/regions.js';
 import { itemIconSvg, buildIconHtml } from './icons.js';
+import { drawMap, legendHtml } from './minimap.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -251,90 +252,28 @@ export function updateHudFrame(dt, player, input, RES, containers, zombies, wild
   }
 }
 
+let lastMapW = null;
 function drawMini(player, input, RES, containers, zombies, wildlife, dogRuntime, spec) {
   const mini = $('mini');
   if (!mini) return;
-  const mctx = mini.getContext('2d');
-  const W = mini.width, R = W / 2, k = R / 42;
-  mctx.clearRect(0, 0, W, W);
-  mctx.save();
-  mctx.beginPath();
-  mctx.arc(R, R, R - 1, 0, Math.PI * 2);
-  mctx.clip();
-  mctx.fillStyle = 'rgba(8,14,24,0.88)';
-  mctx.fillRect(0, 0, W, W);
-
-  const X = (x) => R + (x - player.x) * k;
-  const Z = (z) => R + (z - player.z) * k;
-
-  // Exits & portals
-  for (const ex of spec.exits || []) {
-    mctx.fillStyle = '#5fe08a';
-    mctx.beginPath();
-    mctx.arc(X(ex.x), Z(ex.z), 4.5, 0, Math.PI * 2);
-    mctx.fill();
-  }
-  for (const pt of spec.portals || []) {
-    mctx.fillStyle = '#ffb347';
-    mctx.beginPath();
-    mctx.arc(X(pt.x), Z(pt.z), 4.5, 0, Math.PI * 2);
-    mctx.fill();
-  }
-
-  // Resources
-  for (const n of RES) {
-    if (n.st !== 'full' || n.parentGone) continue;
-    const x = X(n.x), y = Z(n.z);
-    if (x < -4 || y < -4 || x > W + 4 || y > W + 4) continue;
-    mctx.fillStyle = n.type.includes('iron') ? '#c49078' : n.type.includes('copper') ? '#e08b4a' : n.nd.uses ? '#52b3f0' : n.nd.big ? '#5d8a48' : '#8fa07a';
-    mctx.fillRect(x - 1.5, y - 1.5, 3, 3);
-  }
-
-  // Containers (hidden if inside unrevealed room!)
-  for (const c of containers) {
-    if (c.looted || (c.obj && !c.obj.visible)) continue;
-    if (c.kind === 'corpse') {
-      mctx.fillStyle = '#fff';
-      mctx.fillRect(X(c.x) - 3.5, Z(c.z) - 3.5, 7, 7);
-      continue;
-    }
-    mctx.fillStyle = '#' + (TIER_COL[c.K.tier] || 0xcfd6dd).toString(16).padStart(6, '0');
-    mctx.fillRect(X(c.x) - 2.5, Z(c.z) - 2.5, 5, 5);
-  }
-
-  // Companion dog & wildlife
-  if (dogRuntime && dogRuntime.active) {
-    mctx.fillStyle = '#ff9a3c';
-    mctx.beginPath();
-    mctx.arc(X(dogRuntime.x), Z(dogRuntime.z), 3.4, 0, Math.PI * 2);
-    mctx.fill();
-  }
-  for (const w of wildlife || []) {
-    if (w.dead) continue;
-    mctx.fillStyle = w.def.predator ? '#f2d06b' : '#9ee8a8';
-    mctx.fillRect(X(w.x) - 2, Z(w.z) - 2, 4, 4);
-  }
-
-  // Zombies (hidden zombies inside closed rooms do NOT appear on radar!)
-  for (const z of zombies) {
-    if (z.state === 'dead' || z.state === 'rising' || z.hiddenInRoom) continue;
-    const hot = z.state === 'chase' || z.state === 'attack';
-    mctx.fillStyle = z.def.boss ? '#ff00ff' : hot ? '#ff3b3b' : 'rgba(220,120,120,0.65)';
-    mctx.beginPath();
-    mctx.arc(X(z.x), Z(z.z), z.def.boss ? 4.5 : hot ? 3.2 : 2.2, 0, Math.PI * 2);
-    mctx.fill();
-  }
-
-  mctx.restore();
-  mctx.save();
-  mctx.translate(R, R);
-  mctx.rotate(Math.atan2(input.ax, -input.az));
-  mctx.fillStyle = '#fff';
-  mctx.beginPath();
-  mctx.moveTo(0, -6);
-  mctx.lineTo(4.5, 5);
-  mctx.lineTo(-4.5, 5);
-  mctx.closePath();
-  mctx.fill();
-  mctx.restore();
+  lastMapW = { player, input, containers, zombies, wildlife, dog: dogRuntime, spec };
+  drawMap(mini, mini.clientWidth || 84, 30, lastMapW);
+  const bigCv = $('bigMapCv');
+  if (bigCv && $('bigMap').classList.contains('on')) drawBig(bigCv);
 }
+function drawBig(cv) {
+  const b = lastMapW.spec && lastMapW.spec.bounds;
+  const rad = b ? (b.shape === 'rect' ? Math.max(b.hw, b.hd) : b.radius || 70) + 3 : 60;
+  drawMap(cv, cv.clientWidth || 300, rad, { ...lastMapW, big: true, cx: 0, cz: 0 });
+}
+export function openBigMap() {
+  const el = $('bigMap');
+  if (!el) return;
+  $('bigMapLegend').innerHTML = legendHtml();
+  $('bigMapTitle').textContent = tr('خريطة المنطقة', 'Area map');
+  $('bigMapWorld').textContent = tr('🌍 خريطة العالم', '🌍 World map');
+  $('bigMapClose').textContent = tr('إغلاق', 'Close');
+  el.classList.add('on');
+  if (lastMapW) drawBig($('bigMapCv'));
+}
+export function closeBigMap() { const el = $('bigMap'); if (el) el.classList.remove('on'); }
