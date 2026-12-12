@@ -46,6 +46,33 @@ const alertTex = (() => {
   return t;
 })();
 
+function markTex(draw) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  draw(cv.getContext('2d'));
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const questionTex = markTex((g) => {
+  g.font = 'bold 50px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 7; g.strokeStyle = '#fff'; g.strokeText('?', 32, 34); g.fillStyle = '#f2b81d'; g.fillText('?', 32, 34);
+});
+const takedownTex = markTex((g) => { // red ring with a white blade: "you can take this one down"
+  g.lineWidth = 5; g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(255,59,48,.35)'; g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 10); g.lineTo(38, 38); g.lineTo(26, 38); g.closePath(); g.fill();
+  g.fillRect(22, 38, 20, 4); g.fillRect(29, 42, 6, 11);
+});
+const tdMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: takedownTex, depthTest: false, transparent: true, fog: false }));
+tdMark.visible = false; tdMark.renderOrder = 11; scene.add(tdMark);
+export function setTakedownMark(z) {
+  tdMark.visible = !!z;
+  if (!z) return;
+  tdMark.position.set(z.x, groundY(z.x, z.z) + 2.5 * z.def.scale + Math.sin(S.t * 6) * 0.06, z.z);
+  tdMark.scale.setScalar(0.9 + Math.sin(S.t * 8) * 0.07);
+}
+
 const alerts = Array.from({ length: 10 }, () => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: alertTex, depthTest: false, transparent: true, fog: false }));
   sp.visible = false;
@@ -78,10 +105,11 @@ function groupLoners() { // zombies placed by hand in a region become packs if t
 const ATK = { walker: [0.55, 0.8], runner: [0.38, 0.65], screamer: [0.6, 0.9], bloater: [0.7, 1.0], worker: [0.6, 0.85], soldier: [0.5, 0.75], stalker: [0.36, 0.6], brute: [0.75, 1.0], garage_boss: [0.7, 0.9], bunker_boss: [0.6, 0.85] };
 const GRABBERS = { walker: 0.2, worker: 0.22, soldier: 0.16, bloater: 0.12 };
 
-export function showAlert(z) {
+export function showAlert(z, question = false) {
   const a = alerts.find((q) => q.t <= 0);
   if (!a) return;
-  a.t = 1.0;
+  a.sp.material.map = question ? questionTex : alertTex;
+  a.t = question ? 1.4 : 1.0;
   a.z = z;
   a.sp.visible = !z.hiddenInRoom;
 }
@@ -136,6 +164,8 @@ function zPlay(z, name, once = false, fade = 0.16) {
 
 export function setZState(z, st, sfx) {
   if (z.state === st) return;
+  if (st === 'investigate' && (z.state === 'idle' || z.state === 'wander')) showAlert(z, true); // heard something
+  if (st === 'chase' || st === 'attack') setTakedownMark(null);
   z.state = st;
   z.stateT = 0;
   if (st === 'attack') {
@@ -367,8 +397,8 @@ export function damageZombie(z, dmg, dx, dz, opts = {}, deps = {}) {
     hAct.reset().setLoop(THREE.LoopOnce, 1).play();
   }
 
-  if (z.state !== 'chase' && z.state !== 'attack' && z.state !== 'charge' && z.state !== 'charge_windup') {
-    awareZombie(z, sfx);
+  if (z.state !== 'chase' && z.state !== 'attack' && z.state !== 'charge' && z.state !== 'charge_windup' && !(silent && z.hp <= 0)) {
+    awareZombie(z, sfx); // a silent kill wakes nobody
   }
 
   if (z.hp <= 0) {
@@ -407,6 +437,7 @@ export function killZombie(z, deps = {}) {
 
   if (z.teleMesh) z.teleMesh.visible = false;
   zFlash(z, 0, 0, 0);
+  z.kbx = (z.kbx || 0) * 1.6; z.kbz = (z.kbz || 0) * 1.6;
   if (z.skinned && z.acts.Death) zPlay(z, 'Death', true, 0.08);
   S.kills++;
   if (z.raider) S.raidKills++;
@@ -489,6 +520,12 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
 
     if (z.state === 'dead') {
       z.deadT += dt;
+      if (z.kbx || z.kbz) { // the killing blow throws the body
+        z.x += z.kbx * dt; z.z += z.kbz * dt;
+        const f = Math.max(0, 1 - dt * 6); z.kbx *= f; z.kbz *= f;
+        if (Math.abs(z.kbx) + Math.abs(z.kbz) < 0.05) { z.kbx = 0; z.kbz = 0; }
+        z.obj.position.x = z.x; z.obj.position.z = z.z;
+      }
       if (!(z.skinned && z.acts.Death)) z.obj.rotation.x = -Math.min(1.5, z.deadT * 5.5);
       if (z.deadT > 3) z.obj.position.y = -Math.min(0.5, (z.deadT - 3) * 0.2);
       continue;
@@ -512,15 +549,23 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
 
     // Senses (stealth crouch & weather reduce detection dramatically, closed rooms block sight!)
     if (z.state !== 'chase' && z.state !== 'attack' && z.state !== 'scream_windup' && z.state !== 'charge_windup' && z.state !== 'charge' && z.state !== 'stunned' && z.state !== 'grab' && z.state !== 'lunge' && z.state !== 'lunge_windup' && S.running && !S.over && !z.hiddenInRoom) {
+      // stealth: standing close = it hears your steps; otherwise it has to SEE you (cone in front of it),
+      // and seeing builds suspicion first ("?" - it comes to look) before it charges ("!")
       const sr = z.def.sight * (night ? 0.78 : 1.0) * sightMul + (S.torch && SKY.dark > 0.4 ? 3.5 : 0);
-      if (d < sr) {
-        if (d < (S.crouching ? 1.5 : 2.8)) {
-          awareZombie(z, sfx);
-        } else {
-          const fx = Math.sin(z.yaw), fz = Math.cos(z.yaw);
-          if ((fx * dx + fz * dz) / d > -0.25) awareZombie(z, sfx);
-        }
+      const facing = (Math.sin(z.yaw) * dx + Math.cos(z.yaw) * dz) / d;
+      const crouch = S.crouching;
+      let seen = false;
+      if (!crouch && d < 2.6 && player.speed > 0.05) awareZombie(z, sfx); // heard your footsteps
+      else if (!crouch && d < 1.1) awareZombie(z, sfx);
+      else if (d < sr && facing > -0.2) {
+        seen = true;
+        const close = 1 - d / sr;
+        z.sus = (z.sus || 0) + dt * (crouch ? 0.9 : 2.4) * (0.6 + close * 2.4) * (facing > 0.6 ? 1.3 : 0.8);
+        if (!crouch && d < 2.2 && facing > 0.5) z.sus = 1;
+        if (z.sus >= 1) { z.sus = 0; awareZombie(z, sfx); }
+        else if (z.sus > 0.35 && (z.state === 'idle' || z.state === 'wander')) { z.tx = player.x; z.tz = player.z; setZState(z, 'investigate', sfx); }
       }
+      if (!seen && z.sus > 0) z.sus = Math.max(0, z.sus - dt * 0.35);
     }
 
     // Night Stalker recoil from strong light (Flashlight cone / Torch / Lit Campfire)

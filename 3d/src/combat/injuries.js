@@ -41,10 +41,10 @@ export function applyIncomingPlayerDamage(rawDmg, kind, options = {}) {
       if (toast) toast(tr('أصبت بنزيف! استخدم ضمادة لإيقافه', 'Bleeding! Use a bandage to stop it'), 'bad');
     }
   }
-  if ((kind === 'walker' || kind === 'runner' || kind === 'bloater') && dr < 0.25 && Math.random() < 0.14) {
+  if ((kind === 'walker' || kind === 'runner' || kind === 'bloater' || kind === 'grab') && dr < 0.25 && Math.random() < (kind === 'grab' ? 0.12 : 0.07)) {
     if (S.injuries.infect <= 0) {
       S.injuries.infect = 180;
-      if (toast) toast(tr('تلوث الجرح! اشرب شاي الأعشاب أو مضاداً حيوياً', 'Wound infected! Use herbal tea or antibiotics'), 'bad');
+      if (toast) toast(tr('جرحك تلوّث! لياقتك القصوى أقل. العلاج: شاي أعشاب أو مضاد حيوي', 'Wound infected! Lower max stamina. Cure: herbal tea or antibiotics'), 'bad');
     }
   }
   if ((kind === 'brute' || kind === 'garage_boss' || kind === 'bunker_boss') && Math.random() < 0.45) {

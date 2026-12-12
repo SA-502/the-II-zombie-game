@@ -116,7 +116,7 @@ export function pWorldMap() {
 
   const lootKey = evObj ? evObj.templateId : sel.id;
   const previewIds = REGION_LOOT_PREVIEW[lootKey] || [];
-  const lootChips = previewIds.map((id) => `<span class="mat-chip pill-tag">${itemIconSvg(id, 'xs')}${itemName(id)}</span>`).join('');
+  const lootChips = previewIds.map((id) => `<span class="mat-chip pill-tag" data-src="${id}">${itemIconSvg(id, 'xs')}${itemName(id)}</span>`).join('');
 
   return `<h2>${tr('خريطة الإقليم والعالم', 'World & Region Map')}</h2>
     <div class="sub">${tr('اختر منطقة من التضاريس للاستكشاف أو العودة إلى مخيم القاعدة', 'Select a landmark on the tactical map to deploy or return home')}</div>

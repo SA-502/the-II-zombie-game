@@ -77,6 +77,7 @@ export function pBagModal() {
       btns.push(`<button class="go" data-a="equipBag" data-i="${selectedIdx}">${tr('تجهيز / لبس', 'Equip')}</button>`);
     }
     btns.push(`<button data-a="dropBag" data-i="${selectedIdx}">${tr('رمي', 'Drop')}</button>`);
+    btns.push(`<button data-src="${id}">${tr('من وين أجيبه؟', 'Where to get it?')}</button>`);
 
     h += `<div class="it" style="border:1px solid var(--accent);background:rgba(255,154,60,0.08);flex-wrap:wrap;">
       ${itemIconSvg(id, 'lg')}

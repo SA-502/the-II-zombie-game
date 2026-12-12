@@ -252,7 +252,7 @@ export const CKIND = {
   corpse: { need: 0.4, prop: ['Prop_Duffel_Bag'], cr: 0.45, tier: 'epic', ring: 1.0, ar: 'شنطتك المفقودة', en: 'Your dropped gear', resp: null },
 };
 
-const LOOT = {
+export const LOOT = {
   crate: {
     e: [['scrap', 0.45, 2, 4], ['cloth', 0.4, 2, 4], ['nails', 0.45, 3, 7], ['rope', 0.25, 1, 2], ['plank', 0.25, 1, 3], ['can', 0.15, 1, 1], ['water_clean', 0.12, 1, 1]],
     fb: ['scrap', 'nails'],

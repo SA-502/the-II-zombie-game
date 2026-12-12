@@ -22,7 +22,7 @@ const UPG_FIRE = { wood: 4, stone: 4 };
 
 const costStr = (c) => Object.keys(c).map((k) => {
   const h = bagCount(k);
-  return `<span class="mat-chip ${h >= c[k] ? 'ok' : 'no'}">${itemIconSvg(k, 'xs')}${itemName(k)} ${h}/${c[k]}</span>`;
+  return `<span class="mat-chip ${h >= c[k] ? 'ok' : 'no'}" data-src="${k}">${itemIconSvg(k, 'xs')}${itemName(k)} ${h}/${c[k]}</span>`;
 }).join(' · ');
 
 export function pFireSite() {
@@ -105,7 +105,7 @@ export function pPickupProject() {
   for (const [id, need] of Object.entries(st.req)) {
     const have = pk.parts[id] || 0;
     const bagH = bagCount(id);
-    h += `<div class="it">${itemIconSvg(id, 'md')}<div class="nm"><b>${itemName(id)}</b> (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
+    h += `<div class="it"><span data-src="${id}">${itemIconSvg(id, 'md')}</span><div class="nm"><b data-src="${id}">${itemName(id)}</b> (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
       <button class="go" data-a="addPickupPart" data-i="${id}" ${have < need && bagH > 0 ? '' : 'disabled'}>${have >= need ? '✓' : tr('ركّب', 'Install')}</button></div>`;
   }
   return h + `<div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
@@ -124,7 +124,7 @@ export function pRadioProject() {
   for (const [id, need] of Object.entries(RADIO_REQ)) {
     const have = rd.parts[id] || 0;
     const bagH = bagCount(id);
-    h += `<div class="it">${itemIconSvg(id, 'md')}<div class="nm"><b>${itemName(id)}</b> (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
+    h += `<div class="it"><span data-src="${id}">${itemIconSvg(id, 'md')}</span><div class="nm"><b data-src="${id}">${itemName(id)}</b> (${have}/${need})<small>${tr('معك بالشنطة:', 'In bag:')} ${bagH}</small></div>
       <button class="go" data-a="addRadioPart" data-i="${id}" ${have < need && bagH > 0 ? '' : 'disabled'}>${have >= need ? '✓' : tr('ركّب', 'Install')}</button></div>`;
   }
   return h + `<div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;

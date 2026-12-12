@@ -12,7 +12,7 @@ import { itemName } from '../inventory/items.js';
 
 export const wildlife = [];
 
-const WDEF_ANIMAL = {
+export const WDEF_ANIMAL = {
   hare: { hp: 3, speed: 6.2, walk: 1.5, r: 0.25, sight: 9, flee: true, xp: 15, drops: [['meat_raw', 1], ['hide', 1]] },
   gazelle: { hp: 10, speed: 7.4, walk: 2.0, r: 0.42, sight: 14, flee: true, xp: 35, drops: [['meat_raw', 3], ['hide', 2], ['thick_hide', 1]] },
   wolf: { hp: 14, speed: 5.5, walk: 2.2, r: 0.45, sight: 15, dmg: 12, predator: true, xp: 30, drops: [['meat_raw', 2], ['thick_hide', 2]] },

@@ -161,6 +161,7 @@ office, mine tunnel vault (+1). Roofs cut away when you enter; closed rooms stay
 12. Report honestly what was tested and what was not.
 13. One thrown error inside `frame()` freezes the whole game every frame (a missing `lerp` import in the heartbeat sound froze players at low HP; a `const` used before its line in the zombie loop did the same). Before every push run ESLint with `no-undef` and `no-use-before-define` (variables) over `3d/src`, and test low HP + combat in the browser.
 14. Combat 2.1: zombies wind up each swing (`ATK` table in ai/zombies.js) and only hit if you are still in reach and in front; walkers can grab (`S.grab`, mash attack/act/dodge or shove); runners lunge and stumble if they miss; zombies spawn and wake in packs (`gid`) and flank. Every swing costs stamina (`CFG.swingStamina`), hits cause hit-stop, knockback and stagger; shove = `CFG.shoveCost`.
+15. Stealth 2.2: zombies only hear you standing close and moving; otherwise they must SEE you (cone in front) and suspicion builds ("?" = it comes to look, "!" = chase). Crouch beside/behind an unaware zombie -> red ring + "اغتيال" on the action button = silent instant kill (bosses/brutes: big hit + stun), slow-mo, wakes nobody. Melee has soft aim assist + a step-in, and every 3rd connected hit in a row is a heavy finisher. Tap any material chip (`data-src`) to open "where to get it" (ui/itemSources.js builds it from NDEF, RECIPES, LOOT, regions, wildlife). Coughing = toxic gas/sandstorm only; injury badges are tappable.
 
 ## 9. How Fares wants us to work
 

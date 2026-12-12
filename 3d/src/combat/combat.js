@@ -447,6 +447,25 @@ export function useActiveWeapon(player, input, zombies, wildlife, barrels, deps)
   if (sfx && sfx.swing) sfx.swing();
   if (pActionFn) pActionFn(player, 'Swing', false, Math.max(0.85, 0.6 / d.rate));
 
+  // soft aim assist: swing at the zombie you are roughly facing, and step into it
+  let tgt = null, td = 1e9;
+  for (const z of zombies) {
+    if (z.state === 'dead' || z.state === 'rising' || z.hiddenInRoom) continue;
+    const zx = z.x - player.x, zz = z.z - player.z, zd = Math.hypot(zx, zz);
+    if (zd > d.reach + z.r + 1.0) continue;
+    if (Math.abs(angDiff(Math.atan2(input.ax, input.az), Math.atan2(zx, zz))) > 1.2) continue;
+    if (zd < td) { td = zd; tgt = z; }
+  }
+  if (tgt) {
+    const zx = tgt.x - player.x, zz = tgt.z - player.z, zd = Math.hypot(zx, zz) || 1;
+    input.ax = zx / zd; input.az = zz / zd;
+    const step = Math.min(0.4, Math.max(0, zd - (d.reach * 0.75 + tgt.r)));
+    player.x += input.ax * step; player.z += input.az * step;
+    player.yaw = Math.atan2(input.ax, input.az);
+  }
+  // combo: the third connected swing in a row is a heavy finisher
+  const chain = S.t - (S.lastHitT || -9) < 1.15;
+  const finisher = chain && (S.combo || 0) >= 2;
   const ax = input.ax, az = input.az;
   const half = (d.arc * Math.PI) / 360;
   const aim = Math.atan2(ax, az);
@@ -469,8 +488,9 @@ export function useActiveWeapon(player, input, zombies, wildlife, barrels, deps)
         critAny = true;
       }
       if (!isCrit && (z.state === 'stunned' || z.staggerT > 0.15) && Math.random() < 0.5) { dmg *= 1.5; isCrit = true; critAny = true; } // punish an off-balance zombie
+      if (finisher && !tired) { dmg *= 1.6; isCrit = true; critAny = true; }
       if (tired) dmg *= 0.5;
-      damageZombieFn(z, dmg, dx, dz, { blunt: !!d.blunt, fire: !!d.fireLight, knock: tired ? (d.knock || 0.2) * 0.4 : d.knock, crit: isCrit, silent: S.crouching });
+      damageZombieFn(z, dmg, dx, dz, { blunt: !!d.blunt, fire: !!d.fireLight, knock: tired ? (d.knock || 0.2) * 0.4 : (d.knock || 0.2) * (finisher ? 2.2 : 1), crit: isCrit, silent: S.crouching });
       hits++;
     }
   }
@@ -500,6 +520,9 @@ export function useActiveWeapon(player, input, zombies, wildlife, barrels, deps)
     if (sfx && sfx.thud) sfx.thud(player.x, player.z);
     S.shake = Math.min(0.6, S.shake + (critAny ? 0.22 : 0.1 + 0.05 * hits));
     S.hitStop = critAny ? 0.09 : (d.blunt || d.rate > 0.7) ? 0.065 : 0.045; // every connecting hit freezes a beat
+    S.combo = finisher ? 0 : (chain ? (S.combo || 0) : 0) + 1;
+    S.lastHitT = S.t;
+    if (finisher) { S.hitStop = 0.11; S.shake = Math.min(0.7, S.shake + 0.15); burst(player.x + ax * 1.2, 1.1, player.z + az * 1.2, 10, 0xffffff, 4, 2); }
   } else if (tired && toastFn && S.t - (S.tiredMsgT || 0) > 3) {
     S.tiredMsgT = S.t; toastFn(tr('تعبان! ضرباتك ضعيفة، خذ نفس', 'Exhausted! Your swings are weak'), 'bad');
   }

@@ -367,15 +367,14 @@ export function updateAudio(dt, player, zombies) {
   }
 
   // Heavy breathing when exhausted or coughing in sandstorm/gas without mask
-  if (run && !S.sleep && (S.stamina < 16 || S.injuries.infect > 0 || S.injuries.poison > 0)) {
+  // coughing only for things that hurt your lungs (toxic gas, sandstorm without a mask); a fever from an infected wound is heavy breathing now and then
+  const lungs = S.injuries.poison > 0 || (sand && (!S.equip.head || S.equip.head.id !== 'gas_mask'));
+  if (run && !S.sleep && (S.stamina < 16 || S.injuries.infect > 0 || lungs)) {
     breathT -= dt;
     if (breathT <= 0) {
-      breathT = rand(4.0, 8.5);
-      if (S.injuries.poison > 0 || S.injuries.infect > 0 || (sand && (!S.equip.head || S.equip.head.id !== 'gas_mask'))) {
-        snd('cough', { vol: 0.65 });
-      } else if (S.stamina < 16) {
-        snd('breath_heavy', { vol: 0.6 });
-      }
+      breathT = lungs ? rand(4.0, 8.0) : S.stamina < 16 ? rand(3.5, 6) : rand(12, 20);
+      if (lungs) snd('cough', { vol: 0.65 });
+      else snd('breath_heavy', { vol: S.stamina < 16 ? 0.6 : 0.4 });
     }
   }
 }

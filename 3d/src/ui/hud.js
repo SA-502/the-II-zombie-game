@@ -110,7 +110,7 @@ export function renderBuildBar(onPlace, onRotate, onExit, onSelectPiece) {
   const selCan = hasAllCost(selDef.cost || {});
   const costChips = Object.entries(selDef.cost || {}).map(([mat, need]) => {
     const have = bagCount(mat);
-    return `<span class="mat-chip ${have >= need ? 'ok' : 'no'}">${itemIconSvg(mat, 'xs')}${itemName(mat)} ${have}/${need}</span>`;
+    return `<span class="mat-chip ${have >= need ? 'ok' : 'no'}" data-src="${mat}">${itemIconSvg(mat, 'xs')}${itemName(mat)} ${have}/${need}</span>`;
   }).join('');
 
   const cards = pieces.map((id) => {
@@ -180,11 +180,12 @@ export function updateHudVitals() {
       badges.push(`<span class="badge dog">${S.companion.name}: ${S.companion.mode === 'guard' ? tr('حراسة', 'Guard') : tr('معك', 'Follow')}</span>`);
     }
     const inj = S.injuries;
-    if (inj.bleed > 0) badges.push(`<span class="badge">${T().injuries.bleed}</span>`);
-    if (inj.infect > 0) badges.push(`<span class="badge">${T().injuries.infect}</span>`);
-    if (inj.sprain > 0) badges.push(`<span class="badge">${T().injuries.sprain}</span>`);
-    if (inj.poison > 0) badges.push(`<span class="badge">${T().injuries.poison}</span>`);
-    bEl.innerHTML = badges.join('');
+    if (inj.bleed > 0) badges.push(`<span class="badge inj" data-inj="bleed">${T().injuries.bleed} ⓘ</span>`);
+    if (inj.infect > 0) badges.push(`<span class="badge inj" data-inj="infect">${T().injuries.infect} ⓘ</span>`);
+    if (inj.sprain > 0) badges.push(`<span class="badge inj" data-inj="sprain">${T().injuries.sprain} ⓘ</span>`);
+    if (inj.poison > 0) badges.push(`<span class="badge inj" data-inj="poison">${T().injuries.poison} ⓘ</span>`);
+    const html = badges.join('');
+    if (bEl._h !== html) { bEl._h = html; bEl.innerHTML = html; } // only touch the DOM when it changes, so taps land
   }
 
   // Objective Pill

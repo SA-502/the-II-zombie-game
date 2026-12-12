@@ -37,7 +37,8 @@ import {
   burst, updateParts, addDecal, updateDecals, updateGasClouds, updateSlash,
   updateProjectiles, triggerDodge, useActiveWeapon, shove,
 } from './combat/combat.js';
-import { zombies, createZombie, removeZombie, damageZombie, makeNoise, updateZombies, updateAlerts, newGroupId } from './ai/zombies.js';
+import { bindItemSources } from './ui/itemSources.js';
+import { zombies, createZombie, removeZombie, damageZombie, makeNoise, updateZombies, updateAlerts, newGroupId, setTakedownMark } from './ai/zombies.js';
 import { wildlife, damageAnimal, updateWildlife } from './ai/wildlife.js';
 import { dogRuntime, rescueCompanionDog, updateCompanion, spawnCompanionForRegion } from './ai/companion.js';
 import { NDEF, REGIONS, EVENT_TEMPLATES, getRegionSpec } from './world/regions.js';
@@ -1042,10 +1043,51 @@ function selectWeaponSlot(slotName) {
   sfx.click();
 }
 
+// ---- stealth takedown: crouch, get beside or behind a zombie that hasn't noticed you, and finish it silently
+const TD_STATES = { idle: 1, wander: 1, investigate: 1 };
+function takedownTarget() {
+  if (!player || !S.crouching || S.grab || S.buildMode || P.fn) return null;
+  let best = null, bd = 9;
+  for (const z of zombies) {
+    if (!TD_STATES[z.state] || z.staggerT > 0 || z.hiddenInRoom || z.raider) continue;
+    const dx = player.x - z.x, dz = player.z - z.z, d = Math.hypot(dx, dz);
+    if (d > 1.9 + z.r || d < 0.01) continue;
+    const front = (Math.sin(z.yaw) * dx + Math.cos(z.yaw) * dz) / d; // 1 = right in front of its eyes
+    if (front > 0.3) continue;
+    if (d < bd) { bd = d; best = z; }
+  }
+  return best;
+}
+function doTakedown(z) {
+  if (!z || z.state === 'dead') return false;
+  const dx = z.x - player.x, dz = z.z - player.z, d = Math.hypot(dx, dz) || 1;
+  // step in right behind it
+  player.x = z.x - (dx / d) * (z.r + player.r + 0.15);
+  player.z = z.z - (dz / d) * (z.r + player.r + 0.15);
+  input.ax = dx / d; input.az = dz / d; input.aimAt = S.t;
+  player.yaw = Math.atan2(dx, dz);
+  pAction(player, 'Swing', false, 1.25);
+  const w = activeWeaponObj(), wd = WDEF[w.id] || { dmg: 2 };
+  const big = z.def.boss || z.def.charger;
+  const dmg = big ? wd.dmg * 5 + 10 : z.hp + 50;
+  combatDeps.damageZombieFn(z, dmg, dx, dz, { crit: true, silent: true, knock: 0.15 });
+  if (big && z.state !== 'dead') { z.stunT = 3; z.state = 'stunned'; }
+  sfx.swing(); if (sfx.thud) sfx.thud(z.x, z.z);
+  S.hitStop = 0.13; S.slowT = 0.45;
+  S.shake = Math.min(0.7, S.shake + 0.3);
+  S.stamina = Math.max(0, S.stamina - 4);
+  player.cd = 0.55;
+  S.takedowns = (S.takedowns || 0) + 1;
+  addXp(big ? 25 : 12, toast, sfx);
+  if (S.takedowns <= 3 || S.takedowns % 10 === 0) toast(tr('اغتيال صامت! ما أحد سمعك', 'Silent takedown! Nobody heard'), 'good');
+  S.td = null; setTakedownMark(null);
+  return true;
+}
+
 // ---- grabbed by a zombie: mash attack / action / dodge to break free, or shove
 function struggle() {
   if (!S.grab) return;
-  S.grab.prog += 0.2;
+  S.grab.prog += 0.25;
   S.shake = Math.min(0.5, S.shake + 0.06);
   sfx.click();
 }
@@ -1219,6 +1261,8 @@ function updatePlayer(dt) {
   if (S.grab) { // every new press of attack struggles free a bit
     if (firing && !input.wasFiring) struggle();
     input.wasFiring = firing;
+  } else if (firing && p.cd <= 0 && S.td && S.td.state !== 'dead' && TD_STATES[S.td.state]) {
+    doTakedown(S.td);
   } else if (firing && p.cd <= 0 && S.jamT <= 0 && !S.over) {
     useActiveWeapon(player, input, zombies, wildlife, barrels, combatDeps);
     renderSlots(selectWeaponSlot, useItem);
@@ -1489,8 +1533,23 @@ onTap($('miniWrap'), () => { unlockAudio(); if (interactive()) openPanel(pWorldM
 onTap($('btnCrouch'), () => { unlockAudio(); if (interactive()) { S.crouching = !S.crouching; updateHudVitals(); sfx.click(); } });
 onTap($('btnDodge'), () => { unlockAudio(); if (S.grab) { struggle(); return; } if (interactive()) triggerDodge(player, input, sfx, toast); });
 onTap($('btnShove'), () => { unlockAudio(); doShove(); });
+bindItemSources(() => sfx.click());
+// tap an injury badge to learn what it does and how to cure it
+$('statusBadges').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('[data-inj]');
+  if (!b) return;
+  e.stopPropagation();
+  const left = (k) => { const v = Math.ceil(S.injuries[k] || 0); return v > 90 ? `${Math.ceil(v / 60)} ${tr('د', 'min')}` : `${v} ${tr('ث', 's')}`; };
+  const info = {
+    bleed: tr(`نزيف (${left('bleed')}): تخسر صحة باستمرار. العلاج: ضمادة.`, `Bleeding (${left('bleed')}): you keep losing health. Cure: a bandage.`),
+    infect: tr(`جرح ملوّث (${left('infect')}): لياقتك القصوى أقل. العلاج: شاي أعشاب وعسل أو مضاد حيوي، أو ينتهي مع الوقت.`, `Infected wound (${left('infect')}): lower max stamina. Cure: herbal tea or antibiotics, or wait it out.`),
+    sprain: tr(`التواء (${left('sprain')}): ركضك أبطأ. العلاج: جبيرة.`, `Sprain (${left('sprain')}): slower sprint. Cure: a splint.`),
+    poison: tr('تسمم: من الغاز أو الأكل الفاسد. ابتعد عن الغاز، والمضاد الحيوي يعالجه.', 'Poisoned: from gas or bad food. Get clear; antibiotics cure it.'),
+  };
+  toast(info[b.dataset.inj] || '', 'bad');
+}, true);
 onTap($('btnSwap'), () => { unlockAudio(); if (interactive()) selectWeaponSlot(S.activeHand === 'primary' ? 'secondary' : 'primary'); });
-onTap($('btnAct'), () => { unlockAudio(); if (S.grab) { struggle(); return; } doAct(); });
+onTap($('btnAct'), () => { unlockAudio(); if (S.grab) { struggle(); return; } if (S.td && interactive()) { doTakedown(S.td); return; } doAct(); });
 
 if (/\/3d\/(index\.html)?$/.test(location.pathname)) {
   $('btnMenu').style.display = '';
@@ -1520,7 +1579,8 @@ function frame() {
     renderer.render(scene, camera);
     return;
   }
-  const dt = rawDt;
+  let dt = rawDt;
+  if (S.slowT > 0) { S.slowT -= rawDt; dt = rawDt * 0.35; } // takedown slow-mo
 
   try { updateAudio(S.running && !S.paused ? dt : 0, player, zombies); } catch (e) { if (!frame.audioErr) { frame.audioErr = 1; console.error('audio', e); } } // sound must never freeze the game
 
@@ -1589,8 +1649,13 @@ function frame() {
       if (S.actT <= 0) {
         S.actT = 0.1;
         S.act = nearestAct();
+        S.td = takedownTarget();
         const btn = $('btnAct');
-        if (S.act && !P.fn && !S.search) {
+        btn.classList.toggle('td', !!S.td);
+        if (S.td) {
+          btn.style.display = 'inline-flex';
+          btn.innerHTML = `<span>🗡 ${tr('اغتيال', 'Takedown')}</span><small>${tr('ضربة صامتة قاتلة', 'silent kill')}</small>`;
+        } else if (S.act && !P.fn && !S.search) {
           const [l, s] = actLabel(S.act);
           btn.style.display = 'inline-flex';
           btn.innerHTML = `<span>${l}</span>${s ? `<small>${s}</small>` : ''}`;
@@ -1599,6 +1664,7 @@ function frame() {
         }
       }
 
+      setTakedownMark(S.td && S.td.state !== 'dead' && TD_STATES[S.td.state] ? S.td : null);
       // Noise decay & quests
       S.noiseLvl = Math.max(player.speed > 0.05 ? 3 : 0, S.noiseLvl - 15 * dt);
       updateQuests(toast, sfx);
@@ -1675,7 +1741,7 @@ window.__gw = {
   item: (id, n = 1) => { const a = bagAdd(id, n); updateHudVitals(); return a; },
   give: (id) => smartReceiveEquipment({ t: WDEF[id] ? 'weapon' : ADEF[id] && ADEF[id].slot === 'pack' ? 'pack' : 'armor', id, n: 1 }, toast, onGearChanged),
   rescueDog: () => { S.companion.rescued = true; spawnCompanionForRegion(S.regionId, S.floorId, player); updateHudVitals(); },
-  shove: () => doShove(), struggle: () => struggle(),
+  shove: () => doShove(), struggle: () => struggle(), takedown: () => doTakedown(takedownTarget()), tdTarget: () => takedownTarget(),
   unlockAll: () => {
     S.level = 20; S.skillPoints = 10;
     S.unlockedRegions = Object.keys(REGIONS);

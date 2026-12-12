@@ -44,7 +44,7 @@ function stationOk(stKey) {
 function costHtml(cost) {
   return Object.keys(cost).map((k) => {
     const h = bagCount(k);
-    return `<span class="mat-chip ${h >= cost[k] ? 'ok' : 'no'}">${itemIconSvg(k, 'xs')}${itemName(k)} ${h}/${cost[k]}</span>`;
+    return `<span class="mat-chip ${h >= cost[k] ? 'ok' : 'no'}" data-src="${k}">${itemIconSvg(k, 'xs')}${itemName(k)} ${h}/${cost[k]}</span>`;
   }).join(' · ');
 }
 
