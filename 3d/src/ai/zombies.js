@@ -587,6 +587,10 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
 
     switch (z.state) {
       case 'idle':
+        // standing zombies look around now and then, so sneaking up from behind is a gamble, not a guarantee
+        z.lookT = (z.lookT ?? 1 + Math.random() * 2) - dt;
+        if (z.lookT <= 0) { z.lookT = 2 + Math.random() * 3; z.lookYaw = z.yaw + (Math.random() - 0.5) * 3.2; }
+        if (z.lookYaw !== undefined) z.yaw += angDiff(z.yaw, z.lookYaw) * Math.min(1, dt * 2.5);
         if (z.stateT > 2.4 + (z.wob % 2)) {
           const lead = groupLeader(z);
           const a = Math.random() * 6.28, r = lead && lead !== z ? 1.5 + Math.random() * 2.5 : 3 + Math.random() * 6;

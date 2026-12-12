@@ -28,6 +28,7 @@ export function applyIncomingPlayerDamage(rawDmg, kind, options = {}) {
   const dr = getArmorDR();
   const dmg = Math.max(1, rawDmg * (1 - dr));
   S.hp = Math.max(0, S.hp - dmg);
+  S.lastHurt = kind || 'hit';
   S.hurtT = 0.38;
   S.shake = Math.min(0.65, S.shake + 0.25);
 
@@ -69,6 +70,7 @@ export function updateInjuries(dt, player, inToxicGas, toast, onDie) {
   if (S.injuries.bleed > 0) {
     S.injuries.bleed = Math.max(0, S.injuries.bleed - dt);
     S.hp = Math.max(0, S.hp - CFG.bleedDps * dt);
+    S.lastHurt = 'bleed';
   }
   if (S.injuries.infect > 0) {
     S.injuries.infect = Math.max(0, S.injuries.infect - dt);
@@ -80,6 +82,7 @@ export function updateInjuries(dt, player, inToxicGas, toast, onDie) {
   if (inToxicGas && !hasGasImmunity()) {
     S.injuries.poison = Math.max(S.injuries.poison, 4.0);
     S.hp = Math.max(0, S.hp - CFG.gasDps * dt);
+    S.lastHurt = 'gas';
     S.gasNoteT = (S.gasNoteT || 0) - dt;
     if (S.gasNoteT <= 0 && toast) {
       S.gasNoteT = 3.5;

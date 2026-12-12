@@ -857,8 +857,21 @@ function updateNeeds(dt, hours) {
   if (S.sleep) { S.hp = Math.min(S.maxHp, S.hp + CFG.sleepHp * hours); d = 0; }
   if (d > 0 && !S.over) {
     S.hp = Math.max(0, S.hp - d * dt);
+    S.lastHurt = S.thirst <= 0 && S.hunger <= 0 ? 'starve_thirst' : S.thirst <= 0 ? 'thirst' : S.hunger <= 0 ? 'starve' : 'exhaust';
+    // loud, repeating warning: an empty stomach or bottle is draining your life right now
+    S.needWarnT = (S.needWarnT || 0) - dt;
+    if (S.needWarnT <= 0) {
+      S.needWarnT = S.hp < 30 ? 12 : 25;
+      const what = S.thirst <= 0 && S.hunger <= 0 ? tr('الجوع والعطش', 'hunger and thirst') : S.thirst <= 0 ? tr('العطش', 'thirst') : S.hunger <= 0 ? tr('الجوع', 'hunger') : tr('التعب', 'exhaustion');
+      const fix = S.thirst <= 0 ? tr('اشرب ماء', 'drink water') : S.hunger <= 0 ? tr('كل أي شيء', 'eat something') : tr('نم في الخيمة', 'sleep in the tent');
+      banner(tr(`⚠️ صحتك تنزل من ${what}! ${fix} الحين`, `⚠️ You're dying of ${what}! ${fix} now`), 4500);
+      sfx.hurt();
+    }
     if (S.hp <= 0) die();
-  }
+  } else if (!S.over && (S.hunger < 15 || S.thirst < 15) && !S.lowNeedWarned) {
+    S.lowNeedWarned = true;
+    toast(S.thirst < 15 ? tr('عطشان! إذا خلص الماء تبدأ صحتك تنزل', 'Thirsty! At zero your health starts dropping') : tr('جوعان! إذا خلص الأكل تبدأ صحتك تنزل', 'Hungry! At zero your health starts dropping'), 'bad');
+  } else if (S.hunger > 30 && S.thirst > 30) S.lowNeedWarned = false;
   const f = S.baseGrid.stations.find((q) => q.kind === 'campfire');
   if (f && f.built && f.fuel > 0) {
     f.fuel = Math.max(0, f.fuel - hours);
@@ -916,7 +929,15 @@ function die() {
   } catch (e) { /* blocked */ }
   const st = T().stats;
   $('overStats').innerHTML = `<div><b>${S.day}</b>${st.days}</div><div><b>${S.level}</b>${st.lvl}</div><div><b>${S.kills}</b>${st.kills}</div><div><b>${S.looted}</b>${st.loot}</div><div><b>${best}</b>${st.best}</div>`;
-  $('overNote').textContent = tr('أغراضك بقيت في شنطة بمكان سقوطك. قاعدتك وصناديقك في المخيم سليمة تماماً!', 'Your dropped gear remains in a bag where you fell. Base & chests are 100% safe.');
+  const CAUSE = {
+    starve_thirst: tr('مت من الجوع والعطش', 'You died of hunger and thirst'), thirst: tr('مت من العطش', 'You died of thirst'), starve: tr('مت من الجوع', 'You died of hunger'),
+    exhaust: tr('مت من التعب، ما نمت', 'You died of exhaustion'), bleed: tr('نزفت لين مت', 'You bled out'), gas: tr('خنقك الغاز السام', 'Toxic gas killed you'),
+    grab: tr('زومبي مسكك وعضّك', 'A zombie grabbed and bit you'), walker: tr('قتلك زومبي', 'A zombie killed you'), runner: tr('قتلك زومبي عدّاء', 'A runner killed you'),
+    brute: tr('سحقك زومبي ضخم', 'A brute crushed you'), stalker: tr('قتلك متربص الليل', 'A night stalker killed you'), wolf: tr('افترسك ذيب', 'A wolf killed you'),
+  };
+  const cause = CAUSE[S.lastHurt] || tr('قتلك زومبي', 'A zombie killed you');
+  const tip = /starve|thirst/.test(S.lastHurt || '') ? tr('نصيحة: لما تصير أيقونة الأكل أو الماء حمرا، كل واشرب قبل لا تخلص.', 'Tip: when the food or water icon turns red, eat and drink before it empties.') : '';
+  $('overNote').innerHTML = `<b style="color:#ff8a7a;font-size:1.15em">${cause}</b><br>${tip ? tip + '<br>' : ''}${tr('أغراضك بقيت في شنطة بمكان سقوطك. قاعدتك وصناديقك في المخيم سليمة تماماً!', 'Your dropped gear remains in a bag where you fell. Base & chests are 100% safe.')}`;
   saveGame(false, true);
   $('over').classList.remove('hidden');
 }
