@@ -160,8 +160,9 @@ export function updateCompanion(dt, player, zombies, pushOutFn, deps = {}) {
   }
 
   pushOutFn(dogRuntime, 0.35);
-  dogRuntime.rig.root.position.set(dogRuntime.x, 0, dogRuntime.z);
+  const gy = groundY(dogRuntime.x, dogRuntime.z);
+  dogRuntime.rig.root.position.set(dogRuntime.x, gy, dogRuntime.z);
   dogRuntime.rig.root.rotation.y = dogRuntime.yaw;
-  dogRuntime.blob.position.set(dogRuntime.x, 0.025, dogRuntime.z);
+  dogRuntime.blob.position.set(dogRuntime.x, gy + 0.025, dogRuntime.z);
   animateAnimalRig(dogRuntime.rig, mode, dogRuntime.phase, dt);
 }

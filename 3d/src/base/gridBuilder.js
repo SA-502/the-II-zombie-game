@@ -104,6 +104,34 @@ export const BUILD_CATALOG = {
   },
 };
 
+// What each piece is for (shown in the build bar)
+export const BUILD_INFO = {
+  floor: ['أرضية لقاعدتك: تمنع الزومبي يطلعون من تحت وتبيّن حدود البيت. ترقى لحجر ثم حديد.', 'A floor tile for your base. Upgrades to stone, then iron.'],
+  wall: ['يصد الزومبي والغارات عن قاعدتك. يتكسر مع الضرب: رقّه لحجر (380) أو حديد (950).', 'Blocks zombies and raids. Upgrade to stone (380 HP) or iron (950 HP).'],
+  door: ['باب تفتحه وتسكره: أنت تدخل والزومبي يضطر يكسره أول.', 'A door you open and close; zombies must break it first.'],
+  window: ['جدار بنافذة: تشوف منه برا وتقدر تقفز منه وقت الحاجة.', 'A wall with a window to look out and vault through.'],
+  spikes: ['فخ مسامير: يجرح أي زومبي يمشي عليه ويبطئه. يتآكل مع الوقت.', 'Spike trap: hurts and slows any zombie that walks over it.'],
+  chest_wood: ['صندوق تخزين بـ 20 خانة: خزّن فيه أغراضك بدل ما تشيلها.', 'Storage chest with 20 slots.'],
+  locker_iron: ['خزانة حديد بـ 45 خانة: أكبر تخزين في القاعدة.', 'Iron locker with 45 slots.'],
+  cooler: ['حافظة مبردة: الأكل اللي فيها يخرب أبطأ بكثير.', 'Cooler: food inside spoils much slower.'],
+  gunrack: ['حامل أسلحة: يشيل 12 سلاح مرتبين.', 'Weapon rack: holds 12 weapons.'],
+  oven: ['فرن طيني وقدر: تطبخ أكل أقوى (يشبع أكثر ويعطي مكافآت).', 'Clay oven: cook stronger meals.'],
+  carpentry: ['طاولة النجارة: تحوّل الحطب لألواح وتصنع أبواب وأثاث أقوى.', 'Carpentry bench: turns wood into planks and better builds.'],
+  smelter: ['فرن صهر: يذوّب خام الحديد والنحاس لسبائك تحتاجها للعدة القوية.', 'Smelter: melts ore into ingots for strong gear.'],
+  chem: ['محطة كيمياء: تصنع ذخيرة وأدوية ومتفجرات.', 'Chem bench: ammo, medicine and explosives.'],
+  garden: ['حوض زراعة: تزرع فيه وتحصد أكل بدون ما تطلع.', 'Garden bed: grow your own food.'],
+  rain_collector: ['جامع مطر: يجمع ماء نظيف لحاله، خصوصاً وقت المطر.', 'Rain collector: gathers clean water on its own.'],
+  water_barrel: ['برميل ماء: يخزن ماء كثير في القاعدة.', 'Water barrel: stores lots of water.'],
+  dog_house: ['بيت الكلب: كلبك يرتاح فيه ويحرس القاعدة.', 'Dog house: your dog rests here and guards the base.'],
+};
+// the real model each piece will be, for the placement preview
+const PIECE_PROP = {
+  floor: 'Base_Floor_T1', wall: 'Base_Wall_T1', door: 'Base_DoorFrame_T1', window: 'Base_Window_T1', spikes: 'Prop_Spike_Barricade',
+  chest_wood: 'Prop_Storage_Chest', locker_iron: 'Prop_Cabinet_Metal', cooler: 'Prop_Cooler_Box', gunrack: 'Prop_GunRack', oven: 'Prop_Cooking_Pot',
+  carpentry: 'Prop_CarpentryBench', smelter: 'Prop_Smelter', chem: 'Prop_ChemBench', garden: 'Prop_Garden_Bed', rain_collector: 'Prop_Rain_Collector',
+  water_barrel: 'Prop_Water_Barrel', dog_house: 'Prop_DogHouse',
+};
+
 // Fix cooler cost so it has zero unknown keys!
 BUILD_CATALOG.cooler.cost = { scrap: 5, cloth: 3, clay: 2, nails: 2 };
 
@@ -303,8 +331,10 @@ export function rebuildBaseVisuals(addColliderFn) {
 }
 
 export function getBuildPreviewPose(player, input) {
-  const tx = player.x + input.ax * 2.2;
-  const tz = player.z + input.az * 2.2;
+  // on phones the piece follows a cursor you steer with the right side of the screen; otherwise it sits in front of you
+  const cur = S.buildCur;
+  const tx = cur ? cur.x : player.x + input.ax * 2.2;
+  const tz = cur ? cur.z : player.z + input.az * 2.2;
   const [gx, gz] = worldToGrid(tx, tz);
   const clampedGx = Math.max(-GRID_HALF, Math.min(GRID_HALF - 1, gx));
   const clampedGz = Math.max(-GRID_HALF, Math.min(GRID_HALF - 1, gz));
@@ -317,6 +347,7 @@ export function getBuildPreviewPose(player, input) {
 export function updateBuildGhost(player, input) {
   if (!S.buildMode || S.regionId !== 'camp' || !player) {
     if (BASE_RUNTIME.ghost) BASE_RUNTIME.ghost.visible = false;
+    if (BASE_RUNTIME.ghostModel) BASE_RUNTIME.ghostModel.visible = false;
     return;
   }
   if (!BASE_RUNTIME.ghost) {
@@ -329,15 +360,39 @@ export function updateBuildGhost(player, input) {
   const ok = def && hasAllCost(def.cost);
   BASE_RUNTIME.ghost.visible = true;
   BASE_RUNTIME.ghostMat.color.setHex(ok ? 0x5fe08a : 0xff5a5a);
+  BASE_RUNTIME.ghostMat.opacity = 0.28;
+  // see-through copy of the real model
+  if (BASE_RUNTIME.ghostModelId !== S.buildPiece) {
+    if (BASE_RUNTIME.ghostModel) scene.remove(BASE_RUNTIME.ghostModel);
+    BASE_RUNTIME.ghostModel = null;
+    BASE_RUNTIME.ghostModelId = S.buildPiece;
+    const pn = PIECE_PROP[S.buildPiece];
+    if (pn && (A.props[pn] || ensureProp(pn))) {
+      if (!BASE_RUNTIME.ghostModelMat) BASE_RUNTIME.ghostModelMat = new THREE.MeshBasicMaterial({ color: 0x9fffc0, transparent: true, opacity: 0.55, depthWrite: false });
+      const gm = propMesh(pn);
+      gm.traverse((o) => { if (o.isMesh) { o.material = BASE_RUNTIME.ghostModelMat; o.castShadow = false; o.receiveShadow = false; o.renderOrder = 5; } });
+      BASE_RUNTIME.ghostModel = gm;
+      scene.add(gm);
+    }
+  }
+  const gmod = BASE_RUNTIME.ghostModel;
+  if (gmod) {
+    gmod.visible = true;
+    BASE_RUNTIME.ghostModelMat.color.setHex(ok ? 0x9fffc0 : 0xff8a80);
+    BASE_RUNTIME.ghostModelMat.opacity = 0.45 + Math.sin(S.t * 5) * 0.12;
+  }
 
   if (def && (def.kind === 'cell_wall' || def.kind === 'cell_door' || def.kind === 'cell_window')) {
     const ox = pose.edge === 'E' ? 1 : pose.edge === 'W' ? -1 : 0;
     const oz = pose.edge === 'S' ? 1 : pose.edge === 'N' ? -1 : 0;
     BASE_RUNTIME.ghost.scale.set(pose.edge === 'E' || pose.edge === 'W' ? 0.18 : 1.0, 10, pose.edge === 'N' || pose.edge === 'S' ? 0.18 : 1.0);
     BASE_RUNTIME.ghost.position.set(pose.wx + ox, 1.3, pose.wz + oz);
+    BASE_RUNTIME.ghost.scale.y = 0.3; BASE_RUNTIME.ghost.position.y = 0.05; // just a footprint line; the model shows the shape
+    if (gmod) { gmod.position.set(pose.wx + ox, 0, pose.wz + oz); gmod.rotation.y = pose.edge === 'E' || pose.edge === 'W' ? Math.PI / 2 : 0; }
   } else {
-    BASE_RUNTIME.ghost.scale.set(0.9, def && def.kind === 'cell_floor' ? 0.4 : 4, 0.9);
-    BASE_RUNTIME.ghost.position.set(pose.wx, def && def.kind === 'cell_floor' ? 0.08 : 0.6, pose.wz);
+    BASE_RUNTIME.ghost.scale.set(0.95, 0.4, 0.95);
+    BASE_RUNTIME.ghost.position.set(pose.wx, 0.05, pose.wz);
+    if (gmod) { gmod.position.set(pose.wx, 0, pose.wz); gmod.rotation.y = pose.yaw; }
   }
 }
 

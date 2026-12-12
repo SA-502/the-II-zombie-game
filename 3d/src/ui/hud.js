@@ -5,7 +5,7 @@ import { S } from '../core/state.js';
 import { ITEM, WDEF, ADEF, TIER_COL, itemName } from '../inventory/items.js';
 import { getBagCapacity, bagCount, listCount, hasAllCost } from '../inventory/containers.js';
 import { getEffectiveMaxStamina } from '../combat/injuries.js';
-import { BUILD_CATALOG } from '../base/gridBuilder.js';
+import { BUILD_CATALOG, BUILD_INFO } from '../base/gridBuilder.js';
 import { getActiveQuest } from '../progression/quests.js';
 import { getRegionSpec } from '../world/regions.js';
 import { itemIconSvg, buildIconHtml } from './icons.js';
@@ -130,6 +130,7 @@ export function renderBuildBar(onPlace, onRotate, onExit, onSelectPiece) {
         ${buildIconHtml(S.buildPiece, 'sm')}
         <div class="bb-meta">
           <b>${selDef[lang]}</b>
+          <div class="bb-info">${(BUILD_INFO[S.buildPiece] || [''])[lang === 'ar' ? 0 : 1] || ''}</div>
           <div class="bb-costs">${costChips}</div>
         </div>
       </div>

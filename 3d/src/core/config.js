@@ -18,6 +18,7 @@ export const DEFSET = {
   aim: false,
   lefty: false,
   quality: 'auto',
+  fpsCap: 'auto', // auto = 30 on phones (cool and long battery), 60 on computers
   fps: false,
   hints: true,
   lang: 'ar',

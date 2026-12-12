@@ -102,7 +102,12 @@ export function bindItemSources(onTap) {
     sheet.querySelector('[data-close]').textContent = tr('تمام', 'Got it');
     sheet.classList.add('on');
   };
+  // a finger that scrolled is not a tap
+  let dx0 = 0, dy0 = 0;
+  document.addEventListener('pointerdown', (e) => { dx0 = e.clientX; dy0 = e.clientY; }, true);
+  const moved = (e) => Math.hypot(e.clientX - dx0, e.clientY - dy0) > 12;
   sheet.addEventListener('pointerup', (e) => {
+    if (moved(e)) return;
     const chip = e.target.closest('[data-src]');
     if (chip) { open(chip.dataset.src); return; }
     if (e.target === sheet || e.target.closest('[data-close]')) sheet.classList.remove('on');
@@ -111,7 +116,7 @@ export function bindItemSources(onTap) {
   document.addEventListener('pointerup', (e) => {
     if (sheet.contains(e.target)) return;
     const chip = e.target.closest && e.target.closest('[data-src]');
-    if (!chip) return;
+    if (!chip || moved(e)) return;
     e.stopPropagation(); e.preventDefault();
     if (onTap) onTap();
     open(chip.dataset.src);

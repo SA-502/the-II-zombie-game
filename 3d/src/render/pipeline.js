@@ -12,7 +12,7 @@ export const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
 });
 
-let pixelRatio = Math.min(window.devicePixelRatio || 1, IS_TOUCH_ENV ? 2 : 1.5);
+let pixelRatio = Math.min(window.devicePixelRatio || 1, IS_TOUCH_ENV ? 1.5 : 1.5);
 if (Q.has('pr')) pixelRatio = parseFloat(Q.get('pr'));
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = !Q.has('noshadow');
@@ -344,7 +344,7 @@ export function applyQuality() {
     setShadows(!Q.has('noshadow'));
     qLevel = 0;
   } else {
-    pixelRatio = Q.has('pr') ? parseFloat(Q.get('pr')) : Math.min(dpr, IS_TOUCH_ENV ? 1.75 : 1.5);
+    pixelRatio = Q.has('pr') ? parseFloat(Q.get('pr')) : Math.min(dpr, 1.5); // 1.5 looks sharp on a phone and costs ~45% fewer pixels than 2
     setShadows(!Q.has('noshadow'));
     qLevel = 0;
   }
@@ -358,9 +358,9 @@ export function resizeRenderer() {
   camera.updateProjectionMatrix();
 }
 
-export function stepQualityGovernor(fps) {
+export function stepQualityGovernor(fps, cap = 60) {
   if (!S.running || S.paused || SET.quality !== 'auto' || qLevel >= 2) return;
-  if (fps < 48) {
+  if (fps < cap * 0.8) {
     qLevel++;
     if (qLevel === 1) {
       pixelRatio = Math.max(1.15, pixelRatio * 0.8);

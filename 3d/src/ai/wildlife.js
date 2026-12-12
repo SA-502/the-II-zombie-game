@@ -176,9 +176,10 @@ export function updateWildlife(dt, player, bounds, pushOutFn, deps = {}) {
     }
 
     pushOutFn(w, w.r);
-    w.rig.root.position.set(w.x, 0, w.z);
+    const gy = groundY(w.x, w.z); // follow the hills and dunes
+    w.rig.root.position.set(w.x, gy, w.z);
     w.rig.root.rotation.y = w.yaw;
-    w.blob.position.set(w.x, 0.025, w.z);
+    w.blob.position.set(w.x, gy + 0.025, w.z);
     animateAnimalRig(w.rig, animMode, w.phase, dt);
   }
 }

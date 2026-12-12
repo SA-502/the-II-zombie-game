@@ -16,7 +16,7 @@ const COL = {
   zombie: '#ff4d4d', zombieCalm: '#c96a6a', boss: '#ff3df2', prey: '#7fe39a', predator: '#ffcc33', dog: '#ff9a3c', exit: '#45e08a', portal: '#ffb347', note: '#9fd3ff', crate: '#d8b46a',
 };
 const kindStyle = (k) => {
-  if (k === 'wall' || k === 'window') return 'wall';
+  if (k === 'wall' || k === 'window' || k === 'base' || k === 'base_door') return 'wall';
   if (k === 'door') return 'door';
   if (typeof k !== 'string') return null;
   if (VEH.test(k)) return 'veh';

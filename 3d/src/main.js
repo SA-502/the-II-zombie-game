@@ -1018,6 +1018,10 @@ async function loadGame() {
 function toggleBuildMode() {
   if (S.regionId !== 'camp' || S.floorId !== 'surface') return;
   S.buildMode = !S.buildMode;
+  // phones: the piece gets its own cursor, steered with the right side of the screen
+  S.buildCur = S.buildMode && IS_TOUCH_ENV && player ? { x: player.x + input.ax * 3, z: player.z + input.az * 3 } : null;
+  input.bx = 0; input.bz = 0;
+  if (S.buildMode && IS_TOUCH_ENV && !S.buildHintShown) { S.buildHintShown = true; toast(tr('حرّك القطعة بإصبعك على يمين الشاشة، ودوّرها بزر التدوير', 'Steer the piece with your finger on the right side; rotate with the button'), 'good'); }
   renderBuildBar(onPlaceBuild, onRotateBuild, toggleBuildMode, selectBuildPiece);
   updateHudVitals();
 }
@@ -1144,6 +1148,12 @@ function updatePlayer(dt) {
   const p = player;
   if (S.dodgeCd > 0) S.dodgeCd -= dt;
   if (S.shoveCd > 0) S.shoveCd -= dt;
+  if (S.buildMode && S.buildCur) { // move the build cursor; it stays within reach of you
+    const c = S.buildCur;
+    c.x += (input.bx || 0) * 5.5 * dt; c.z += (input.bz || 0) * 5.5 * dt;
+    const dx = c.x - p.x, dz = c.z - p.z, dd = Math.hypot(dx, dz), MAXR = 9;
+    if (dd > MAXR) { c.x = p.x + (dx / dd) * MAXR; c.z = p.z + (dz / dd) * MAXR; }
+  }
   updateGrabUI();
 
   // Dodge Roll movement
@@ -1332,6 +1342,7 @@ function renderSettings() {
     <div class="set"><span>${tr('حجم الصوت', 'SFX Volume')}</span><input type="range" min="0" max="1" step="0.05" value="${SET.vol}" data-r="vol"></div>
     <div class="set"><span>${tr('وضع اليد اليسرى', 'Left-handed')}</span>${seg('lefty', onOff)}</div>
     <div class="set"><span>${tr('الجودة', 'Quality')}</span>${seg('quality', [['auto', tr('تلقائي', 'Auto')], ['low', tr('منخفضة', 'Low')], ['high', tr('عالية', 'High')]])}</div>
+    <div class="set"><span>${tr('حد الإطارات (أقل = جوال أبرد)', 'Frame cap (lower = cooler phone)')}</span>${seg('fpsCap', [['auto', tr('تلقائي', 'Auto')], ['30', '30'], ['45', '45'], ['60', '60']])}</div>
     <div class="set"><span>${tr('عرض الأداء (FPS)', 'Show FPS')}</span>${seg('fps', onOff)}</div>
     <div class="cardfoot">
       <button class="cbtn" data-x="custom">${tr('تخصيص الشخصية', 'Customize')}</button>
@@ -1495,7 +1506,7 @@ function bindStick(zoneId, stickId, onMove, onEnd) {
   const R = 52;
   zone.addEventListener('pointerdown', (e) => {
     if (id !== null) return;
-    id = e.pointerId; zone.setPointerCapture(id); ox = e.clientX; oy = e.clientY; unlockAudio();
+    id = e.pointerId; ox = e.clientX; oy = e.clientY; try { zone.setPointerCapture(id); } catch (err) { /* synthetic or lost pointer */ } unlockAudio();
     st.style.display = 'block'; st.style.left = ox + 'px'; st.style.top = oy + 'px';
     knob.style.transform = 'translate(0,0)'; onMove(0, 0);
   });
@@ -1513,10 +1524,11 @@ function bindStick(zoneId, stickId, onMove, onEnd) {
 }
 bindStick('zoneL', 'stickL', (x, y) => { input.mx = x; input.mz = y; }, () => { input.mx = 0; input.mz = 0; });
 bindStick('zoneR', 'stickR', (x, y) => {
+  if (S.buildMode && S.buildCur) { input.bx = x; input.bz = y; input.firing = false; return; } // steer the build cursor
   const l = Math.hypot(x, y);
   if (l > 0.25) { input.ax = x / l; input.az = y / l; input.firing = !P.fn; input.manualAimT = 0.35; input.aimAt = S.t; }
   else input.firing = false;
-}, () => { input.firing = false; });
+}, () => { input.firing = false; input.bx = 0; input.bz = 0; });
 
 onTap($('btnStart'), () => { if (A.ready) startGame('new'); });
 onTap($('btnContinue'), () => { if (A.ready) startGame('continue'); });
@@ -1560,7 +1572,7 @@ if (/\/3d\/(index\.html)?$/.test(location.pathname)) {
 }
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => {
-  if (e.target.closest && e.target.closest('.card, #custom, #buildBar, input, button, a, .overlay')) return;
+  if (e.target.closest && e.target.closest('.card, #custom, #buildBar, input, button, a, .overlay, #srcInfo .src-card, #bigMapLegend')) return;
   e.preventDefault();
 }, { passive: false });
 
@@ -1572,8 +1584,14 @@ resizeRenderer();
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsN = 0, fpsShow = 0;
 
-function frame() {
+// frame cap: phones default to 30 fps - half the GPU work, much less heat, same game speed (everything runs on dt)
+let lastFrameMs = 0;
+export function fpsCap() { const c = SET.fpsCap; return c === 'auto' || !c ? (IS_TOUCH_ENV ? 30 : 60) : Number(c); }
+function frame(now) {
   requestAnimationFrame(frame);
+  const cap = fpsCap();
+  if (cap < 60 && now - lastFrameMs < 1000 / cap - 3) return;
+  lastFrameMs = now;
   const rawDt = Math.min(clock.getDelta(), 0.05);
   S.t += rawDt;
 
@@ -1712,9 +1730,10 @@ function frame() {
     if ($('fps').style.display === 'block') {
       const fe = $('fps'), fv = Math.round(fpsShow);
       fe.textContent = `${fv} FPS` + (Q.has('debug') ? `\n${renderer.info.render.calls} dc · ${zombies.length} z` : '');
-      fe.className = fv >= 45 ? 'good' : fv >= 25 ? 'mid' : 'bad';
+      const cp = fpsCap();
+      fe.className = fv >= cp * 0.85 ? 'good' : fv >= cp * 0.6 ? 'mid' : 'bad';
     }
-    stepQualityGovernor(fpsShow);
+    stepQualityGovernor(fpsShow, fpsCap());
   }
 }
 

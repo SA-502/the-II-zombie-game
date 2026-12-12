@@ -557,7 +557,7 @@
   .mat-chip[data-src] { border-bottom: 1px dashed rgba(255,255,255,.35); padding-bottom: 1px; }
   #srcInfo { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); padding: 12px; }
   #srcInfo.on { display: flex; }
-  #srcInfo .src-card { width: min(440px, 96vw); max-height: 86vh; overflow: auto; background: #111a27; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #srcInfo .src-card { width: min(440px, 96vw); max-height: 86vh; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; background: #111a27; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   #srcInfo .src-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
   #srcInfo .src-head b { font-size: 17px; display: block; } #srcInfo .src-head small { display: block; opacity: .7; font-size: 12px; }
   #srcInfo .src-sec { margin-top: 8px; } #srcInfo h4 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
@@ -579,6 +579,8 @@
   #bigMapLegend { display: grid; gap: 4px; font-size: 12px; min-width: 150px; max-height: min(78vh, 62vw); overflow: auto; }
   #bigMapLegend .lg-it { display: flex; align-items: center; gap: 6px; } #bigMapLegend svg { width: 20px; height: 20px; flex: none; }
   @media (orientation: portrait) { #bigMap .bm-body { flex-direction: column; } #bigMapCv { width: 90vw; height: 90vw; } #bigMapLegend { grid-template-columns: 1fr 1fr; max-height: none; } }
+  .bb-info { font-size: 11.5px; line-height: 1.45; opacity: .85; margin: 2px 0 4px; max-width: 46vw; }
+  body.building #stickR::after { content: "حرّك القطعة"; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; background: rgba(8,13,22,.75); padding: 2px 9px; border-radius: 9px; }
 </style>
 </head>
 <body>
