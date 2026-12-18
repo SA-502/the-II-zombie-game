@@ -1649,45 +1649,81 @@ addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') input.firi
 
 function bindNippleSticks() {
   const zL = $('zoneL'), zR = $('zoneR');
+  const sL = $('stickL'), sR = $('stickR');
   if (!zL || !zR || !IS_TOUCH_ENV) return;
 
-  const opts = (zone, color) => ({
+  const MAX_KNOB = 34;
+  const showStick = (el, pos, vx, vy) => {
+    if (!el || !pos) return;
+    el.style.display = 'block';
+    el.style.left = `${pos.x}px`;
+    el.style.top = `${pos.y}px`;
+    const knob = el.firstElementChild;
+    if (knob) knob.style.transform = `translate(${vx * MAX_KNOB}px, ${vy * MAX_KNOB}px)`;
+  };
+  const hideStick = (el) => {
+    if (!el) return;
+    el.style.display = 'none';
+    const knob = el.firstElementChild;
+    if (knob) knob.style.transform = 'translate(0px, 0px)';
+  };
+  const unwrap = (evt, maybeData) => (evt && evt.data ? evt.data : maybeData);
+
+  const opts = (zone) => ({
     zone,
     mode: 'dynamic',
-    color,
-    size: 108,
+    dataOnly: true,
+    size: 112,
+    threshold: 0.08,
     multitouch: true,
     catchDistance: 80,
-    restOpacity: 0.65,
-    fadeTime: 180,
   });
 
   try {
-    const joyL = nipplejs.create(opts(zL, '#a8d5ff'));
-    joyL.on('start', () => { unlockAudio(); });
-    joyL.on('move', (_evt, data) => {
-      if (!data || !data.vector) return;
-      const force = Math.min(1, data.force || 0);
-      // nipplejs vector.y is +up, world screen z is +down
-      input.mx = data.vector.x * force;
-      input.mz = -data.vector.y * force;
+    const joyL = nipplejs.create(opts(zL));
+    joyL.on('start', (evt, maybeData) => {
+      unlockAudio();
+      const d = unwrap(evt, maybeData);
+      if (d && d.position) showStick(sL, d.position, 0, 0);
     });
-    joyL.on('end', () => { input.mx = 0; input.mz = 0; });
-
-    const joyR = nipplejs.create(opts(zR, '#ff9a3c'));
-    joyR.on('start', () => { unlockAudio(); });
-    joyR.on('move', (_evt, data) => {
+    joyL.on('move', (evt, maybeData) => {
+      const data = unwrap(evt, maybeData);
       if (!data || !data.vector) return;
-      const force = Math.min(1, data.force || 0);
-      const x = data.vector.x * force;
-      const y = -data.vector.y * force;
+      // nipplejs 1.x vector is already normalized [-1..1] proportional to thumb distance; y is +up, world z is +down
+      let vx = data.vector.x;
+      let vz = -data.vector.y;
+      const mag = Math.hypot(vx, vz);
+      if (mag > 1) { vx /= mag; vz /= mag; }
+      input.mx = vx;
+      input.mz = vz;
+      showStick(sL, data.position, vx, vz);
+    });
+    joyL.on('end', () => {
+      input.mx = 0;
+      input.mz = 0;
+      hideStick(sL);
+    });
+
+    const joyR = nipplejs.create(opts(zR));
+    joyR.on('start', (evt, maybeData) => {
+      unlockAudio();
+      const d = unwrap(evt, maybeData);
+      if (d && d.position) showStick(sR, d.position, 0, 0);
+    });
+    joyR.on('move', (evt, maybeData) => {
+      const data = unwrap(evt, maybeData);
+      if (!data || !data.vector) return;
+      let vx = data.vector.x;
+      let vz = -data.vector.y;
+      const mag = Math.hypot(vx, vz);
+      if (mag > 1) { vx /= mag; vz /= mag; }
+      showStick(sR, data.position, vx, vz);
       if (S.buildMode && S.buildCur) {
-        input.bx = x; input.bz = y; input.firing = false;
+        input.bx = vx; input.bz = vz; input.firing = false;
         return;
       }
-      const l = Math.hypot(x, y);
-      if (l > 0.25) {
-        input.ax = x / l; input.az = y / l;
+      if (mag > 0.22) {
+        input.ax = vx / mag; input.az = vz / mag;
         input.firing = !P.fn;
         input.manualAimT = 0.35;
         input.aimAt = S.t;
@@ -1695,25 +1731,42 @@ function bindNippleSticks() {
         input.firing = false;
       }
     });
-    joyR.on('end', () => { input.firing = false; input.bx = 0; input.bz = 0; });
+    joyR.on('end', () => {
+      input.firing = false;
+      input.bx = 0;
+      input.bz = 0;
+      hideStick(sR);
+    });
+
+    addEventListener('blur', () => {
+      input.mx = 0; input.mz = 0; input.bx = 0; input.bz = 0; input.firing = false;
+      hideStick(sL); hideStick(sR);
+    });
   } catch (err) {
-    // Graceful fallback to raw pointer stick if nipplejs hits an unexpected browser env
     console.warn('nipplejs fallback:', err);
   }
 }
 bindNippleSticks();
+
+const moreWrap = $('moreMenu');
+const closeMore = () => { if (moreWrap) moreWrap.classList.remove('open'); };
+onTap($('btnMore'), () => { unlockAudio(); if (moreWrap) moreWrap.classList.toggle('open'); });
+document.addEventListener('pointerdown', (e) => {
+  if (moreWrap && moreWrap.classList.contains('open') && !e.target.closest('#moreMenu, #btnMore')) closeMore();
+});
 
 onTap($('btnStart'), () => { if (A.ready) startGame('new'); });
 onTap($('btnContinue'), () => { if (A.ready) startGame('continue'); });
 onTap($('btnAgain'), () => respawn());
 onTap($('btnCustom'), () => { unlockAudio(); if (A.ready) openCustom(); });
 onTap($('btnSettings'), () => { unlockAudio(); openSettings(); });
-onTap($('btnGear'), () => { unlockAudio(); if (S.running) openSettings(); });
-onTap($('btnTorch'), () => { S.torch = !S.torch; sfx.click(); applyLang(); });
-onTap($('btnBag'), () => { unlockAudio(); if (interactive()) { resetBagSelection(); P.fn === pBagModal ? closePanel() : openPanel(pBagModal); } });
-onTap($('btnJournal'), () => { unlockAudio(); if (interactive()) { P.fn === pJournalModal ? closePanel() : openPanel(pJournalModal); } });
-onTap($('btnBuild'), () => { unlockAudio(); if (interactive()) toggleBuildMode(); });
-onTap($('btnMap'), () => { unlockAudio(); if (interactive()) { P.fn === pWorldMap ? closePanel() : openPanel(pWorldMap); } });
+onTap($('btnGear'), () => { unlockAudio(); closeMore(); if (S.running) openSettings(); });
+onTap($('btnTorch'), () => { S.torch = !S.torch; sfx.click(); applyLang(); closeMore(); });
+onTap($('btnBag'), () => { unlockAudio(); closeMore(); if (interactive()) { resetBagSelection(); P.fn === pBagModal ? closePanel() : openPanel(pBagModal); } });
+onTap($('btnJournal'), () => { unlockAudio(); closeMore(); if (interactive()) { P.fn === pJournalModal ? closePanel() : openPanel(pJournalModal); } });
+onTap($('btnBuild'), () => { unlockAudio(); closeMore(); if (interactive()) toggleBuildMode(); });
+onTap($('btnMap'), () => { unlockAudio(); closeMore(); if (interactive()) { P.fn === pWorldMap ? closePanel() : openPanel(pWorldMap); } });
+onTap($('obj'), () => { unlockAudio(); if (interactive()) openPanel(pJournalModal); });
 onTap($('miniWrap'), () => { unlockAudio(); if (interactive()) openBigMap(); });
 onTap($('bigMapClose'), () => closeBigMap());
 onTap($('bigMapWorld'), () => { closeBigMap(); if (interactive()) openPanel(pWorldMap); });

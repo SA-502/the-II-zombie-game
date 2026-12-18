@@ -214,7 +214,7 @@ export function updateHudFrame(dt, player, input, RES, containers, zombies, wild
     phase: T().phase[S.phase],
     weatherTag: S.floorId !== 'surface' ? tr('تحت الأرض', 'Underground') : T().weather[S.weather.kind],
     noiseRatio: clamp(S.noiseLvl / 38, 0, 1),
-    raidTag: S.raidActive ? tr(`غارة! ${S.raidWaveLeft}`, `RAID! ${S.raidWaveLeft}`) : tr(`غارة: ${daysLeft}ي`, `Raid: ${daysLeft}d`),
+    raidTag: S.raidActive ? tr(`غارة! ${S.raidWaveLeft}`, `RAID! ${S.raidWaveLeft}`) : daysLeft === 0 ? tr('غارة اليوم!', 'Raid today!') : '',
     raidState: S.raidActive ? 'active' : daysLeft === 0 ? 'today' : 'idle',
     bossVisible: !!boss,
     bossName: boss ? boss.def[getLang()] : '',

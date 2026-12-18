@@ -110,12 +110,16 @@ export function bindHudStoreToDom($) {
     if (st.day !== prev.day && $('dayNo')) $('dayNo').textContent = String(st.day);
     if (st.phase !== prev.phase && $('phase')) $('phase').textContent = st.phase;
     if (st.weatherTag !== prev.weatherTag && $('weatherTag')) $('weatherTag').textContent = st.weatherTag;
-    if (st.noiseRatio !== prev.noiseRatio && $('noiseFill')) $('noiseFill').style.transform = `scaleX(${st.noiseRatio.toFixed(3)})`;
+    if (st.noiseRatio !== prev.noiseRatio) {
+      if ($('noiseFill')) $('noiseFill').style.transform = `scaleX(${st.noiseRatio.toFixed(3)})`;
+      if ($('noiseWrap')) $('noiseWrap').classList.toggle('show', st.noiseRatio > 0.08);
+    }
     if (st.raidTag !== prev.raidTag || st.raidState !== prev.raidState) {
       const rt = $('raidTag');
       if (rt) {
         rt.textContent = st.raidTag;
-        rt.style.background = st.raidState === 'active' ? 'rgba(255,60,60,0.5)' : st.raidState === 'today' ? 'rgba(255,130,30,0.4)' : 'rgba(255,255,255,0.08)';
+        rt.style.display = st.raidTag ? '' : 'none';
+        rt.style.background = st.raidState === 'active' ? 'rgba(255,60,60,0.55)' : st.raidState === 'today' ? 'rgba(255,130,30,0.48)' : 'rgba(255,255,255,0.08)';
       }
     }
     if (st.bossVisible !== prev.bossVisible || st.bossName !== prev.bossName || st.bossRatio !== prev.bossRatio) {

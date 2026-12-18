@@ -130,6 +130,7 @@ python3 tools/pack_audio_sprites.py   # requires ffmpeg + ffprobe
 ---
 
 ## 6. Known Notes & Next Backlog (v3.1+)
+- **v3.1 Hotfix (included)**: Fixed `nipplejs@1.0.4` breaking single-argument `evt.data` callback that froze touch movement/aim (now `dataOnly: true` driving sleek translucent `#stickL`/`#stickR` rings with no force squaring), and streamlined the mobile HUD (`HUD v3.1`: tiny top-center clock pill, auto-hiding noise/raid tags, compact vitals + 1-line clickable objective, single-row top-left icons + collapsible `#moreMenu` drawer for Map/Torch/Settings/Menu, muted empty slots).
 - **Draw-call counter in FPS badge**: When `pmndrs/postprocessing` `EffectComposer` is active, `renderer.info.render.calls` resets inside the final `EffectPass` quad (shows `1 dc` in `?debug` badge). Fix cleanly by setting `renderer.info.autoReset = false` and calling `renderer.info.reset()` once at start of each frame before `renderFrame()`.
 - **Old `3d/game.bundle.js`**: Kept only via `npm run build:legacy` for fallback reference; `server/server.js` prioritizes `3d/dist/`. Do not deploy changes expecting `game.bundle.js` to be used unless `3d/dist/` is deleted.
 - **Optional next visual upgrades**:
