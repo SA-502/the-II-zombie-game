@@ -155,7 +155,7 @@ export function registerBaseActions(PA, deps) {
   PA.lightFire = () => {
     const f = S.baseGrid.stations.find((q) => q.kind === 'campfire');
     const c = { wood: 1, flint: 1 };
-    if (!f || !hasAllCost(c)) return;
+    if (!f || !f.built || (f.fuel || 0) > 0 || !hasAllCost(c)) return;
     payCost(c);
     f.fuel = CFG.fuelPerWood;
     if (sfx && sfx.ignite) sfx.ignite();
@@ -201,8 +201,8 @@ export function registerBaseActions(PA, deps) {
     onGearChanged();
   };
   PA.repairBaseWalls = () => {
-    repairDamagedBasePieces(deps.addColliderFn, toast, sfx);
-    onBaseChanged();
+    const fixed = repairDamagedBasePieces(deps.addColliderFn, toast, sfx);
+    if (!fixed) onBaseChanged();
   };
   PA.upTent = () => {
     const t = S.baseGrid.stations.find((q) => q.kind === 'tent');
@@ -244,7 +244,7 @@ export function registerBaseActions(PA, deps) {
   PA.toggleDogMode = () => {
     S.companion.mode = S.companion.mode === 'follow' ? 'guard' : 'follow';
     if (sfx && sfx.click) sfx.click();
-    onGearChanged();
+    if (deps.onHudChange) deps.onHudChange();
   };
   PA.openDogBag = () => openDogBagFn();
 }

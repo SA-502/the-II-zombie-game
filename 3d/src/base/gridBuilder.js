@@ -1,10 +1,11 @@
 // 22x22 free-form Camp Homestead Grid Builder (2m cells, Tier 1-3 walls, doors, windows, traps, stations, unlimited chests)
 import * as THREE from 'three';
 import { S } from '../core/state.js';
-import { tr } from '../core/i18n.js';
+import { tr, getLang } from '../core/i18n.js';
 import { A, MAT_LIT, MAT_GLOW, ensureProp, propMesh } from '../assets/loader.js';
-import { hasAllCost, payCost } from '../inventory/containers.js';
+import { hasAllCost, payCost, bagAdd } from '../inventory/containers.js';
 import { scene } from '../render/pipeline.js';
+import { setPhysicsDoorOpen } from '../physics/physicsWorld.js';
 
 export const GRID_HALF = 11; // gx, gz in [-11..10] -> 44x44m build zone
 export const CELL_SIZE = 2.0;
@@ -64,7 +65,7 @@ export const BUILD_CATALOG = {
   },
   cooler: {
     ar: 'حافظة طعام مبردة', en: 'Food Cooler (24)', kind: 'chest',
-    cost: { scrap: 4, cloth: 3, plastic: 0, clay: 2 },
+    cost: { scrap: 4, cloth: 3, clay: 2 },
   },
   gunrack: {
     ar: 'حامل أسلحة (12 سلاح)', en: 'Weapon Rack (12)', kind: 'chest',
@@ -311,7 +312,7 @@ export function rebuildBaseVisuals(addColliderFn) {
     const [wx, wz] = gridToWorld(trp.gx, trp.gz);
     const pName = 'Prop_Spike_Barricade';
     addBaseMesh(pName, wx, wz, trp.yaw || 0, () => {}, 1, trp.hp <= 0);
-    BASE_RUNTIME.traps.push({ ...trp, wx, wz });
+    BASE_RUNTIME.traps.push({ ref: trp, ...trp, wx, wz });
   }
   for (const g of bg.gardens || []) {
     const [wx, wz] = gridToWorld(g.gx, g.gz);
@@ -385,15 +386,27 @@ export function updateBuildGhost(player, input) {
   if (def && (def.kind === 'cell_wall' || def.kind === 'cell_door' || def.kind === 'cell_window')) {
     const ox = pose.edge === 'E' ? 1 : pose.edge === 'W' ? -1 : 0;
     const oz = pose.edge === 'S' ? 1 : pose.edge === 'N' ? -1 : 0;
-    BASE_RUNTIME.ghost.scale.set(pose.edge === 'E' || pose.edge === 'W' ? 0.18 : 1.0, 10, pose.edge === 'N' || pose.edge === 'S' ? 0.18 : 1.0);
-    BASE_RUNTIME.ghost.position.set(pose.wx + ox, 1.3, pose.wz + oz);
-    BASE_RUNTIME.ghost.scale.y = 0.3; BASE_RUNTIME.ghost.position.y = 0.05; // just a footprint line; the model shows the shape
+    BASE_RUNTIME.ghost.scale.set(pose.edge === 'E' || pose.edge === 'W' ? 0.18 : 1.0, 0.3, pose.edge === 'N' || pose.edge === 'S' ? 0.18 : 1.0);
+    BASE_RUNTIME.ghost.position.set(pose.wx + ox, 0.05, pose.wz + oz);
     if (gmod) { gmod.position.set(pose.wx + ox, 0, pose.wz + oz); gmod.rotation.y = pose.edge === 'E' || pose.edge === 'W' ? Math.PI / 2 : 0; }
   } else {
     BASE_RUNTIME.ghost.scale.set(0.95, 0.4, 0.95);
     BASE_RUNTIME.ghost.position.set(pose.wx, 0.05, pose.wz);
     if (gmod) { gmod.position.set(pose.wx, 0, pose.wz); gmod.rotation.y = pose.yaw; }
   }
+}
+
+const OPP_EDGE = { N: ['S', 0, -1], S: ['N', 0, 1], E: ['W', 1, 0], W: ['E', -1, 0] };
+
+export function cellHasObject(gx, gz) {
+  const bg = S.baseGrid;
+  if (bg.chests.some((q) => q.gx === gx && q.gz === gz)) return true;
+  if (bg.stations.some((q) => q.gx === gx && q.gz === gz)) return true;
+  if (bg.gardens.some((q) => q.gx === gx && q.gz === gz)) return true;
+  if (bg.rainCollectors.some((q) => q.gx === gx && q.gz === gz)) return true;
+  if (bg.traps.some((q) => q.gx === gx && q.gz === gz)) return true;
+  if (bg.dogHouse && bg.dogHouse.gx === gx && bg.dogHouse.gz === gz) return true;
+  return false;
 }
 
 export function placeBuildPiece(player, input, addColliderFn, toastFn, sfx) {
@@ -419,48 +432,56 @@ export function placeBuildPiece(player, input, addColliderFn, toastFn, sfx) {
     c.floor = 1;
   } else if (def.kind === 'cell_wall' || def.kind === 'cell_door' || def.kind === 'cell_window') {
     const c = bg.cells[key] || (bg.cells[key] = { floor: 0 });
-    if (c['wall' + pose.edge]) {
+    const [oe, dx, dz] = OPP_EDGE[pose.edge];
+    const adj = bg.cells[`${pose.gx + dx},${pose.gz + dz}`];
+    if (c['wall' + pose.edge] || (adj && adj['wall' + oe])) {
       if (toastFn) toastFn(tr('يوجد جدار هنا بالفعل (قم بترقيته أو هدمه)', 'Wall already exists here'), 'bad');
       return false;
     }
     payCost(def.cost);
     const kind = def.kind === 'cell_wall' ? 'wall' : def.kind === 'cell_door' ? 'door' : 'window';
     c['wall' + pose.edge] = { kind, tier: 1, hp: def.hp, maxHp: def.hp, open: false };
-  } else if (def.kind === 'chest') {
-    payCost(def.cost);
-    const idx = bg.nextId++;
-    bg.chests.push({
-      id: `ch_${idx}`,
-      kind: piece,
-      label: `${def[S.lang || 'ar']} #${idx}`,
-      gx: pose.gx,
-      gz: pose.gz,
-      yaw: pose.yaw,
-      items: [],
-    });
-  } else if (def.kind === 'station') {
-    if (bg.stations.some((q) => q.kind === piece && piece !== 'water_barrel')) {
-      if (toastFn) toastFn(tr('هذه المحطة مبنية بالفعل في قاعدتك', 'Station already built in camp'), 'bad');
+  } else {
+    if (cellHasObject(pose.gx, pose.gz)) {
+      if (toastFn) toastFn(tr('هذه الخانة مشغولة بقطعة أخرى', 'Cell already occupied'), 'bad');
       return false;
     }
-    payCost(def.cost);
-    bg.stations.push({ id: `st_${bg.nextId++}`, kind: piece, gx: pose.gx, gz: pose.gz, yaw: pose.yaw, built: true, level: 1, water: 0, waterH: 0 });
-  } else if (def.kind === 'trap') {
-    payCost(def.cost);
-    bg.traps.push({ id: `tr_${bg.nextId++}`, kind: 'spikes', gx: pose.gx, gz: pose.gz, yaw: pose.yaw, hp: def.hp, maxHp: def.hp });
-  } else if (def.kind === 'garden') {
-    payCost(def.cost);
-    bg.gardens.push({ id: `gd_${bg.nextId++}`, gx: pose.gx, gz: pose.gz, crop: null, plantedH: 0, readyH: 0 });
-  } else if (def.kind === 'rain') {
-    payCost(def.cost);
-    bg.rainCollectors.push({ id: `rc_${bg.nextId++}`, gx: pose.gx, gz: pose.gz, water: 0, nextH: 0 });
-  } else if (def.kind === 'dog_house') {
-    if (bg.dogHouse) {
-      if (toastFn) toastFn(tr('بيت الكلب مبني بالفعل', 'Dog house already exists'), 'bad');
-      return false;
+    if (def.kind === 'chest') {
+      payCost(def.cost);
+      const idx = bg.nextId++;
+      bg.chests.push({
+        id: `ch_${idx}`,
+        kind: piece,
+        label: `${def[getLang()]} #${idx}`,
+        gx: pose.gx,
+        gz: pose.gz,
+        yaw: pose.yaw,
+        items: [],
+      });
+    } else if (def.kind === 'station') {
+      if (bg.stations.some((q) => q.kind === piece && piece !== 'water_barrel')) {
+        if (toastFn) toastFn(tr('هذه المحطة مبنية بالفعل في قاعدتك', 'Station already built in camp'), 'bad');
+        return false;
+      }
+      payCost(def.cost);
+      bg.stations.push({ id: `st_${bg.nextId++}`, kind: piece, gx: pose.gx, gz: pose.gz, yaw: pose.yaw, built: true, level: 1, water: 0, waterH: 0 });
+    } else if (def.kind === 'trap') {
+      payCost(def.cost);
+      bg.traps.push({ id: `tr_${bg.nextId++}`, kind: 'spikes', gx: pose.gx, gz: pose.gz, yaw: pose.yaw, hp: def.hp, maxHp: def.hp });
+    } else if (def.kind === 'garden') {
+      payCost(def.cost);
+      bg.gardens.push({ id: `gd_${bg.nextId++}`, gx: pose.gx, gz: pose.gz, crop: null, plantedH: 0, readyH: 0 });
+    } else if (def.kind === 'rain') {
+      payCost(def.cost);
+      bg.rainCollectors.push({ id: `rc_${bg.nextId++}`, gx: pose.gx, gz: pose.gz, water: 0, nextH: 0 });
+    } else if (def.kind === 'dog_house') {
+      if (bg.dogHouse) {
+        if (toastFn) toastFn(tr('بيت الكلب مبني بالفعل', 'Dog house already exists'), 'bad');
+        return false;
+      }
+      payCost(def.cost);
+      bg.dogHouse = { gx: pose.gx, gz: pose.gz };
     }
-    payCost(def.cost);
-    bg.dogHouse = { gx: pose.gx, gz: pose.gz };
   }
 
   if (sfx && sfx.build) sfx.build();
@@ -474,6 +495,7 @@ export function toggleBaseDoor(door) {
   door.w.open = !door.w.open;
   door.hinge.rotation.y = door.yaw + (door.w.open ? 1.65 : 0);
   door.col.dead = door.w.open;
+  setPhysicsDoorOpen(door.w, door.w.open);
 }
 
 export function upgradeWallAt(wallObj, addColliderFn, toastFn, sfx) {
@@ -512,4 +534,24 @@ export function repairDamagedBasePieces(addColliderFn, toastFn, sfx) {
     if (toastFn) toastFn(tr(`تم ترميم ${fixed} قطعة دفاعية`, `Repaired ${fixed} defenses`), 'rare');
   }
   return fixed;
+}
+
+export function demolishWallAt(wallObj, addColliderFn, toastFn, sfx) {
+  if (!wallObj || !wallObj.key || !wallObj.edge) return false;
+  const cell = S.baseGrid.cells && S.baseGrid.cells[wallObj.key];
+  const w = cell && cell['wall' + wallObj.edge];
+  if (!w) return false;
+  const cat = BUILD_CATALOG[w.kind];
+  delete cell['wall' + wallObj.edge];
+  // Refund 50% of base tier cost so players can remodel freely
+  if (cat && cat.cost) {
+    for (const [id, n] of Object.entries(cat.cost)) {
+      const ref = Math.max(1, Math.floor(n * 0.5));
+      if (ref > 0) bagAdd(id, ref);
+    }
+  }
+  if (sfx && sfx.build) sfx.build();
+  rebuildBaseVisuals(addColliderFn);
+  if (toastFn) toastFn(tr('تم هدم الجدار واسترجاع نصف المواد', 'Demolished wall (50% refunded)'), 'rare');
+  return true;
 }

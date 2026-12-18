@@ -12,7 +12,7 @@ export const NDEF = {
   flint_vein: { ar: 'عرق صوّان', en: 'Flint seam', vb: ['اكسر', 'Break'], cls: 'pick', hands: { s: 2.5, y: [['flint', 1, 2], ['stone', 1, 1]] }, stone: { s: 1.4, y: [['flint', 2, 3], ['stone', 1, 2]] }, metal: { s: 0.9, y: [['flint', 3, 4], ['stone', 2, 2]] }, resp: 84, noise: 5, heat: 0.2, models: ['Prop_Rock_S_A', 'Prop_Rock_S_B', 'Prop_Rock_S_C'], rr: 1.5, snd: 'mine', sp: 1.2 },
   iron_vein: { ar: 'عرق خام الحديد', en: 'Iron ore vein', vb: ['عدّن', 'Mine iron'], cls: 'pick', stone: { s: 4.5, y: [['iron_ore', 2, 3], ['stone', 2, 3]] }, metal: { s: 2.0, y: [['iron_ore', 4, 5], ['stone', 2, 2], ['coal', 1, 1, 0.4]] }, resp: 144, noise: 12, heat: 0.45, models: ['Prop_Ore_Iron'], big: true, rr: 1.9, snd: 'mine', sp: 1.8 },
   copper_vein: { ar: 'عرق خام النحاس', en: 'Copper ore vein', vb: ['عدّن', 'Mine copper'], cls: 'pick', stone: { s: 4.2, y: [['copper_ore', 2, 3], ['stone', 1, 2]] }, metal: { s: 1.8, y: [['copper_ore', 4, 5], ['stone', 2, 2]] }, resp: 144, noise: 11, heat: 0.4, models: ['Prop_Ore_Copper'], big: true, rr: 1.9, snd: 'mine', sp: 1.8 },
-  coal_seam: { ar: 'عرق فحم', en: 'Coal seam', vb: ['عدّن', 'Mine coal'], cls: 'pick', stone: { s: 3.2, y: [['coal', 2, 4], ['stone', 1, 2]] }, metal: { s: 1.5, y: [['coal', 4, 6]] }, resp: 120, noise: 10, heat: 0.3, models: ['Prop_Rock_Boulder', 'Prop_Boulder_Cluster', 'Prop_Rock_S_C'], rr: 1.8, snd: 'mine', sp: 1.7 },
+  coal_seam: { ar: 'عرق فحم', en: 'Coal seam', vb: ['عدّن', 'Mine coal'], cls: 'pick', stone: { s: 3.2, y: [['coal', 2, 4], ['stone', 1, 2]] }, metal: { s: 1.5, y: [['coal', 4, 6]] }, resp: 120, noise: 10, heat: 0.3, models: ['Prop_Boulder_Cluster', 'Prop_Rock_S_C'], rr: 1.8, snd: 'mine', sp: 1.7 },
   sulfur_seam: { ar: 'عرق كبريت أصفر', en: 'Sulfur deposit', vb: ['عدّن', 'Mine sulfur'], cls: 'pick', stone: { s: 3.6, y: [['sulfur', 2, 3]] }, metal: { s: 1.6, y: [['sulfur', 3, 5]] }, resp: 144, noise: 10, heat: 0.35, models: ['Prop_Rock_Sandstone'], rr: 1.8, snd: 'mine', sp: 1.8 },
   clay_bank: { ar: 'ضفة طين', en: 'Clay bank', vb: ['احفر', 'Dig'], cls: 'pick', hands: { s: 2.2, y: [['clay', 2, 3]] }, stone: { s: 1.3, y: [['clay', 4, 5]] }, metal: { s: 0.9, y: [['clay', 5, 6]] }, resp: 72, noise: 2, heat: 0, models: ['Prop_Clay_Deposit'], rr: 1.7, snd: 'dig', sp: 1.6 },
   herb_bush: { ar: 'أعشاب طبية', en: 'Medicinal herb', vb: ['اقطف', 'Cut'], cls: 'knife', hands: { s: 1.3, y: [['herb', 1, 2]] }, stone: { s: 0.85, y: [['herb', 2, 3], ['seed_wild', 1, 1, 0.3]] }, resp: 64, noise: 0, heat: 0, models: ['Prop_Herb_Plant', 'Prop_Aloe'], rr: 1.3, snd: 'rustle', sp: 1.0 },
@@ -20,10 +20,10 @@ export const NDEF = {
   blueberry_bush: { ar: 'توت المرتفعات', en: 'Blueberries', vb: ['اقطف', 'Pick'], flat: { s: 1.2, y: [['blueberries', 3, 5]] }, resp: 60, noise: 0, heat: 0, models: ['Prop_Bush_BerryBlue'], rr: 1.6, snd: 'rustle', sp: 1.4 },
   mushroom_patch: { ar: 'فطر بري', en: 'Wild mushrooms', vb: ['اقطف', 'Pick'], flat: { s: 0.9, y: [['mushroom', 2, 3]] }, resp: 64, noise: 0, heat: 0, models: ['Prop_Mushrooms_Red', 'Prop_Mushrooms_Brown'], rr: 1.2, snd: 'rustle', sp: 1.0 },
   bird_nest: { ar: 'عش طيور', en: 'Bird nest', vb: ['خذ', 'Take'], flat: { s: 1.4, y: [['egg', 1, 2], ['feathers', 2, 4]] }, resp: 84, noise: 3, heat: 0.2, models: ['Prop_Bird_Nest'], rr: 2.2, snd: 'rustle', child: true },
-  wild_hive: { ar: 'خلية نحل', en: 'Wild beehive', vb: ['خذ العسل', 'Take honey'], flat: { s: 2.8, y: [['honey', 1, 2]], sting: [0.35, 5] }, resp: 144, noise: 4, heat: 0.3, models: ['Prop_Beehive_Wild', 'Prop_Hive'], rr: 2.2, snd: 'rustle', child: true },
+  wild_hive: { ar: 'خلية نحل', en: 'Wild beehive', vb: ['خذ العسل', 'Take honey'], flat: { s: 2.8, y: [['honey', 1, 2]], sting: [0.35, 5] }, resp: 144, noise: 4, heat: 0.3, models: ['Prop_Beehive_Wild'], rr: 2.2, snd: 'rustle', child: true },
   pond: { ar: 'بركة ماء', en: 'Oasis pond', vb: ['اسحب ماء', 'Draw water'], flat: { s: 1.6, y: [['water_dirty', 1, 2]] }, uses: 10, every: 2, resp: 0, noise: 1, heat: 0, models: ['Prop_Pond'], rr: 4.3, snd: 'splash', nocol: true, sp: 4.8 },
   well: { ar: 'بئر قديمة', en: 'Old well', vb: ['اسحب ماء نظيف', 'Draw clean water'], flat: { s: 2.4, y: [['water_clean', 1, 2]] }, uses: 5, every: 6, resp: 0, noise: 5, heat: 0.3, models: ['Prop_Well_Stone', 'Prop_Well_Wood'], needRope: true, rr: 2.2, snd: 'splash', sp: 2.6 },
-  scrap_pile: { ar: 'كومة خردة', en: 'Scrap heap', vb: ['فتّش', 'Scavenge'], cls: 'pick', hands: { s: 2.5, y: [['scrap', 2, 3], ['nails', 2, 3, 0.45]] }, stone: { s: 1.6, y: [['scrap', 3, 5], ['nails', 3, 5, 0.6]] }, metal: { s: 1.0, y: [['scrap', 4, 6], ['nails', 4, 6, 0.7]] }, resp: 84, noise: 7, heat: 0.3, models: ['Prop_Scrap_Metal_Pile', 'Prop_Scrap_Pile'], rr: 1.6, snd: 'clank', sp: 1.5 },
+  scrap_pile: { ar: 'كومة خردة', en: 'Scrap heap', vb: ['فتّش', 'Scavenge'], cls: 'pick', hands: { s: 2.5, y: [['scrap', 2, 3], ['nails', 2, 3, 0.45]] }, stone: { s: 1.6, y: [['scrap', 3, 5], ['nails', 3, 5, 0.6]] }, metal: { s: 1.0, y: [['scrap', 4, 6], ['nails', 4, 6, 0.7]] }, resp: 84, noise: 7, heat: 0.3, models: ['Prop_Scrap_Metal_Pile'], rr: 1.6, snd: 'clank', sp: 1.5 },
   rag_pile: { ar: 'كومة قماش', en: 'Rag pile', vb: ['اجمع', 'Gather'], flat: { s: 1.0, y: [['cloth', 2, 4]] }, resp: 64, noise: 0, heat: 0, models: ['Prop_Rag_Pile'], rr: 1.4, snd: 'rustle', sp: 1.1 },
 };
 
@@ -307,7 +307,7 @@ export const REGIONS = {
       { prop: 'Prop_Truck_Tanker', x: 26, z: -18, yaw: 0.8, loot: 'car' },
     ],
     containers: [
-      { kind: 'supply', x: -16, z: -38, yaw: 0, fixed: [{ t: 'item', id: 'iron_ore', n: 6 }, { t: 'item', id: 'coal', n: 6 }, { t: 'item', id: 'sulfur', n: 4 }] },
+      { kind: 'supply', x: -16, z: -38, yaw: 0, fixed: [{ t: 'item', id: 'iron_ore', n: 6 }, { t: 'item', id: 'coal', n: 6 }, { t: 'item', id: 'sulfur', n: 4 }, { t: 'item', id: 'gas_can', n: 1 }] },
       { kind: 'police', x: 34, z: -44, yaw: 0.5 },
     ],
     nodes: [
@@ -353,7 +353,7 @@ export const REGIONS = {
     ],
     containers: [
       { kind: 'police', x: 18, z: -28, yaw: 0.2 },
-      { kind: 'supply', x: -22, z: -26, yaw: -0.3 },
+      { kind: 'supply', x: -22, z: -26, yaw: -0.3, fixed: [{ t: 'item', id: 'gas_can', n: 1 }, { t: 'item', id: 'ammo_9mm', n: 12 }, { t: 'item', id: 'bandage', n: 3 }] },
     ],
     nodes: [
       ['scrap_pile', -36, -12], ['scrap_pile', 36, -12], ['iron_vein', 44, -44],

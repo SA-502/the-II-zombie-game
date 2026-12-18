@@ -7,8 +7,9 @@ export const IS_TOUCH_ENV =
   typeof matchMedia !== 'undefined' &&
   (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || Q.has('touch'));
 
-export const DAY_LEN = parseFloat(Q.get('daylen')) || 600; // real seconds per 24 in-game hours
-export const START_H = Q.has('hour') ? parseFloat(Q.get('hour')) : 7.5;
+export const DAY_LEN = Math.max(60, parseFloat(Q.get('daylen')) || 600); // real seconds per 24 in-game hours
+const parsedH = Q.has('hour') ? parseFloat(Q.get('hour')) : NaN;
+export const START_H = Number.isFinite(parsedH) ? ((parsedH % 24) + 24) % 24 : 7.5;
 export const SD = 24 / DAY_LEN; // in-game hours per real second
 
 export const DEFSET = {

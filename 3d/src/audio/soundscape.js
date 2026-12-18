@@ -1,131 +1,144 @@
-// Spatial CC0 audio engine with indoor acoustic occlusion, surface footsteps, and physiological heartbeat/breathing.
+// Spatial CC0 audio engine powered by Howler.js Audio Sprites (4 sheets instead of 275 files!)
+// Includes iOS Safari 'interrupted' AudioContext recovery, indoor acoustic occlusion, and heartbeat/breathing.
 // STRICTLY ZERO MUSIC — sound effects and natural ambience only.
+import { Howl, Howler } from 'howler';
 import { clamp, lerp, pick, rand } from '../core/utils.js';
 import { SET } from '../core/config.js';
 import { S } from '../core/state.js';
 import { surfaceAt } from '../render/terrain.js';
 import { enterableBuildings } from '../render/vision.js';
 
-let ac = null;
-let master = null;
-let outdoorBus = null;
-let outdoorFilter = null;
-let AUD = null;
-let audFail = false;
-let APACK = null;
-
-const BUF = {};
+let manifest = null;
+const banks = {}; // bankName -> Howl
+const bankReady = {};
 const LAST = {};
 const CDN = {};
-const LOOPS = {};
-const AQ = [];
-let aqRun = 0;
+const LOOPS = {}; // sndId -> { howl, playId, gain, target }
+let loaded = false;
+let loading = false;
+let outdoorFilter = null;
 let heartT = 0;
 let breathT = 0;
 let currentFilterFreq = 20000;
+let recoveryBound = false;
+
+function ensureAudioContextRecovered() {
+  try {
+    const ctx = Howler.ctx;
+    if (!ctx) return;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume().catch(() => {});
+    }
+    if (!recoveryBound) {
+      recoveryBound = true;
+      ctx.addEventListener('statechange', () => {
+        if (ctx.state === 'interrupted' || ctx.state === 'suspended') {
+          if (typeof document !== 'undefined' && !document.hidden) {
+            ctx.resume().catch(() => {});
+          }
+        }
+      });
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && Howler.ctx && Howler.ctx.state !== 'running') {
+            Howler.ctx.resume().catch(() => {});
+          }
+        });
+      }
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointerdown', () => {
+          if (Howler.ctx && Howler.ctx.state !== 'running') {
+            Howler.ctx.resume().catch(() => {});
+          }
+        }, { passive: true });
+      }
+    }
+  } catch (e) { /* audio context unavailable in restricted mode */ }
+}
+
+function attachIndoorFilter() {
+  try {
+    const ctx = Howler.ctx;
+    const mg = Howler.masterGain;
+    if (!ctx || !mg || outdoorFilter) return;
+    // Insert lowpass filter node between Howler masterGain and destination when indoors/underground
+    outdoorFilter = ctx.createBiquadFilter();
+    outdoorFilter.type = 'lowpass';
+    outdoorFilter.frequency.value = 20000;
+    outdoorFilter.Q.value = 0.7;
+    mg.disconnect();
+    mg.connect(outdoorFilter);
+    outdoorFilter.connect(ctx.destination);
+  } catch (e) {
+    outdoorFilter = null;
+  }
+}
 
 export function unlockAudio() {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!ac && AC) {
-    try {
-      ac = new AC();
-      master = ac.createGain();
-      master.gain.value = SET.vol;
-      master.connect(ac.destination);
-
-      // Physical indoor acoustic occlusion filter (drops from 20kHz outdoors to ~620Hz indoors)
-      outdoorFilter = ac.createBiquadFilter();
-      outdoorFilter.type = 'lowpass';
-      outdoorFilter.frequency.value = 20000;
-      outdoorFilter.Q.value = 0.7;
-      outdoorBus = ac.createGain();
-      outdoorBus.gain.value = 1;
-      outdoorBus.connect(outdoorFilter);
-      outdoorFilter.connect(master);
-
-      loadAudio();
-    } catch (e) {
-      ac = null;
-      master = null;
-    }
+  Howler.volume(SET.vol);
+  Howler.autoUnlock = true;
+  ensureAudioContextRecovered();
+  if (!loaded && !loading) {
+    loading = true;
+    loadAudioSprites();
   }
-  if (ac && ac.state === 'suspended') ac.resume();
 }
 
 export function setMasterVolume(v) {
-  if (master && ac) master.gain.setTargetAtTime(v, ac.currentTime, 0.05);
+  Howler.volume(clamp(v, 0, 1));
 }
 
-async function loadAudio() {
+async function loadAudioSprites() {
   try {
-    const r = await fetch('audio/manifest.json');
-    if (!r.ok) throw new Error(r.status);
-    AUD = await r.json();
-  } catch (e) {
-    try {
-      const r = await fetch('audio/pack.json');
-      if (!r.ok) throw new Error(r.status);
-      APACK = await r.json();
-      AUD = APACK.manifest;
-    } catch (e2) {
-      audFail = true;
-      return;
-    }
-  }
+    const r = await fetch('audio/sprites/manifest.json');
+    if (!r.ok) throw new Error('sprites manifest ' + r.status);
+    manifest = await r.json();
+    ensureAudioContextRecovered();
+    attachIndoorFilter();
 
-  const urgentIds = [
-    'step_grass', 'step_sand', 'step_dirt', 'step_concrete', 'step_wood', 'step_water',
-    'swing_whoosh', 'punch', 'hit_flesh', 'pick_branch', 'pick_stone', 'rustle_plants',
-    'loot_pickup', 'ui_click', 'zombie_groan', 'zombie_alert', 'zombie_attack',
-    'amb_wind_day', 'amb_wind_strong', 'amb_birds_day', 'amb_night', 'rain_loop', 'fire_crackle_loop',
-    'door_open', 'door_close', 'breath_heavy', 'cough', 'thunder',
-  ];
-  for (const id of urgentIds) loadSnd(id, true);
-  setTimeout(() => {
-    if (!AUD) return;
-    for (const id of Object.keys(AUD)) loadSnd(id, false);
-  }, 1800);
-}
-
-function loadSnd(id, urgent = false) {
-  const m = AUD && AUD[id];
-  if (!m || BUF[id]) return;
-  BUF[id] = [];
-  m.files.forEach((f, i) => (urgent && i < 2 ? AQ.unshift([id, i, f]) : AQ.push([id, i, f])));
-  pumpAQ();
-}
-
-function pumpAQ() {
-  while (aqRun < 3 && AQ.length) {
-    const [id, i, f] = AQ.shift();
-    aqRun++;
-    (APACK
-      ? Promise.resolve(Uint8Array.from(atob(APACK.files[f] || ''), (c) => c.charCodeAt(0)).buffer)
-      : fetch('audio/' + f).then((r) => r.arrayBuffer()))
-      .then((b) => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)))
-      .then((d) => { BUF[id][i] = d; })
-      .catch(() => {})
-      .finally(() => {
-        aqRun--;
-        setTimeout(pumpAQ, 15);
+    for (const [bankName, info] of Object.entries(manifest.banks || {})) {
+      const spriteMap = {};
+      for (const [k, tuple] of Object.entries(info.sprite || {})) {
+        spriteMap[k] = tuple[2] ? [tuple[0], tuple[1], true] : [tuple[0], tuple[1]];
+      }
+      const h = new Howl({
+        src: [info.src],
+        sprite: spriteMap,
+        html5: false,
+        preload: true,
+        onload: () => { bankReady[bankName] = true; },
+        onloaderror: () => { bankReady[bankName] = false; },
       });
+      banks[bankName] = h;
+    }
+    loaded = true;
+  } catch (err) {
+    console.warn('Audio sprite load failed:', err && err.message ? err.message : err);
+  } finally {
+    loading = false;
   }
 }
 
 export function snd(id, o = {}, playerPos = null) {
-  if (!ac || ac.state !== 'running' || !AUD) return false;
-  const m = AUD[id];
+  if (!manifest || !manifest.sounds) return false;
+  const ctx = Howler.ctx;
+  if (ctx && ctx.state !== 'running') return false;
+  // Map missing 'thud' cleanly
+  const realId = id === 'thud' && !manifest.sounds.thud ? 'punch' : id;
+  const m = manifest.sounds[realId];
   if (!m) return false;
-  if (!BUF[id]) loadSnd(id, true);
-  const now = ac.currentTime;
-  if (o.cd && CDN[id] && now - CDN[id] < o.cd) return true;
-  const list = BUF[id].filter(Boolean);
-  if (!list.length) return true;
+  const howl = banks[m.bank];
+  if (!howl || !bankReady[m.bank]) return false;
 
-  let k = Math.floor(Math.random() * list.length);
-  if (list.length > 1 && k === LAST[id]) k = (k + 1) % list.length;
-  LAST[id] = k;
-  CDN[id] = now;
+  const now = performance.now() / 1000;
+  if (o.cd && CDN[realId] && now - CDN[realId] < o.cd) return true;
+
+  const keys = m.keys;
+  if (!keys || !keys.length) return false;
+  let k = Math.floor(Math.random() * keys.length);
+  if (keys.length > 1 && k === LAST[realId]) k = (k + 1) % keys.length;
+  LAST[realId] = k;
+  CDN[realId] = now;
 
   let vol = (m.gain || 0.5) * (o.vol == null ? 1 : o.vol);
   let pan = 0;
@@ -138,76 +151,43 @@ export function snd(id, o = {}, playerPos = null) {
     vol *= Math.pow(1 - d / far, 1.55);
     pan = clamp(dx / 14, -0.85, 0.85);
   }
+  if (o.outdoor && (S.insideBuilding || S.floorId !== 'surface')) vol *= 0.65;
+  vol = clamp(vol, 0, 1);
 
-  const s = ac.createBufferSource();
-  s.buffer = list[k];
-  s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (m.pitch || 0));
+  const playIt = () => {
+    const pid = howl.play(keys[k]);
+    if (pid == null) return;
+    howl.volume(vol, pid);
+    const rate = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (m.pitch || 0));
+    howl.rate(clamp(rate, 0.35, 2.5), pid);
+    if (pan && howl.stereo) howl.stereo(pan, pid);
+  };
 
-  let node = s;
-  if (o.lowpass) {
-    const lp = ac.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = o.lowpass;
-    node.connect(lp);
-    node = lp;
-  }
-
-  const g = ac.createGain();
-  g.gain.value = vol;
-  node.connect(g);
-
-  const dest = o.outdoor && outdoorBus ? outdoorBus : master;
-  if (pan && ac.createStereoPanner) {
-    const p = ac.createStereoPanner();
-    p.pan.value = pan;
-    g.connect(p);
-    p.connect(dest);
-  } else {
-    g.connect(dest);
-  }
-  s.start(now + (o.delay || 0));
+  if (o.delay && o.delay > 0) setTimeout(playIt, Math.round(o.delay * 1000));
+  else playIt();
   return true;
 }
 
-function loopTo(id, target, useOutdoor = true) {
-  if (!ac || ac.state !== 'running' || !AUD || !AUD[id]) return;
-  let L = LOOPS[id];
-  if (!L) {
-    if (!BUF[id]) loadSnd(id);
-    const b = BUF[id] && BUF[id][0];
-    if (!b || target < 0.002) return;
-    const s = ac.createBufferSource();
-    s.buffer = b;
-    s.loop = true;
-    const g = ac.createGain();
-    g.gain.value = 0;
-    s.connect(g);
-    g.connect(useOutdoor && outdoorBus ? outdoorBus : master);
-    s.start();
-    L = LOOPS[id] = { s, g };
-  }
-  L.g.gain.setTargetAtTime(target * (AUD[id].gain || 0.3), ac.currentTime, 0.55);
-}
+function loopTo(id, target) {
+  if (!manifest || !manifest.sounds) return;
+  const ctx = Howler.ctx;
+  if (ctx && ctx.state !== 'running') return;
+  const m = manifest.sounds[id];
+  if (!m) return;
+  const howl = banks[m.bank];
+  if (!howl || !bankReady[m.bank]) return;
 
-// Emergency silent synth fallback only if audio files totally failed to load
-function noiseBurst(dur, f0, f1, vol, type = 'lowpass') {
-  if (!ac || ac.state !== 'running' || !audFail) return;
-  const n = Math.floor(ac.sampleRate * dur);
-  const buf = ac.createBuffer(1, n, ac.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = ac.createBufferSource();
-  s.buffer = buf;
-  const f = ac.createBiquadFilter();
-  f.type = type;
-  f.frequency.setValueAtTime(f0, ac.currentTime);
-  f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), ac.currentTime + dur);
-  const g = ac.createGain();
-  g.gain.value = vol;
-  s.connect(f);
-  f.connect(g);
-  g.connect(master);
-  s.start();
+  let L = LOOPS[id];
+  const wantVol = clamp(target * (m.gain || 0.3), 0, 1);
+  if (!L) {
+    if (wantVol < 0.002) return;
+    const pid = howl.play(m.keys[0]);
+    if (pid == null) return;
+    howl.volume(0, pid);
+    L = LOOPS[id] = { howl, pid, cur: 0 };
+  }
+  L.cur += (wantVol - L.cur) * 0.08;
+  L.howl.volume(L.cur, L.pid);
 }
 
 let getPlayerRef = () => null;
@@ -227,9 +207,7 @@ export const sfx = {
     snd('hit_flesh', { x, z }, getPlayerRef());
     if (Math.random() < 0.35) snd('zombie_hurt', { x, z, delay: 0.05, cd: 0.35 }, getPlayerRef());
   },
-  hitArmor: (x, z) => {
-    snd('hit_metal', { x, z, rate: 1.15 }, getPlayerRef());
-  },
+  hitArmor: (x, z) => snd('hit_metal', { x, z, rate: 1.15 }, getPlayerRef()),
   thud: (x, z) => snd(getWeaponIdRef() === 'fists' ? 'punch' : 'hit_flesh', { x, z }, getPlayerRef()),
   swing: () => {
     const id = getWeaponIdRef();
@@ -292,22 +270,24 @@ export const sfx = {
   door: () => snd('door_open'),
   doorClose: () => snd('door_close'),
   pry: () => { snd('hit_metal', { rate: 0.72, vol: 0.85 }); snd('branch_crack', { delay: 0.2, rate: 0.9 }); },
-  bashDoor: () => { snd('hit_wood', { vol: 1.2 }); snd('thud'); },
+  bashDoor: () => { snd('hit_wood', { vol: 1.2 }); snd('punch', { rate: 0.72, vol: 0.95 }); },
   chest: () => snd('chest_open'),
   thunder: () => snd('thunder', { vol: 1.15, outdoor: true }),
   dodge: () => snd('cloth_rustle', { vol: 0.85, rate: 1.25 }),
-  dogBark: (x, z) => snd('zombie_growl', { x, z, rate: 1.72, lowpass: 2600, vol: 0.7 }, getPlayerRef()),
-  dogAlert: () => snd('zombie_alert', { rate: 1.65, lowpass: 2200, vol: 0.45, cd: 1.8 }),
-  engineStart: () => { snd('clank_scrap', { rate: 0.65 }); snd('explosion', { rate: 0.55, lowpass: 420, vol: 0.65, delay: 0.25 }); },
+  dogBark: (x, z) => snd('zombie_growl', { x, z, rate: 1.72, vol: 0.7 }, getPlayerRef()),
+  dogAlert: () => snd('zombie_alert', { rate: 1.65, vol: 0.45, cd: 1.8 }),
+  engineStart: () => { snd('clank_scrap', { rate: 0.65 }); snd('explosion', { rate: 0.55, vol: 0.65, delay: 0.25 }); },
 };
 
 export function updateAudio(dt, player, zombies) {
-  if (!ac || !AUD || !player) return;
+  if (!manifest || !player) return;
 
-  // Smooth indoor acoustic occlusion
-  const wantFreq = S.insideBuilding || S.floorId !== 'surface' ? 620 : 20000;
+  // Smooth indoor/underground acoustic occlusion filter
+  const wantFreq = S.insideBuilding || S.floorId !== 'surface' ? 1150 : 20000;
   currentFilterFreq += (wantFreq - currentFilterFreq) * Math.min(1, dt * 8);
-  if (outdoorFilter) outdoorFilter.frequency.setTargetAtTime(currentFilterFreq, ac.currentTime, 0.08);
+  if (outdoorFilter && Howler.ctx) {
+    outdoorFilter.frequency.setTargetAtTime(currentFilterFreq, Howler.ctx.currentTime, 0.08);
+  }
 
   const h = S.clockH;
   const day = h > 6 && h < 18.5;
@@ -319,18 +299,18 @@ export function updateAudio(dt, player, zombies) {
   const storm = S.weather.kind === 'thunderstorm';
   const sand = S.weather.kind === 'sandstorm';
 
-  loopTo('amb_wind_day', under ? 0.12 * k : k * sl * (sand || storm ? 0.25 : night ? 0.45 : 0.85), true);
-  loopTo('amb_wind_strong', under ? 0 : k * sl * (sand ? 1.15 : storm ? 0.85 : 0), true);
-  loopTo('rain_loop', under ? 0 : k * sl * (storm ? 1.05 : 0), true);
-  loopTo('amb_birds_day', under || storm || sand ? 0 : k * sl * (day ? 0.65 : 0), true);
-  loopTo('amb_night', under ? 0.45 * k : k * sl * (night ? 0.95 : h > 18.5 || h < 5.5 ? 0.35 : 0), true);
+  loopTo('amb_wind_day', under ? 0.12 * k : k * sl * (sand || storm ? 0.25 : night ? 0.45 : 0.85));
+  loopTo('amb_wind_strong', under ? 0 : k * sl * (sand ? 1.15 : storm ? 0.85 : 0));
+  loopTo('rain_loop', under ? 0 : k * sl * (storm ? 1.05 : 0));
+  loopTo('amb_birds_day', under || storm || sand ? 0 : k * sl * (day ? 0.65 : 0));
+  loopTo('amb_night', under ? 0.45 * k : k * sl * (night ? 0.95 : h > 18.5 || h < 5.5 ? 0.35 : 0));
 
   const fireObj = S.baseGrid.stations.find((q) => q.kind === 'campfire');
   const fd = Math.hypot(player.x, player.z);
   const fireLoopGain = run && S.regionId === 'camp' && !under && fireObj && fireObj.built && fireObj.fuel > 0
     ? Math.pow(Math.max(0, 1 - fd / 17), 1.5) * 1.35
     : 0;
-  loopTo('fire_crackle_loop', fireLoopGain, false);
+  loopTo('fire_crackle_loop', fireLoopGain);
 
   // Zombie proximity vocalizations
   S.voiceT = (S.voiceT || 2) - dt;
@@ -349,25 +329,24 @@ export function updateAudio(dt, player, zombies) {
           x: z.x,
           z: z.z,
           rate: z.type === 'brute' ? 0.78 : z.type === 'runner' || z.type === 'stalker' ? 1.15 : 1.0,
-          outdoor: z.hiddenInRoom, // muffled if behind a closed room wall!
+          outdoor: z.hiddenInRoom,
         }, player);
       }
     }
   }
 
-  // Physiological heartbeat when HP < 30 or Night Stalker close
+  // Physiological heartbeat when HP < 32 or Night Stalker close
   if (run && !S.sleep && (S.hp < 32 || stalkerNear)) {
     heartT -= dt;
     if (heartT <= 0) {
       const stress = clamp(Math.max(1 - S.hp / 35, stalkerNear ? 0.7 : 0), 0.2, 1);
       heartT = lerp(0.92, 0.46, stress);
-      snd('punch', { vol: 0.42 * stress, rate: 0.42, lowpass: 180 });
-      snd('punch', { vol: 0.28 * stress, rate: 0.38, lowpass: 150, delay: 0.16 });
+      snd('punch', { vol: 0.42 * stress, rate: 0.42 });
+      snd('punch', { vol: 0.28 * stress, rate: 0.38, delay: 0.16 });
     }
   }
 
-  // Heavy breathing when exhausted or coughing in sandstorm/gas without mask
-  // coughing only for things that hurt your lungs (toxic gas, sandstorm without a mask); a fever from an infected wound is heavy breathing now and then
+  // Heavy breathing & coughing in gas/sandstorm
   const lungs = S.injuries.poison > 0 || (sand && (!S.equip.head || S.equip.head.id !== 'gas_mask'));
   if (run && !S.sleep && (S.stamina < 16 || S.injuries.infect > 0 || lungs)) {
     breathT -= dt;
@@ -381,9 +360,10 @@ export function updateAudio(dt, player, zombies) {
 
 export function audioStats() {
   return {
-    st: ac && ac.state,
-    ids: Object.keys(BUF).length,
-    dec: Object.values(BUF).reduce((a, l) => a + l.filter(Boolean).length, 0),
+    engine: 'howler-sprites',
+    st: Howler.ctx ? Howler.ctx.state : 'idle',
+    banksReady: Object.keys(bankReady).filter((k) => bankReady[k]),
+    totalBanks: Object.keys(banks).length,
     loops: Object.keys(LOOPS),
     filterHz: Math.round(currentFilterFreq),
   };

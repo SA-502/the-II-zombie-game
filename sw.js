@@ -1,7 +1,7 @@
 /* GRAVEWAVE service worker: network first (so updates arrive immediately), cache as an offline fallback.
    Sound effects (assets/sfx/*.mp3) are fetched by js/audio.js after the first tap and land in the
    cache through the fetch handler below, so a second visit plays them offline too. */
-const CACHE = 'gravewave-v10';
+const CACHE = 'gravewave-v11';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -20,8 +20,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  // only same-origin GETs; never the multiplayer signalling socket or other hosts
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/ws')) return;
+  // only same-origin GETs; never the multiplayer signalling socket, the /3d/ app (has its own SW), or other hosts
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/ws') || url.pathname.startsWith('/3d')) return;
   e.respondWith(
     fetch(req)
       .then((res) => {

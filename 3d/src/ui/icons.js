@@ -67,6 +67,7 @@ export function buildIconHtml(id, size = 'md') {
     const py = ((row / 3) * 100).toFixed(3);
     return `<span class="bico bico-${size}" style="background-position:${px}% ${py}%" aria-hidden="true"></span>`;
   }
+  if (id === 'water_barrel') return itemIconSvg('water_clean', size);
   return itemIconSvg('loot_crate', size);
 }
 

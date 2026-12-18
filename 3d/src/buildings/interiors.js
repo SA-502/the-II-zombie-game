@@ -4,6 +4,7 @@ import { A, MAT_LIT, MAT_GLOW } from '../assets/loader.js';
 import { scene } from '../render/pipeline.js';
 import { registerEnterableBuilding, wallSegments, revealRoom } from '../render/vision.js';
 import { BUILDING_PREFABS } from './prefabs.js';
+import { setPhysicsDoorOpen, disablePhysicsCrackedWall } from '../physics/physicsWorld.js';
 
 const _shroudMat = new THREE.MeshBasicMaterial({
   color: 0x05070c,
@@ -64,9 +65,16 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
   roofGroup.position.y = 3.06;
   root.add(roofGroup);
 
-  // Build tiled interior floor & ceiling roof cells
+  // Build merged interior floor & roof geometries (dramatically fewer draw calls!)
   const floorProp = A.props[`Mod_${capTheme}_Floor`];
   const roofProp = A.props[`Mod_${capTheme}_Roof`];
+  const roofMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.88,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 1,
+  });
   for (let lx = -pf.hw + 1; lx <= pf.hw - 1; lx += 2) {
     for (let lz = -pf.hd + 1; lz <= pf.hd - 1; lz += 2) {
       if (floorProp && floorProp.lit) {
@@ -76,7 +84,7 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
         root.add(fm);
       }
       if (roofProp && roofProp.lit) {
-        const rm = new THREE.Mesh(roofProp.lit, MAT_LIT);
+        const rm = new THREE.Mesh(roofProp.lit, roofMat);
         rm.position.set(lx, 0, lz);
         rm.castShadow = true;
         roofGroup.add(rm);
@@ -95,6 +103,7 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
     hd: pf.hd,
     root,
     roofGroup,
+    roofMat,
     roofAlpha: 1,
     rooms: [],
     doors: [],
@@ -105,7 +114,7 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
     zombiesSpawned: false,
   };
 
-  // Rooms + per-room darkness shroud
+  // Rooms + per-room darkness shroud (tagged for disposal)
   for (const r of pf.rooms) {
     const room = {
       ...r,
@@ -114,7 +123,9 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
       decos: [],
       building,
     };
-    const shroud = new THREE.Mesh(new THREE.BoxGeometry(r.hw * 2 - 0.12, 2.7, r.hd * 2 - 0.12), _shroudMat);
+    const sGeo = new THREE.BoxGeometry(r.hw * 2 - 0.12, 2.7, r.hd * 2 - 0.12);
+    const shroud = new THREE.Mesh(sGeo, _shroudMat);
+    shroud.userData.disposeGeo = true;
     shroud.position.set(r.cx, 1.45, r.cz);
     shroud.visible = !room.revealed;
     root.add(shroud);
@@ -131,7 +142,8 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
 
     if (w.kind === 'wall') {
       const pName = w.len >= 4 ? `Mod_${capTheme}_Wall4` : `Mod_${capTheme}_Wall2`;
-      addPieceMesh(root, pName, w.x, w.z, lyaw, building.cols, wx, wz, yaw, addCollider);
+      const grp = addPieceMesh(root, pName, w.x, w.z, lyaw, building.cols, wx, wz, yaw, addCollider);
+      if (grp && w.len < 1.5) grp.scale.x = w.len / 2;
       building.wallSegs.push({ x1: sx1, z1: sz1, x2: sx2, z2: sz2 });
     } else if (w.kind === 'door') {
       addPieceMesh(root, `Mod_${capTheme}_DoorFrame`, w.x, w.z, lyaw, building.cols, wx, wz, yaw, addCollider);
@@ -168,7 +180,7 @@ export function spawnModularBuilding(prefabId, wx, wz, yaw, deps) {
         broken: !!doorState.broken,
         lock: doorState.unlocked ? null : (w.lock || null),
         rooms: w.rooms || [],
-        hp: 4,
+        hp: doorState.hp != null ? doorState.hp : 4,
       };
       if (doorObj.broken) {
         hinge.visible = false;
@@ -265,6 +277,7 @@ export function toggleDoor(door, openState = null) {
   door.open = openState == null ? !door.open : !!openState;
   door.hinge.rotation.y = door.lyaw + (door.open ? 1.65 : 0);
   door.col.dead = door.open;
+  setPhysicsDoorOpen(door, door.open);
   if (door.open) {
     for (const rid of door.rooms || []) {
       if (rid === 'ext') continue;
@@ -281,6 +294,7 @@ export function breakDoor(door) {
   door.lock = null;
   door.hinge.visible = false;
   door.col.dead = true;
+  setPhysicsDoorOpen(door, true);
   for (const rid of door.rooms || []) {
     if (rid === 'ext') continue;
     const rm = door.building.rooms.find((r) => r.id === rid);
@@ -294,6 +308,7 @@ export function breachCrackedWall(cw) {
   if (cw.grp) cw.grp.visible = false;
   for (const c of cw.cols) c.dead = true;
   if (cw.seg) cw.seg.broken = true;
+  disablePhysicsCrackedWall(cw.building.id, cw.idx);
   for (const rid of cw.rooms || []) {
     const rm = cw.building.rooms.find((r) => r.id === rid);
     if (rm) revealRoom(rm);

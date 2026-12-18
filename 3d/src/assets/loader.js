@@ -75,30 +75,10 @@ vGwW = (modelMatrix * gwW).xyz;`
         '#include <common>',
         `#include <common>
 varying vec3 vGwW;
-uniform vec3 uP;
-uniform vec3 uC;
-uniform float uOn;
 uniform sampler2D uVisionMap;
 uniform vec2 uVisionOrigin;
 uniform float uVisionSize;
 uniform float uVisionOn;`
-      )
-      .replace(
-        '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>
-if (uOn > 0.5 && vGwW.y > 0.75) {
-  vec3 ab = uP - uC;
-  float denom = max(0.0001, dot(ab, ab));
-  float t = clamp(dot(vGwW - uC, ab) / denom, 0.0, 1.0);
-  if (t < 0.97) {
-    float d = length(vGwW - (uC + ab * t));
-    float a = 1.0 - smoothstep(1.5, 2.35, d);
-    vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
-    int ix = int(q.x) + int(q.y) * 4;
-    float bay[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-    if (a > (bay[ix] + 0.5) / 16.0) discard;
-  }
-}`
       )
       .replace(
         '#include <dithering_fragment>',
@@ -112,7 +92,7 @@ if (uOn > 0.5 && vGwW.y > 0.75) {
 #include <dithering_fragment>`
       );
   };
-  m.customProgramCacheKey = () => (wind ? `gw-lit-wind-${windBase}-${windScale}-v2` : 'gw-lit-v2');
+  m.customProgramCacheKey = () => (wind ? `gw-lit-wind-${windBase}-${windScale}-v3` : 'gw-lit-v3');
   return m;
 }
 
@@ -460,10 +440,17 @@ export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   let b64 = null;
   const isGlb = (buf) => buf && buf.byteLength > 12 && new Uint8Array(buf, 0, 4).join() === '103,108,84,70';
-  const unz = (buf) => {
+  const unz = async (buf) => {
     if (!buf || buf.byteLength < 4) return buf;
     const h = new Uint8Array(buf, 0, 2);
     if (h[0] !== 0x1f || h[1] !== 0x8b) return buf;
+    if (typeof DecompressionStream !== 'undefined') {
+      try {
+        const ds = new DecompressionStream('gzip');
+        const stream = new Blob([buf]).stream().pipeThrough(ds);
+        return await new Response(stream).arrayBuffer();
+      } catch (e) { /* fallback to fflate */ }
+    }
     const u = gunzipSync(new Uint8Array(buf));
     return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
   };
@@ -475,7 +462,7 @@ export async function loadAssets(onProgress) {
   };
 
   let done = 0;
-  const TOTAL = 6; // fast core packs
+  const TOTAL = 5; // exact core pack count
   const prog = () => {
     done++;
     if (onProgress) onProgress(Math.min(99, Math.round((done / TOTAL) * 100)));
@@ -483,18 +470,19 @@ export async function loadAssets(onProgress) {
 
   const loadGLB = async (name, optional = false, track = true) => {
     let buf = null;
-    if (track) setTimeout(prog, 0);
-    try { const r = await fetch(`models/${name}.glz`); if (r.ok) buf = unz(await r.arrayBuffer()); } catch (e) { /* next */ }
+    try { const r = await fetch(`models/${name}.glz`); if (r.ok) buf = await unz(await r.arrayBuffer()); } catch (e) { /* next */ }
     if (!isGlb(buf)) try { const r = await fetch(`models/${name}.glb`); if (r.ok) buf = await r.arrayBuffer(); } catch (e) { /* next */ }
     if (!isGlb(buf)) {
       const pk = await packed();
-      if (!pk[name]) { if (optional) return null; throw new Error('missing model ' + name); }
+      if (!pk[name]) { if (track) prog(); if (optional) return null; throw new Error('missing model ' + name); }
       const bin = atob(pk[name]);
       const u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      buf = unz(u8.buffer);
+      buf = await unz(u8.buffer);
     }
-    return new Promise((res, rej) => loader.parse(buf, '', res, rej));
+    const parsed = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
+    if (track) prog();
+    return parsed;
   };
 
   const loadMeta = async (name) => {
@@ -523,28 +511,24 @@ export async function loadAssets(onProgress) {
   if (zombiesG) initZombieSkinned(zombiesG);
   if (heroG) initHeroSkinned(heroG);
 
-  // Fallback legacy check only if skinned packs failed
-  if (!zombiesG || !heroG) {
-    const [zg, pg, rg] = await Promise.all([loadGLB('zombie', true, false), loadGLB('player', true, false), loadGLB('props', true, false)]);
-    if (rg) bakeProps(rg.scene, null, 'legacy');
-    if (zg && !zombiesG) A.zombieClips = zg.animations;
-    if (pg && !heroG) { A.playerClips = pg.animations; A.playerSrc = pg.scene; A.playerProto = buildPlayerProto(); }
-  }
-
   A.ready = true;
   if (onProgress) onProgress(100);
 
-  // Stage 2: Background stream heavy exterior packs (buildings + vehicles)
+  // Stage 2: Background stream pruned exterior packs (wells + vehicles) with error safety
   _extendedPromise = (async () => {
-    const bldgG = await loadGLB('buildings', true, false);
-    if (bldgG) bakeProps(bldgG.scene, await loadMeta('buildings'), 'buildings');
-    await new Promise((r) => setTimeout(r, 40));
-    const vehG = await loadGLB('vehicles', true, false);
-    if (vehG) bakeProps(vehG.scene, await loadMeta('vehicles'), 'vehicles');
-    A.extendedReady = true;
+    try {
+      const bldgG = await loadGLB('buildings', true, false);
+      if (bldgG) bakeProps(bldgG.scene, await loadMeta('buildings'), 'buildings');
+      await new Promise((r) => setTimeout(r, 20));
+      const vehG = await loadGLB('vehicles', true, false);
+      if (vehG) bakeProps(vehG.scene, await loadMeta('vehicles'), 'vehicles');
+      A.extendedReady = true;
+    } catch (err) {
+      console.warn('Extended pack load error:', err);
+      _extendedPromise = null; // allow retry on next travel
+    }
   })();
 
-  // Start background streaming right away without blocking menu start
   return true;
 }
 

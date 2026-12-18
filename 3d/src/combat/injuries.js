@@ -17,7 +17,7 @@ export function getSprintMultiplier() {
 }
 
 export function applyIncomingPlayerDamage(rawDmg, kind, options = {}) {
-  const { addDecal, player, toast, sfx, onHurt, onDie } = options;
+  const { addDecal, player, toast, sfx, onHurt, onDie, onGearChanged } = options;
   if (S.over || S.sleep) return false;
 
   // Dodge roll immunity frames!
@@ -32,8 +32,8 @@ export function applyIncomingPlayerDamage(rawDmg, kind, options = {}) {
   S.hurtT = 0.38;
   S.shake = Math.min(0.65, S.shake + 0.25);
 
-  if (S.equip.armor) wearEquipmentItem(S.equip.armor, 2, toast);
-  if (S.equip.head) wearEquipmentItem(S.equip.head, 1, toast);
+  if (S.equip.armor) wearEquipmentItem(S.equip.armor, 2, toast, onGearChanged);
+  if (S.equip.head) wearEquipmentItem(S.equip.head, 1, toast, onGearChanged);
 
   // Status injury rolls
   if (kind === 'stalker' || (kind === 'wolf' && Math.random() < 0.45) || (rawDmg >= 12 && Math.random() < 0.28)) {
@@ -90,6 +90,8 @@ export function updateInjuries(dt, player, inToxicGas, toast, onDie) {
     }
   } else if (S.injuries.poison > 0) {
     S.injuries.poison = Math.max(0, S.injuries.poison - dt);
+    S.hp = Math.max(0, S.hp - 0.6 * dt);
+    S.lastHurt = 'gas';
   }
 
   if (S.hp <= 0 && onDie) onDie();

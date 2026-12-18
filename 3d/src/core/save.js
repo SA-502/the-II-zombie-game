@@ -184,6 +184,28 @@ export function migrateLegacySave(sv) {
   return migrated;
 }
 
+export function normalizeSaveData(sv) {
+  if (!sv) return null;
+  const baseGrid = { ...createInitialBaseGrid(), ...(sv.baseGrid || {}) };
+  if (!Array.isArray(baseGrid.stations)) baseGrid.stations = createInitialBaseGrid().stations;
+  if (!Array.isArray(baseGrid.chests)) baseGrid.chests = [];
+  if (!Array.isArray(baseGrid.traps)) baseGrid.traps = [];
+  if (!Array.isArray(baseGrid.gardens)) baseGrid.gardens = [];
+  if (!Array.isArray(baseGrid.rainCollectors)) baseGrid.rainCollectors = [];
+  const defProj = createInitialProjects();
+  const projects = {
+    pickup: { ...defProj.pickup, ...((sv.projects && sv.projects.pickup) || {}), parts: { ...defProj.pickup.parts, ...((sv.projects && sv.projects.pickup && sv.projects.pickup.parts) || {}) } },
+    radio: { ...defProj.radio, ...((sv.projects && sv.projects.radio) || {}), parts: { ...defProj.radio.parts, ...((sv.projects && sv.projects.radio && sv.projects.radio.parts) || {}) } },
+  };
+  const companion = { ...createInitialCompanion(), ...(sv.companion || {}) };
+  const quests = { ...createInitialQuests(), ...(sv.quests || {}) };
+  quests.flags = quests.flags || {};
+  quests.got = quests.got || {};
+  quests.completed = Array.isArray(quests.completed) ? quests.completed : [];
+  quests.notesRead = Array.isArray(quests.notesRead) ? quests.notesRead : [];
+  return { ...sv, baseGrid, projects, companion, quests };
+}
+
 export function createSaveSnapshot(playerObj, captureActiveRegionDelta) {
   if (captureActiveRegionDelta) captureActiveRegionDelta();
   return {
@@ -197,10 +219,12 @@ export function createSaveSnapshot(playerObj, captureActiveRegionDelta) {
       z: playerObj ? round2(playerObj.z) : 2,
       yaw: playerObj ? round2(playerObj.yaw) : 0,
       hp: round2(S.hp),
+      maxHp: round2(S.maxHp),
       stamina: round2(S.stamina),
       hunger: round2(S.hunger),
       thirst: round2(S.thirst),
       energy: round2(S.energy),
+      stewBuffT: round2(S.stewBuffT || 0),
       injuries: { ...S.injuries },
       xp: S.xp,
       level: S.level,
@@ -210,6 +234,7 @@ export function createSaveSnapshot(playerObj, captureActiveRegionDelta) {
       bagCap: S.bagCap,
       bag: S.bag,
       equip: S.equip,
+      activeHand: S.activeHand,
       toolbelt: S.toolbelt,
     },
     clock: {
@@ -218,7 +243,11 @@ export function createSaveSnapshot(playerObj, captureActiveRegionDelta) {
       play: Math.round(S.play),
       sleptDay: S.sleptDay,
       raidNextDay: S.raidNextDay,
+      raidActive: !!S.raidActive,
+      raidWaveLeft: S.raidWaveLeft || 0,
+      raidKills: S.raidKills || 0,
     },
+    weather: { ...S.weather },
     stats: {
       kills: S.kills,
       deaths: S.deaths,
@@ -260,11 +289,11 @@ export function applyAwayCredit(h) {
     }
   }
 
-  S.play += h * (DAY_LEN / 24);
   let add = h;
   const cl = (S.startH + S.totalH + h) % 24;
   if (cl >= 22 || cl < 4) add += (5 - cl + 24) % 24;
   S.totalH += add;
+  S.play += add * (DAY_LEN / 24);
   S.clockH = (S.startH + S.totalH) % 24;
   S.phase = phaseOf(S.clockH);
   S.day = Math.max(1, Math.floor((S.startH + S.totalH - 5 + 24) / 24));

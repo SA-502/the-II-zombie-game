@@ -12,6 +12,8 @@ import { fireAcidSpit, spawnGasCloud, burst, addDecal } from '../combat/combat.j
 import { activeWeaponObj } from '../inventory/containers.js';
 import { breakDoor } from '../buildings/interiors.js';
 import { groundY } from '../render/terrain.js';
+import { lineBlocked } from '../render/vision.js';
+import { spawnExplosionVfx } from '../render/vfx.js';
 
 export const ZTYPES = {
   walker: { hp: 10, speed: 2.8, wander: 0.65, sight: 13, r: 0.48, dmg: 10, armor: 0, scale: 1.0, anim: 1.15, xp: 12, variants: ['Z_Walker_A', 'Z_Walker_B', 'Z_Walker_C', 'Z_Farmer'] },
@@ -154,6 +156,7 @@ function zPlay(z, name, once = false, fade = 0.16) {
   if (!a || z.cur === a) return;
   a.reset();
   a.enabled = true;
+  a.timeScale = once ? 1.0 : z.def.anim;
   a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
   a.clampWhenFinished = once;
   a.setEffectiveWeight(1);
@@ -186,7 +189,7 @@ export function createZombie(type, x, z, state = 'idle', sfx = null) {
   const def = ZTYPES[type] || ZTYPES.walker;
   const varName = pick(def.variants);
   const v = A.zVariants[varName] || A.ZV[0];
-  let obj, mats = [], sc = def.scale;
+  let obj, mats = [], allMats = [], sc = def.scale;
 
   if (v) {
     obj = SkeletonUtils.clone(v.root);
@@ -198,6 +201,7 @@ export function createZombie(type, x, z, state = 'idle', sfx = null) {
       const nm = arr.map((m) => {
         const c = m.clone();
         zTint(c, !!def.stalker);
+        allMats.push(c);
         if (c.emissive && !isGlow(c)) mats.push(c);
         return c;
       });
@@ -210,6 +214,7 @@ export function createZombie(type, x, z, state = 'idle', sfx = null) {
     box.position.y = 0.85;
     obj.add(box);
     mats.push(m);
+    allMats.push(m);
   }
 
   obj.scale.setScalar(sc);
@@ -239,12 +244,14 @@ export function createZombie(type, x, z, state = 'idle', sfx = null) {
   obj.position.set(x, 0, z);
 
   const zb = {
+    eid: `z_${nextGid}_${Math.random().toString(36).slice(2, 7)}`,
     obj,
     mixer,
     acts,
     blob,
     teleMesh,
     mats,
+    allMats,
     skinned: !!v,
     cur: null,
     type,
@@ -303,7 +310,15 @@ export function removeZombie(z) {
     scene.remove(z.teleMesh);
     z.teleMesh.material.dispose();
   }
-  for (const m of z.mats) m.dispose();
+  for (const m of z.allMats || z.mats) m.dispose();
+  const seenSkel = new Set();
+  z.obj.traverse((o) => {
+    if (o.isSkinnedMesh && o.skeleton && !seenSkel.has(o.skeleton)) {
+      seenSkel.add(o.skeleton);
+      o.skeleton.dispose();
+    }
+  });
+  if (z.mixer) z.mixer.uncacheRoot(z.obj);
   const i = zombies.indexOf(z);
   if (i >= 0) zombies.splice(i, 1);
 }
@@ -312,6 +327,18 @@ export function clearAllZombies() {
   for (const z of [...zombies]) removeZombie(z);
   corpses.length = 0;
   S.grab = null;
+  for (const a of alerts) {
+    a.t = 0;
+    a.z = null;
+    a.sp.visible = false;
+  }
+  tdMark.visible = false;
+}
+
+export function resetZombieState() {
+  clearAllZombies();
+  nextGid = 1;
+  groupT = 0;
 }
 
 function zFlash(z, r, g, b) {
@@ -415,21 +442,14 @@ export function releaseGrab(z, sfx, shoved = false) {
 
 export function killZombie(z, deps = {}) {
   if (S.grab && S.grab.z === z) S.grab = null;
-  const { sfx, addXpFn, onBossKill, addDropFn, toast } = deps;
+  const { sfx, addXpFn, onBossKill, addDropFn } = deps;
   if (z.state === 'dead') return;
 
   if (z.def.bloater && !z.swelled) {
     z.swelled = true;
-    z.swellT = 0.75;
+    z.swellT = 0.65;
     z.state = 'dead';
     z.deadT = 0;
-    setTimeout(() => {
-      if (S.running) {
-        spawnGasCloud(z.x, z.z, 3.2, 8.0);
-        burst(z.x, 0.9, z.z, 26, 0x7dff4f, 6, 4);
-        if (sfx && sfx.boom) sfx.boom(z.x, z.z);
-      }
-    }, 650);
   } else {
     z.state = 'dead';
     z.deadT = 0;
@@ -458,16 +478,27 @@ export function killZombie(z, deps = {}) {
   }
 }
 
+let externalNavStepFn = null;
+export function setExternalNavStepFn(fn) {
+  externalNavStepFn = fn;
+}
+
 function moveZ(z, tx, tz, speed, dt, face = true) {
-  const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz) || 1;
-  const side = z.state === 'chase' ? Math.sin(z.wob) * 0.22 : 0;
-  const sx = dx / d, sz = dz / d;
   const sp = speed * (z.trapSlowT > 0 ? 0.45 : 1.0);
+  let wx = tx, wz = tz;
+  if (externalNavStepFn && z.state !== 'wander') {
+    const steer = externalNavStepFn(z.x, z.z, tx, tz, z.r, z.eid);
+    if (steer) { wx = steer.x; wz = steer.z; }
+  }
+  const dx = wx - z.x, dz = wz - z.z, d = Math.hypot(dx, dz) || 1;
+  const distGoal = Math.hypot(tx - z.x, tz - z.z) || 1;
+  const side = z.state === 'chase' && !externalNavStepFn ? Math.sin(z.wob) * 0.22 : 0;
+  const sx = dx / d, sz = dz / d;
   z.x += (sx - sz * side) * sp * dt;
   z.z += (sz + sx * side) * sp * dt;
   if (face) z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7);
   if (z.cur) z.cur.timeScale = z.def.anim * clamp(sp / z.def.speed, 0.4, 1.35);
-  return d;
+  return distGoal;
 }
 
 export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings, deps) {
@@ -520,6 +551,15 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
 
     if (z.state === 'dead') {
       z.deadT += dt;
+      if (z.swellT > 0) {
+        z.swellT -= dt;
+        if (z.swellT <= 0 && S.running) {
+          spawnGasCloud(z.x, z.z, 3.2, 8.0);
+          spawnExplosionVfx(z.x, groundY(z.x, z.z), z.z, true);
+          burst(z.x, 0.9, z.z, 26, 0x7dff4f, 6, 4);
+          if (sfx && sfx.boom) sfx.boom(z.x, z.z);
+        }
+      }
       if (z.kbx || z.kbz) { // the killing blow throws the body
         z.x += z.kbx * dt; z.z += z.kbz * dt;
         const f = Math.max(0, 1 - dt * 6); z.kbx *= f; z.kbz *= f;
@@ -527,7 +567,6 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
         z.obj.position.x = z.x; z.obj.position.z = z.z;
       }
       if (!(z.skinned && z.acts.Death)) z.obj.rotation.x = -Math.min(1.5, z.deadT * 5.5);
-      if (z.deadT > 3) z.obj.position.y = -Math.min(0.5, (z.deadT - 3) * 0.2);
       continue;
     }
 
@@ -547,17 +586,15 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
     }
     if (z.wakeT > 0) { z.wakeT -= dt; if (z.wakeT <= 0) awareZombie(z, sfx); }
 
-    // Senses (stealth crouch & weather reduce detection dramatically, closed rooms block sight!)
+    // Senses (stealth crouch & weather reduce detection dramatically, closed rooms & solid walls block sight!)
     if (z.state !== 'chase' && z.state !== 'attack' && z.state !== 'scream_windup' && z.state !== 'charge_windup' && z.state !== 'charge' && z.state !== 'stunned' && z.state !== 'grab' && z.state !== 'lunge' && z.state !== 'lunge_windup' && S.running && !S.over && !z.hiddenInRoom) {
-      // stealth: standing close = it hears your steps; otherwise it has to SEE you (cone in front of it),
-      // and seeing builds suspicion first ("?" - it comes to look) before it charges ("!")
       const sr = z.def.sight * (night ? 0.78 : 1.0) * sightMul + (S.torch && SKY.dark > 0.4 ? 3.5 : 0);
       const facing = (Math.sin(z.yaw) * dx + Math.cos(z.yaw) * dz) / d;
       const crouch = S.crouching;
       let seen = false;
       if (!crouch && d < 2.6 && player.speed > 0.05) awareZombie(z, sfx); // heard your footsteps
       else if (!crouch && d < 1.1) awareZombie(z, sfx);
-      else if (d < sr && facing > -0.2) {
+      else if (d < sr && facing > -0.2 && !lineBlocked(z.x, z.z, player.x, player.z)) {
         seen = true;
         const close = 1 - d / sr;
         z.sus = (z.sus || 0) + dt * (crouch ? 0.9 : 2.4) * (0.6 + close * 2.4) * (facing > 0.6 ? 1.3 : 0.8);
@@ -575,7 +612,7 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
       const nearFire = S.regionId === 'camp' && Math.hypot(z.x, z.z) < 6.5 && S.base.fire > 0;
       const nearTorch = (wId === 'torch' || wId === 'lantern') && d < 6.0;
       const px = Math.sin(player.yaw), pz = Math.cos(player.yaw);
-      const inFlashBeam = S.torch && SKY.dark > 0.3 && d < 12.5 && ((-dx / d) * px + (-dz / d) * pz) > 0.78;
+      const inFlashBeam = S.torch && SKY.dark > 0.3 && d < 12.5 && ((-dx / d) * px + (-dz / d) * pz) > 0.78 && !lineBlocked(player.x, player.z, z.x, z.z);
       if (nearFire || nearTorch || inFlashBeam) {
         lightSlow = true;
         zFlash(z, 0.25, 0.25, 0.35);
@@ -587,7 +624,6 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
 
     switch (z.state) {
       case 'idle':
-        // standing zombies look around now and then, so sneaking up from behind is a gamble, not a guarantee
         z.lookT = (z.lookT ?? 1 + Math.random() * 2) - dt;
         if (z.lookT <= 0) { z.lookT = 2 + Math.random() * 3; z.lookYaw = z.yaw + (Math.random() - 0.5) * 3.2; }
         if (z.lookYaw !== undefined) z.yaw += angDiff(z.yaw, z.lookYaw) * Math.min(1, dt * 2.5);
@@ -614,7 +650,7 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
         z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
         if (z.teleMesh) {
           z.teleMesh.visible = true;
-          z.teleMesh.position.set(z.x, 0.08, z.z);
+          z.teleMesh.position.set(z.x, groundY(z.x, z.z) + 0.08, z.z);
           z.teleMesh.scale.setScalar(0.8 + (z.windupT / 1.4) * 2.2);
         }
         if (z.windupT >= 1.4) {
@@ -637,7 +673,7 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
         if (z.windupT < 0.55) z.yaw += angDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7);
         if (z.teleMesh) {
           z.teleMesh.visible = true;
-          z.teleMesh.position.set(z.x, 0.06, z.z);
+          z.teleMesh.position.set(z.x, groundY(z.x, z.z) + 0.06, z.z);
           z.teleMesh.rotation.y = z.yaw;
         }
         if (z.windupT >= 1.1) {
@@ -653,15 +689,21 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
         const prevX = z.x, prevZ = z.z;
         z.x += z.chargeDx * 7.8 * dt;
         z.z += z.chargeDz * 7.8 * dt;
-        if (d < z.r + player.r + 0.2) {
+        // Resolve obstacles immediately so wall-slam stun actually triggers!
+        pushOutFn(z, z.r);
+        const moved = Math.hypot(z.x - prevX, z.z - prevZ);
+        const hitWall = moved < 2.2 * dt;
+        if (hitWall) z.chargeT = 0;
+        if (Math.hypot(player.x - z.x, player.z - z.z) < z.r + player.r + 0.2) {
           if (hurtPlayerFn) hurtPlayerFn(z.def.dmg, z.type);
           z.chargeT = 0;
         }
         if (z.chargeT <= 0) {
           z.cdSpecial = 6.5;
-          // Did he slam into a wall/rock?
-          if (Math.hypot(z.x - prevX, z.z - prevZ) < 2.2 * dt) {
+          if (hitWall) {
             z.stunT = 2.5;
+            S.shake = Math.max(S.shake, 0.35);
+            if (sfx && sfx.thud) sfx.thud(z.x, z.z);
             setZState(z, 'stunned', sfx);
             if (toast) toast(tr('ارتطم الكاسر بالجدار وداخ! اضربه الآن', 'Brute crashed and is stunned!'), 'rare');
           } else {
@@ -671,17 +713,17 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
         break;
       }
       case 'chase': {
-        // Trigger special abilities
+        // Trigger special abilities (respect solid walls for spit/charge!)
         if (z.def.screamer && z.cdSpecial <= 0 && d < 16 && !z.hiddenInRoom) {
           z.windupT = 0;
           setZState(z, 'scream_windup', sfx);
           break;
         }
-        if (z.def.bloater && z.cdSpecial <= 0 && d > 4 && d < 11.5 && !z.hiddenInRoom) {
+        if (z.def.bloater && z.cdSpecial <= 0 && d > 4 && d < 11.5 && !z.hiddenInRoom && !lineBlocked(z.x, z.z, player.x, player.z)) {
           z.cdSpecial = 5.5;
           fireAcidSpit(z.x, z.z, player.x, player.z);
         }
-        if (z.def.charger && z.cdSpecial <= 0 && d > 3.5 && d < 9.5 && !z.hiddenInRoom) {
+        if (z.def.charger && z.cdSpecial <= 0 && d > 3.5 && d < 9.5 && !z.hiddenInRoom && !lineBlocked(z.x, z.z, player.x, player.z)) {
           z.windupT = 0;
           setZState(z, 'charge_windup', sfx);
           break;
@@ -839,7 +881,11 @@ export function updateZombies(dt, player, bounds, pushOutFn, enterableBuildings,
     const gy = groundY(z.x, z.z);
     z.obj.position.x = z.x;
     z.obj.position.z = z.z;
-    if (z.state !== 'rising') z.obj.position.y = gy;
+    if (z.state === 'dead' && z.deadT > 3) {
+      z.obj.position.y = gy - Math.min(0.55, (z.deadT - 3) * 0.2);
+    } else if (z.state !== 'rising') {
+      z.obj.position.y = gy;
+    }
     z.blob.position.set(z.x, gy + 0.03, z.z);
     z.obj.rotation.y = z.yaw;
     if ((z.state !== 'dead' || z.deadT < 2.2) && Math.abs(z.x - player.x) < 48 && Math.abs(z.z - player.z) < 48) {

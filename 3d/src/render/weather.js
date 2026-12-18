@@ -4,6 +4,7 @@ import { clamp, lerp, rand } from '../core/utils.js';
 import { S } from '../core/state.js';
 import { WIND } from '../assets/loader.js';
 import { scene, SKY, sun } from './pipeline.js';
+import { groundY } from './terrain.js';
 import { tr } from '../core/i18n.js';
 
 const MAX_RAIN = 360;
@@ -29,8 +30,15 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, 0, 0.12));
 const _v = new THREE.Vector3();
 const _s = new THREE.Vector3(1, 1, 1);
+const _sandCol = new THREE.Color();
 
 let lightningFlash = 0;
+let pendingThunderT = 0;
+
+export function resetWeatherTimers() {
+  lightningFlash = 0;
+  pendingThunderT = 0;
+}
 
 export function setWeather(kind, onToast = null, dur = 160) {
   S.weather.kind = kind;
@@ -53,9 +61,17 @@ export function getWeatherSightMultiplier() {
 export function updateWeather(dt, player, regionSpec, sfx, toast) {
   WIND.uWindTime.value += dt;
 
+  if (pendingThunderT > 0) {
+    pendingThunderT -= dt;
+    if (pendingThunderT <= 0 && S.running && !S.paused && S.floorId === 'surface' && sfx && sfx.thunder) {
+      sfx.thunder();
+    }
+  }
+
   if (S.floorId !== 'surface') {
     rainMesh.visible = false;
     sandMesh.visible = false;
+    pendingThunderT = 0;
     WIND.uWindAmp.value = 0;
     scene.fog.density = SKY.baseFog;
     return;
@@ -82,9 +98,9 @@ export function updateWeather(dt, player, regionSpec, sfx, toast) {
 
   // Fog & sky tint modulation
   if (w.kind === 'sandstorm') {
-    const sandCol = new THREE.Color(SKY.dark > 0.6 ? 0x261d14 : 0xc49562);
-    scene.fog.color.lerp(sandCol, 0.55 * w.intensity);
-    scene.background.lerp(sandCol, 0.5 * w.intensity);
+    _sandCol.setHex(SKY.dark > 0.6 ? 0x261d14 : 0xc49562);
+    scene.fog.color.lerp(_sandCol, 0.55 * w.intensity);
+    scene.background.lerp(_sandCol, 0.5 * w.intensity);
     scene.fog.density = SKY.baseFog + 0.032 * w.intensity;
   } else if (w.kind === 'mist') {
     scene.fog.density = SKY.baseFog + 0.022 * w.intensity;
@@ -93,6 +109,8 @@ export function updateWeather(dt, player, regionSpec, sfx, toast) {
   } else {
     scene.fog.density = SKY.baseFog;
   }
+
+  const pGy = player ? groundY(player.x, player.z) : 0;
 
   // Rain streaks & lightning
   const showRain = w.kind === 'thunderstorm' && w.intensity > 0.15 && !!player;
@@ -104,7 +122,7 @@ export function updateWeather(dt, player, regionSpec, sfx, toast) {
       d.y -= 26 * dt;
       d.x -= 4 * dt;
       if (d.y < 0) { d.y = 17; d.x = rand(-22, 22); d.z = rand(-22, 22); }
-      _m.compose(_v.set(player.x + d.x, d.y, player.z + d.z), _q, _s);
+      _m.compose(_v.set(player.x + d.x, pGy + d.y, player.z + d.z), _q, _s);
       rainMesh.setMatrixAt(i, _m);
     }
     rainMesh.instanceMatrix.needsUpdate = true;
@@ -113,7 +131,7 @@ export function updateWeather(dt, player, regionSpec, sfx, toast) {
     if (w.lightningT <= 0) {
       w.lightningT = rand(9, 22);
       lightningFlash = 1.0;
-      if (sfx && sfx.thunder) setTimeout(() => sfx.thunder(), irandMs(350, 950));
+      if (sfx && sfx.thunder) pendingThunderT = rand(0.35, 0.95);
     }
 
     // Refill camp rain collectors automatically during rain
@@ -141,13 +159,9 @@ export function updateWeather(dt, player, regionSpec, sfx, toast) {
       g.x += 18 * dt;
       g.z += 5 * dt;
       if (g.x > 24) { g.x = -24; g.z = rand(-24, 24); }
-      _m.compose(_v.set(player.x + g.x, g.y, player.z + g.z), _q, _s.setScalar(g.s));
+      _m.compose(_v.set(player.x + g.x, pGy + g.y, player.z + g.z), _q, _s.setScalar(g.s));
       sandMesh.setMatrixAt(i, _m);
     }
     sandMesh.instanceMatrix.needsUpdate = true;
   }
-}
-
-function irandMs(a, b) {
-  return Math.floor(a + Math.random() * (b - a));
 }

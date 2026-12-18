@@ -149,6 +149,11 @@ export function registerInventoryActions(PA, deps) {
     const a = ADEF[entry.id];
     if (a) {
       if (a.slot === 'pack') {
+        const nextCap = Math.max(16, a.cap || 16) + (S.perks.includes('perk_camel') ? 6 : 0);
+        if (S.bag.length > nextCap) {
+          if (toast) toast(tr('فرّغ بعض الخانات قبل تبديل الحقيبة بأصغر', 'Free slots before equipping a smaller pack'), 'bad');
+          return;
+        }
         const old = S.equip.pack;
         S.bag.splice(idx, 1);
         S.equip.pack = entry;
@@ -199,7 +204,8 @@ export function registerInventoryActions(PA, deps) {
     const item = S.equip[slotName];
     if (!item) return;
     if (slotName === 'pack') {
-      if (S.bag.length > 16) {
+      const baseCap = 16 + (S.perks.includes('perk_camel') ? 6 : 0);
+      if (S.bag.length >= baseCap) {
         if (toast) toast(tr('فرّغ بعض الخانات قبل خلع الحقيبة', 'Free some bag slots before unequipping pack'), 'bad');
         return;
       }
@@ -233,6 +239,7 @@ export function registerInventoryActions(PA, deps) {
     const cap = getBagCapacity();
     const added = listAddEntry(S.bag, cap, it);
     if (added > 0) {
+      S.quests.got[it.id] = (S.quests.got[it.id] || 0) + added;
       if (it.t && it.t !== 'item') ctx.items.splice(+i, 1);
       else {
         it.n -= added;
@@ -276,6 +283,7 @@ export function registerInventoryActions(PA, deps) {
       const it = ctx.items[i];
       const added = listAddEntry(S.bag, cap, it);
       if (added > 0) {
+        S.quests.got[it.id] = (S.quests.got[it.id] || 0) + added;
         if (it.t && it.t !== 'item') ctx.items.splice(i, 1);
         else {
           it.n -= added;

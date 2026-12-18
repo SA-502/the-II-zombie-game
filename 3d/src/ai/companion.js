@@ -23,6 +23,9 @@ export const dogRuntime = {
 
 export function clearCompanionMesh() {
   if (dogRuntime.rig) {
+    dogRuntime.rig.root.traverse((o) => {
+      if (o.isMesh && o.geometry) o.geometry.dispose();
+    });
     scene.remove(dogRuntime.rig.root);
     dogRuntime.rig = null;
   }
@@ -44,9 +47,17 @@ export function spawnCompanionForRegion(regionId, floorId, player) {
   } else if (c.rescued && floorId === 'surface') {
     if (c.mode === 'guard' && regionId !== 'camp') return;
     if (c.resting && S.totalH < c.restUntilH) return;
-    c.resting = false;
-    dogRuntime.x = player ? player.x - 1.8 : -2;
-    dogRuntime.z = player ? player.z + 1.8 : 2;
+    if (c.resting && S.totalH >= c.restUntilH) {
+      c.resting = false;
+      c.hp = c.maxHp;
+    }
+    if (c.mode === 'guard' && regionId === 'camp') {
+      dogRuntime.x = 0;
+      dogRuntime.z = 2;
+    } else {
+      dogRuntime.x = player ? player.x - 1.8 : -2;
+      dogRuntime.z = player ? player.z + 1.8 : 2;
+    }
   } else {
     return;
   }
@@ -95,6 +106,15 @@ export function updateCompanion(dt, player, zombies, pushOutFn, deps = {}) {
     animateAnimalRig(dogRuntime.rig, 'rest', dogRuntime.phase, dt);
     return;
   }
+  if (c.resting) {
+    if (S.totalH >= c.restUntilH) {
+      c.resting = false;
+      c.hp = c.maxHp;
+    } else {
+      animateAnimalRig(dogRuntime.rig, 'rest', dogRuntime.phase, dt);
+      return;
+    }
+  }
 
   if (dogRuntime.atkCd > 0) dogRuntime.atkCd -= dt;
   if (dogRuntime.alertCd > 0) dogRuntime.alertCd -= dt;
@@ -113,13 +133,17 @@ export function updateCompanion(dt, player, zombies, pushOutFn, deps = {}) {
     }
   }
 
+  const guardCamp = c.mode === 'guard' && S.regionId === 'camp';
+  const refX = guardCamp ? 0 : player.x;
+  const refZ = guardCamp ? 2 : player.z;
+
   // Engage threatening chasing zombies / runners nearby
   let targetZ = null;
-  let bestD = 9.0;
+  let bestD = guardCamp ? 13.0 : 9.0;
   for (const z of zombies) {
     if (z.state === 'dead' || z.state === 'rising' || z.hiddenInRoom) continue;
     if (z.state !== 'chase' && z.state !== 'attack') continue;
-    const d = Math.hypot(z.x - player.x, z.z - player.z);
+    const d = Math.hypot(z.x - refX, z.z - refZ);
     if (d < bestD) {
       bestD = d;
       targetZ = z;
@@ -130,6 +154,7 @@ export function updateCompanion(dt, player, zombies, pushOutFn, deps = {}) {
   if (targetZ) {
     const dx = targetZ.x - dogRuntime.x, dz = targetZ.z - dogRuntime.z;
     const d = Math.hypot(dx, dz) || 1;
+    dogRuntime.yaw += angDiff(dogRuntime.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
     if (d < 1.25) {
       if (dogRuntime.atkCd <= 0) {
         dogRuntime.atkCd = 1.6;
@@ -137,17 +162,24 @@ export function updateCompanion(dt, player, zombies, pushOutFn, deps = {}) {
         if (damageZombieFn) damageZombieFn(targetZ, 3.2, dx, dz, { knock: 0.4 });
         // Pin runners briefly so the player can strike or breathe!
         targetZ.trapSlowT = 2.0;
+        // Dog takes minor combat fatigue/scratches and retreats to rest at 0 HP
+        c.hp = Math.max(0, c.hp - (targetZ.def.boss ? 12 : targetZ.def.charger ? 7 : 3));
+        if (c.hp <= 0) {
+          c.resting = true;
+          c.restUntilH = S.totalH + 6;
+          if (toast) toast(tr('أُصيب رعد وذهب ليستريح (6 ساعات)', 'Raad is hurt and needs to rest (6h)'), 'bad');
+        }
       }
     } else {
       dogRuntime.x += (dx / d) * 6.0 * dt;
       dogRuntime.z += (dz / d) * 6.0 * dt;
-      dogRuntime.yaw += angDiff(dogRuntime.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
       mode = 'run';
     }
   } else {
+    c.hp = Math.min(c.maxHp, c.hp + dt * 0.6);
     // Follow behind player's flank or patrol guard center
-    const anchorX = c.mode === 'guard' && S.regionId === 'camp' ? 0 : player.x - Math.sin(player.yaw) * 1.4 - Math.cos(player.yaw) * 1.3;
-    const anchorZ = c.mode === 'guard' && S.regionId === 'camp' ? 2 : player.z - Math.cos(player.yaw) * 1.4 + Math.sin(player.yaw) * 1.3;
+    const anchorX = guardCamp ? 0 : player.x - Math.sin(player.yaw) * 1.4 - Math.cos(player.yaw) * 1.3;
+    const anchorZ = guardCamp ? 2 : player.z - Math.cos(player.yaw) * 1.4 + Math.sin(player.yaw) * 1.3;
     const dx = anchorX - dogRuntime.x, dz = anchorZ - dogRuntime.z;
     const d = Math.hypot(dx, dz);
     if (d > 1.2) {

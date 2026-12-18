@@ -1,11 +1,11 @@
 ---
 name: gravewave-3d
-description: Full working knowledge of Fares's zombie survival game FR Survival 2.0 (formerly Gravewave 3D; repo SA-502/the-II-zombie-game, 3d/ folder) - module map, build, test, Hostinger deploy, Blender models, audio, design numbers, lessons learned, his preferences and the roadmap. Read before touching the game.
+description: Full working knowledge of Fares's zombie survival game FR Survival 3.0 (formerly Gravewave 3D; repo SA-502/the-II-zombie-game, 3d/ folder) - module map, Vite/PWA build, Rapier3D/Recast/Post/Quarks/Howler stack, test, Hostinger deploy, Blender models, audio sprites, design numbers, lessons learned, preferences and roadmap. Read alongside 3d/HANDOFF_V3.md before touching the game.
 ---
 
-# FR Survival 2.0 (formerly Gravewave 3D) - project guide
+# FR Survival 3.0 (formerly Gravewave 3D) - project guide
 
-Read this whole file before you change anything. It replaces a very long conversation.
+Read this whole file **and [`3d/HANDOFF_V3.md`](HANDOFF_V3.md)** before you change anything. It replaces a very long conversation.
 The same text lives in the repo at `3d/PROJECT_GUIDE.md` (keep both in sync when the project changes).
 
 The game is named **FR Survival** (FR = Fares, the creator; the logo is an orange FR badge + SURVIVAL,
@@ -17,9 +17,12 @@ Any English word inside an Arabic reply goes **in parentheses**. Never put **mus
 (sound effects only). Keep chat replies short; he reads on a phone.
 
 Fares works on the game with more than one AI: Claude (this guide) and Google Antigravity (Gemini).
-Version 2.0 (commit `91a53db`, 11 Dec 2026, "FR Survival 2.0 survival overhaul") was written in Antigravity:
-it split the single `main.js` into ~35 modules and added regions, enterable buildings, a base grid, raids,
-wildlife, a dog, quests and levels. **Always `git fetch` and read the latest commits before working**:
+Version 2.0 (commit `91a53db`, 11 Dec 2026) split the single `main.js` into ~35 modules.
+Version 3.0 (18 Dec 2026, built in Antigravity on `claude/3d-prototype`, see `3d/HANDOFF_V3.md`)
+migrated the build to Vite 8 + PWA (`3d/dist/`), added Rapier3D WASM physics, Recast/Detour NavMesh,
+`pmndrs/postprocessing`, `three.quarks` VFX, `howler.js` audio sprites, `miniplex` ECS, `zustand` HUD store,
+`nipplejs` dual touch sticks, Fresnel water, calibrated PMREM IBL, GLZ model pruning (~4 MB saved), Vitest unit tests,
+and fixed GPU skeleton leaks & Phase 1 gameplay bugs. **Always `git fetch` and read the latest commits before working**:
 the other AI may have pushed since this guide was written.
 
 ## 1. What the game is
@@ -56,46 +59,45 @@ the other AI may have pushed since this guide was written.
 - `src/buildings/` - `prefabs.js` (pure data, 13 enterable buildings), `interiors.js` (doors, windows, cracked walls, room shrouds).
 - `src/base/` - `gridBuilder.js` (22x22 free grid, 2 m cells, wall tiers wood / mud-stone / iron, doors, windows, traps,
   stations, chests), `projects.js` (pickup truck, radio tower), `raids.js` (night sieges; never destroy chests).
-- `src/ai/` - `zombies.js` (8 classes + 2 bosses on the 10 skinned Blender variants), `wildlife.js` (hares, gazelles, wolves),
-  `companion.js` (dog Raad, rescued in Palm Wadi).
+- `src/physics/physicsWorld.js` - Rapier3D WASM static BVH physics & raycasts across `b.wallSegs`, base walls/doors, props (`world.free()` per region).
+- `src/ai/` - `zombies.js` (8 classes + 2 bosses on the 10 skinned Blender variants, `skeleton.dispose()`), `navMesh.js` (Recast/Detour solo NavMesh, 4 queries/frame budget), `wildlife.js` (hares, gazelles, wolves), `companion.js` (dog Raad, rescued in Palm Wadi).
 - `src/combat/` - `combat.js` (melee arcs, backstab, dodge, hit-stop, arrows, bullets, acid, barrels), `injuries.js` (bleed, infection, sprain, poison, armour).
-- `src/inventory/` - `items.js` (items, weapons, armour, packs, 49 recipes, loot tables), `containers.js` (grid bag 16-48 slots, stacks to 50, toolbelt, quick-stack).
+- `src/inventory/` - `items.js` (items, weapons, armour, packs, 49 recipes, loot tables), `containers.js` (grid bag 16-48 slots, stacks to 50, toolbelt, quick-stack, cooler 4x spoilage slowdown).
 - `src/progression/` - `blueprints.js` (levels 1-30, skill tree, perks), `quests.js` (5 chapters, 25 quests, notes).
-- `src/render/` - `pipeline.js` (renderer, camera, dark nights, quality governor), `terrain.js` (biome splats, footstep surfaces),
-  `vision.js` (roof cut-away, room darkness, line of sight), `weather.js` (clear, mist, sandstorm, thunderstorm).
-- `src/assets/` - `loader.js` (GLZ/GLB loader, vertex-colour baking, materials; loads packs nature, objects, weapons,
-  zombies, hero - buildings and vehicles packs are NOT loaded in 2.0), `procModels.js` (procedural walls, doors, roofs,
-  stations, animal rigs).
-- `src/audio/soundscape.js` - CC0 samples, indoor occlusion, surface footsteps, heartbeat/breathing. Zero music.
-- `src/ui/` - `hud.js` (HUD, radar, slots, build bar, iOS-safe `onTap`), `inventoryModal.js`, `baseModal.js`,
-  `journalModal.js`, `worldMapModal.js`, `icons.js` (SVG icons, no crosses).
-- `game.bundle.js` - built output, committed (~1 MB). `index.html` - DOM HUD + CSS (RTL Arabic).
-- `models/*.glz` + `*.json` (gzip Blender packs + metadata; raw `.glb` gitignored), `audio/*.mp3` + `manifest.json` + `CREDITS.md`.
+- `src/render/` - `pipeline.js` (renderer, camera, dark nights, calibrated gradient PMREM IBL, sky dome, quality governor), `post.js` (`pmndrs/postprocessing`: Bloom, Vignette, ACES Filmic, SMAA), `vfx.js` (`three.quarks` GPU particles: campfire flames/embers/smoke, explosions, muzzle flash), `terrain.js` (biome splats, Fresnel water + foam shader, footstep surfaces), `vision.js` (roof cut-away, room darkness, line of sight), `weather.js` (clear, mist, sandstorm, thunderstorm).
+- `src/assets/` - `loader.js` (GLZ/GLB loader via `DecompressionStream('gzip')`, vertex-colour baking, TBDR Early-Z opaque materials), `procModels.js` (procedural walls, doors, roofs, stations, animal rigs).
+- `src/audio/soundscape.js` - `howler.js` Web Audio sprite engine (4 sheets in `audio/sprites/`), iOS `'interrupted'` recovery, indoor lowpass occlusion, surface footsteps, heartbeat/breathing. Zero music.
+- `src/ui/` - `store.js` (vanilla `zustand` HUD store), `hud.js` (HUD, radar, slots, build bar, iOS-safe `onTap`), `inventoryModal.js`, `baseModal.js`, `journalModal.js`, `worldMapModal.js`, `icons.js` (SVG + Nano Banana atlas icons, no crosses).
+- `src/core/ecs.js` - `miniplex` entity registry (`liveZombies`, `liveWildlife`, `liveContainers`).
+- `dist/` - Vite 8 + PWA production build output, **MUST be committed** (Docker does NOT run `npm run build`). `game.bundle.js` is legacy fallback only (`npm run build:legacy`).
+- `models/*.glz` + `*.json` (pruned gzip Blender packs + metadata; raw `.glb` gitignored; `buildings.glz` 66 KB, `vehicles.glz` 1.15 MB; dead `player/zombie/props` removed).
+- `audio/sprites/*.mp3` + `manifest.json` (4 packed audio sprites, 2.43 MB total, built by `python3 tools/pack_audio_sprites.py` from source `audio/*.mp3` + `CREDITS.md`).
+- `icons/` (`pwa_192.png`, `pwa_512.png`, `apple-touch-icon.png`, `items_atlas.webp`, `build_atlas.webp`, `world_map.webp`).
+- `tests/core.test.js` + `vitest.config.js` - unit tests for save migration, spoilage, capacity, rotation math, region gating.
 - Repo `tools/check_3d_world.js` - data integrity check (prefabs, regions, recipes obtainable, save migration). Must print `OK`.
+- Repo `tools/pack_audio_sprites.py` - packs `3d/audio/*.mp3` into `3d/audio/sprites/{core,combat,world,ambient}.mp3` + `manifest.json`.
 - Repo `tools/pack_models.py` - writes `.glz`, `models/models.json` and `audio/pack.json` (the last two for the artifact only).
 - Repo `tools/blender3d/v2/` - Blender kit and `build_*.py` per category (see section 6).
-- Repo `server/server.js` - static server + multiplayer. **It whitelists 3d paths** with a regex
-  (`3d/(index.html|game.bundle.js|models/*.(glb|glz|json)|audio/*.(mp3|json))`) and maps `/3d` and `/3d/` to `3d/index.html`.
-  Any new file type or folder under 3d MUST be added there or it is 404 on the live site.
+- Repo `server/server.js` - static server + multiplayer. **Serves `3d/dist/` first** and whitelists 3d paths with a regex (including `sw.js`, `manifest.webmanifest`, `assets/*`, `audio/(?:sprites/)?*.(mp3|m4a|ogg|json)`), with HTTP `206` byte-range streaming for audio. Any new file type or folder under `3d/` MUST be added there or it is 404 on the live site.
+- Root `sw.js` (`gravewave-v11`) excludes `/3d` so Vite's `3d/dist/sw.js` owns `/3d/`.
 
 ## 3. Build, run, test
 
 ```
-cd 3d && npm install && npm run build      # = esbuild src/main.js --bundle --minify --format=iife --target=es2019 --outfile=game.bundle.js
-node ../tools/check_3d_world.js             # must print OK
-PORT=8125 node ../server/server.js           # REAL server rules (catches whitelist 404s); open http://127.0.0.1:8125/3d/
+cd 3d && npm ci && npm run build             # Vite 8 + PWA -> 3d/dist/ (commit 3d/dist/!)
+npm run check                                # node ../tools/check_3d_world.js -> must print OK
+npm test                                     # vitest run (11 core tests)
+cd .. && PORT=8125 node server/server.js     # REAL server rules (whitelist + HTTP 206); open http://127.0.0.1:8125/3d/
 ```
 - Query flags: `?autostart&continue&touch&debug&pr=1&lang=ar|en&daylen=<sec per day>&hour=`.
-- Debug API `window.__gw`: `S, zombies, wildlife, containers, RES, REGIONS, player, input, camera, scene,
+- Debug API `window.__gw` (gated behind `?debug` or Vite `DEV` — hidden in production!): `S, zombies, wildlife, containers, RES, REGIONS, enterableBuildings, player, input, camera, scene,
   travel(id,'walk'|'drive'), enterFloor(id), setHour(h), setWeather(k), startRaid(), spawn(n,type,state,dist),
-  tp(x,z), item(id,n), give(id), rescueDog(), unlockAll(), buildPiece(p), act(), open('bag'|'journal'|'map'|'fire'|'bench'|'tent'|'pickup'|'radio'...),
+  tp(x,z), item(id,n), give(id), rescueDog(), unlockAll(), buildPiece(p), act(), raycast(...), open('bag'|'journal'|'map'|'fire'|'bench'|'tent'|'pickup'|'radio'...),
   closePanel(), save(), load(), die(), respawn(), stats()`.
-- Headless tests: Playwright + `/usr/bin/google-chrome` with SwiftShader flags
-  (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). 5-20 fps,
-  dt capped, so wait for state (game running, no intro walk) rather than fixed sleeps. Test phone sizes
-  (844x390 landscape, 390x800 portrait, touch). Record every response >= 400 to catch missing files.
-- ALWAYS look at screenshots of real play (walking in 4 directions, gathering, fighting, building, entering a
-  building, travel, night, death, menus on a phone viewport). Number-only checks once missed an obvious bug.
+- Headless tests: Playwright + Chromium with SwiftShader flags
+  (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --no-sandbox`). Test phone sizes
+  (`932x430` landscape, `430x932` portrait, touch). Record every response >= 400 to catch missing files.
+- ALWAYS look at screenshots of real play (day, night, interior, water, boss, map, build dock, portrait). Number-only checks once missed daytime overexposure and stray campfire VFX.
 
 ## 4. Regions (2.0)
 
@@ -173,8 +175,6 @@ office, mine tunnel vault (+1). Roofs cut away when you enter; closed rooms stay
 
 ## 10. Status and next steps
 
-- 2.0 is live (deployed 11 Dec 2026 from `91a53db`). Claude checked only that it builds, the checker passes,
-  the menu loads and a new game starts in the camp with no errors and no 404s through the real server.
-  Travel, buildings, base grid, raids, weather, dog, bosses and save migration on a real phone were NOT tested by Claude.
-- Next: a full visual play-test of 2.0 on phone sizes; update the preview artifact; mobile performance on a real
-  iPhone; balance pass per region; 3D co-op on the existing server; pixelfx effects.
+- **FR Survival 3.0** is built, verified, and pushed to **`claude/3d-prototype`** (including `3d/dist/`). **NOT yet deployed** to Hostinger VPS — Claude handles deploy from `claude/3d-prototype` -> `claude/friendly-goodall-njen4s` (see `3d/HANDOFF_V3.md`).
+- Verified in 3.0: `npm run build` (Vite 8 + PWA, 1.39 s), `npm run check` (`OK`), `npm test` (`11/11`), `server/server.js` whitelist + HTTP `206` Range audio streaming, production debug gate (`window.__gw` hidden without `?debug`), Rapier3D wall raycasts, Recast NavMesh across all 7 regions, `pmndrs/postprocessing` + calibrated gradient PMREM IBL, `three.quarks` VFX, zero console/page/HTTP errors, 14-travel GPU leak flatline (`rGeo: 210->212->200`, `rTex: 72->67->69`), and visual screenshot inspection (`932×430` landscape + `430×932` portrait).
+- Next (v3.1+): fix `renderer.info.autoReset` so `?debug` FPS badge shows real draw calls instead of `1 dc`; real iPhone 14 Pro Max hardware profiling & PWA install test; optional CC0 glTF/KTX2 asset upgrades; 3D co-op on the existing WebSocket server.

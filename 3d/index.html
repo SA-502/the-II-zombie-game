@@ -4,11 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#070b12">
-<meta name="apple-mobile-web-app-title" content="FR Survival 2.0">
-<title>FR Survival 2.0</title>
-<link rel="icon" href="data:,">
+<meta name="apple-mobile-web-app-title" content="FR Survival 3.0">
+<title>FR Survival 3.0</title>
+<link rel="icon" type="image/png" href="icons/pwa_192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.__gwShowErr = function(msg){
+  var el = document.getElementById('errBox');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'errBox';
+    el.style.cssText = 'position:fixed;inset:12px;z-index:999;background:rgba(16,8,10,0.96);border:1.5px solid #ff4d4d;border-radius:14px;padding:16px;color:#ffd9d9;font:13px/1.55 monospace;overflow:auto;direction:ltr;text-align:left;';
+    document.body && document.body.appendChild(el);
+  }
+  el.innerHTML = '<b style="color:#ff6b6b">FR Survival Runtime Error</b><pre style="white-space:pre-wrap;margin:8px 0">' + String(msg||'Unknown error').replace(/[<>]/g,'') + '</pre><button onclick="location.reload()" style="padding:8px 16px;border-radius:8px;border:0;background:#ff9a3c;color:#190b00;font-weight:700">Reload</button>';
+};
+window.addEventListener('error', function(e){ if(e && e.message && e.message.indexOf('ResizeObserver') === -1) window.__gwShowErr(e.message + (e.filename ? '\n' + e.filename + ':' + e.lineno : '')); });
+window.addEventListener('unhandledrejection', function(e){ var r = e && e.reason; window.__gwShowErr('Promise rejection: ' + (r && (r.stack || r.message) || r)); });
+</script>
 <style>
   :root {
     --ui: #eef3fb;
@@ -23,7 +39,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; height: 100%; background: #050810; overflow: hidden; overscroll-behavior: none;
+    margin: 0; height: 100%; height: 100dvh; background: #050810; overflow: hidden; overscroll-behavior: none;
     font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
     color: var(--ui); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
   }
@@ -46,7 +62,7 @@
   .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; direction: rtl; }
   .panel {
     background: var(--glass); border: 1px solid var(--border); border-radius: 13px;
-    padding: 7px 10px; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    padding: 7px 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0,0,0,0.35);
   }
 
   /* Top-Right Vitals */
@@ -90,7 +106,10 @@
   #noiseWrap { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); margin-top: 3px; }
   #noiseBar { flex: 1; height: 5px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; direction: ltr; }
   #noiseFill { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg,#5fe08a,#ffd34d 55%,#ff4d4d); }
-  #bossBar { display: none; min-width: 220px; text-align: center; border-color: rgba(255,77,77,0.65); }
+  #bossBar {
+    display: none; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 74px); left: 50%; transform: translateX(-50%);
+    min-width: min(260px, 68vw); text-align: center; border-color: rgba(255,77,77,0.65); z-index: 4;
+  }
   #bossName { font-size: 12px; font-weight: 800; color: #ff8e8e; margin-bottom: 3px; }
   #bossTrack { height: 8px; border-radius: 5px; background: rgba(255,255,255,0.14); overflow: hidden; direction: ltr; }
   #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b30, #ff8a3c); transform-origin: left; }
@@ -109,8 +128,8 @@
   #miniWrap { position: relative; pointer-events: auto; cursor: pointer; }
   #mini { width: 88px; height: 88px; border-radius: 50%; border: 1.5px solid rgba(160,195,255,0.38); background: rgba(7,12,20,0.8); display: block; }
 
-  /* Touch Joysticks & Thumb Buttons */
-  .zone { position: fixed; top: 0; bottom: 0; width: 45%; touch-action: none; display: none; z-index: 2; }
+  /* Touch Joysticks & Thumb Buttons (zero dead center gap!) */
+  .zone { position: fixed; top: 0; bottom: 0; width: 50%; touch-action: none; display: none; z-index: 2; }
   .touch .zone { display: block; }
   #zoneL { left: 0; } #zoneR { right: 0; }
   .lefty #zoneL { left: auto; right: 0; } .lefty #zoneR { right: auto; left: 0; }
@@ -125,7 +144,7 @@
   #stickR { border-color: rgba(255,154,60,0.55); }
   #stickR i { background: rgba(255,154,60,0.45); border-color: rgba(255,154,60,0.85); }
 
-  /* Thumb ergonomic controls (Left & Right Bottom) */
+  /* Thumb ergonomic controls (Left & Right Bottom, mirrored cleanly in lefty mode) */
   .thumb-left {
     position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
     z-index: 4; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
@@ -134,6 +153,8 @@
     position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
     z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none;
   }
+  body.lefty .thumb-left { left: auto; right: max(14px, env(safe-area-inset-right)); align-items: flex-end; }
+  body.lefty .thumb-right { right: auto; left: max(14px, env(safe-area-inset-left)); align-items: flex-start; }
   .t-row { display: flex; gap: 8px; align-items: center; }
   .t-fab {
     pointer-events: auto; touch-action: manipulation; cursor: pointer;
@@ -149,7 +170,7 @@
     background: linear-gradient(180deg, #ffb366, #e2681a); color: #190b00; font-size: 14px;
     box-shadow: 0 5px 18px rgba(255,130,35,0.45);
   }
-  #btnAct small { font-size: 10px; opacity: .82; font-weight: 700; display: block; }
+  #btnAct small { font-size: 10.5px; opacity: .82; font-weight: 700; display: block; }
 
   /* Bottom-Center Weapon & Quick Slots */
   #slots {
@@ -160,20 +181,20 @@
     pointer-events: auto; touch-action: manipulation; width: 58px; height: 52px; border-radius: 11px;
     background: var(--glass); border: 2px solid rgba(160,195,255,0.22);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    position: relative; cursor: pointer; font-size: 10px;
+    position: relative; cursor: pointer; font-size: 10.5px;
   }
   .slot.on { border-color: #fff; background: rgba(42,56,80,0.88); box-shadow: 0 0 14px rgba(255,255,255,0.22); }
-  .slot .k { position: absolute; top: 1px; left: 5px; font-size: 9px; opacity: .65; }
-  .slot .ct { position: absolute; bottom: 2px; right: 5px; font-size: 10px; font-weight: 800; color: #ffd98a; }
+  .slot .k { position: absolute; top: 1px; left: 5px; font-size: 10px; opacity: .7; }
+  .slot .ct { position: absolute; bottom: 2px; right: 5px; font-size: 10.5px; font-weight: 800; color: #ffd98a; }
   .slot .db { width: 42px; height: 4px; border-radius: 3px; background: rgba(255,255,255,0.14); overflow: hidden; }
   .slot .db i { display: block; height: 100%; width: 100%; transform-origin: left; background: #5fe08a; }
 
   /* Illustrated Bottom Build Dock (keeps 3D center ghost 100% clear) */
   #buildBar {
     position: fixed; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    z-index: 6; display: none; flex-direction: column; gap: 6px; width: min(760px, 96vw);
+    z-index: 6; display: none; flex-direction: column; gap: 6px; width: min(760px, calc(100vw - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right))));
     background: rgba(9,15,25,0.92); border: 1px solid rgba(255,154,60,0.65); border-radius: 15px;
-    padding: 7px 9px; backdrop-filter: blur(8px); box-shadow: 0 10px 32px rgba(0,0,0,0.62); direction: rtl;
+    padding: 7px 9px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 10px 32px rgba(0,0,0,0.62); direction: rtl;
   }
   #buildBar.show { display: flex; }
   .bb-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -198,7 +219,7 @@
   .bb-card.lack { opacity: 0.72; }
   .bb-dot { position: absolute; top: 4px; left: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
   .bb-card.lack .bb-dot { background: var(--bad); }
-  .bb-name { font-size: 9.5px; font-weight: 700; line-height: 1.15; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bb-name { font-size: 10px; font-weight: 700; line-height: 1.15; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bico {
     display: inline-block; flex: 0 0 auto;
     background-image: url("icons/build_atlas.webp");
@@ -237,7 +258,10 @@
   #banner.show { opacity: 1; }
 
   /* Modals */
-  .modal { position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(2,5,10,0.62); padding: 10px; }
+  .modal {
+    position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(2,5,10,0.62);
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
   .modal.show { display: flex; }
   .card {
     width: min(720px, 98vw); max-height: 88vh; overflow: auto; background: rgba(12,19,31,0.97);
@@ -332,7 +356,7 @@
     background: rgba(8,13,22,0.86); border: 1.5px solid rgba(190,215,255,0.34); color: var(--ui);
     font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; touch-action: manipulation; white-space: nowrap;
     display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 3px 10px rgba(0,0,0,0.65);
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
   .wmap-node.align-r { transform: translate(-92%, -50%); }
   .wmap-node.align-l { transform: translate(-30%, -50%); }
@@ -343,18 +367,23 @@
   .wmap-node.sel .wmap-pin { background: var(--accent); }
   .wmap-node.locked { opacity: .65; border-style: dashed; }
   .wmap-node.ev { border-color: var(--epic); color: #ffd98a; }
-  .wmap-skull { font-size: 9.5px; opacity: 0.9; }
+  .wmap-skull { font-size: 10px; opacity: 0.9; }
 
   /* Start & Over Overlays */
   .overlay {
     position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    background: radial-gradient(ellipse at 50% 30%, rgba(70,34,12,0.55), rgba(4,7,14,0.93) 72%); text-align: center; padding: 20px; z-index: 8; overflow-y: auto;
+    background: radial-gradient(ellipse at 50% 30%, rgba(70,34,12,0.55), rgba(4,7,14,0.93) 72%); text-align: center;
+    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    z-index: 8; overflow-y: auto;
   }
   .overlay.hidden { display: none; }
+  #travelLoad { display: none; }
+  #travelLoad.show { display: flex; }
   .menuCard {
     width: min(600px, 100%); display: flex; flex-direction: column; gap: 16px;
     background: linear-gradient(180deg, rgba(16,24,38,0.9), rgba(8,13,22,0.95));
-    border: 1px solid rgba(255,154,60,0.3); border-radius: 22px; padding: 22px; backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,154,60,0.3); border-radius: 22px; padding: 22px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   .logo { direction: ltr; font-weight: 900; font-size: clamp(24px, 4.4vw, 42px); letter-spacing: 2px; color: #fff; text-shadow: 0 0 24px rgba(255,138,42,0.6); white-space: nowrap; }
   .logo span { margin-right: 8px; padding: 2px 9px; border-radius: 8px; background: var(--accent); color: #190b00; font-size: .78em; }
@@ -376,7 +405,8 @@
   .seg button.on { background: var(--accent); color: #190b00; border-color: transparent; }
   #custom {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: none; max-height: 54vh; overflow-y: auto;
-    background: rgba(8,14,24,0.94); padding: 12px 16px; direction: rtl; border-top: 1px solid var(--border);
+    background: rgba(8,14,24,0.94); direction: rtl; border-top: 1px solid var(--border);
+    padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   #custom.show { display: block; }
   .swrow { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; flex-wrap: wrap; }
@@ -407,12 +437,11 @@
   @media (orientation: landscape) and (max-height: 540px) {
     .menuCard { width: min(840px, 96vw); flex-direction: row; align-items: center; text-align: start; padding: 16px; }
     .vitals { min-width: 136px; padding: 5px 8px; }
-    #obj { max-width: 175px; padding: 5px 8px; font-size: 10px; }
+    #obj { max-width: 175px; padding: 5px 8px; font-size: 10.5px; }
     #clock { min-width: 145px; padding: 4px 8px; }
     .top-left { flex-direction: row; align-items: flex-start; gap: 6px; }
     .nav-btns { max-width: 225px; gap: 4px; }
     .nav-btns .btn { padding: 4px 7px; font-size: 11px; min-height: 28px; }
-    #btnMenu { display: none !important; }
     #mini { width: 66px; height: 66px; }
     .slot { width: 50px; height: 46px; }
     .slot .ico-sm { width: 30px; height: 30px; }
@@ -421,6 +450,10 @@
     #buildBar { padding: 5px 8px; gap: 4px; }
     .bb-card { width: 66px; min-height: 58px; }
     .bico-md { width: 32px; height: 32px; }
+    .card { padding: 10px 12px; max-height: 92vh; }
+    .card h2 { font-size: 16px; }
+    .wmap { max-height: 175px; margin: 4px 0; }
+    .cardfoot { margin-top: 6px; }
   }
   @media (max-width: 560px) and (orientation: portrait) {
     .hud-top { flex-wrap: wrap; gap: 6px; }
@@ -436,8 +469,8 @@
     .slot { width: 50px; height: 46px; }
     .slot .ico-sm { width: 30px; height: 30px; }
     .thumb-left, .thumb-right { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); }
-    .wmap-node { font-size: 9px; padding: 2px 5px; }
-    .wmap-lbl { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+    .wmap-node { font-size: 8.5px; padding: 2px 5px; }
+    .wmap-lbl { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
   }
 
   /* ---- HUD v3: compact, readable, out of the way (top corners + slim centre pill) ---- */
@@ -490,8 +523,8 @@
   .ib { position: relative; width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(8,13,22,0.62); color: #e9eef6;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font: inherit; text-decoration: none; touch-action: manipulation; cursor: pointer; }
   .ib svg { width: 19px; height: 19px; fill: currentColor; }
-  .ib span { font-size: 8.5px; line-height: 1; opacity: .85; white-space: nowrap; }
-  .ib .cnt { position: absolute; top: -5px; right: -5px; font-size: 9px; padding: 1px 4px; border-radius: 7px; background: #26344a; border: 1px solid rgba(255,255,255,.15); }
+  .ib span { font-size: 9.5px; line-height: 1; opacity: .9; white-space: nowrap; }
+  .ib .cnt { position: absolute; top: -5px; right: -5px; font-size: 10px; padding: 1px 4px; border-radius: 7px; background: #26344a; border: 1px solid rgba(255,255,255,.15); }
   .ib.on { color: var(--good); border-color: rgba(80,220,130,.5); }
   .ib.acc { color: var(--accent); border-color: rgba(255,150,60,.5); }
   .ib:active { transform: scale(.94); }
@@ -502,7 +535,7 @@
     #obj { top: calc(max(6px, env(safe-area-inset-top)) + 78px); max-width: 200px; font-size: 10.5px; }
     #mini { width: 72px; height: 72px; } #fps { top: 77px; width: 72px; }
     .ibtns { grid-template-columns: repeat(3, 40px); gap: 4px; }
-    .ib { width: 40px; height: 40px; border-radius: 10px; } .ib svg { width: 17px; height: 17px; } .ib span { font-size: 8px; }
+    .ib { width: 40px; height: 40px; border-radius: 10px; } .ib svg { width: 17px; height: 17px; } .ib span { font-size: 9px; }
   }
   @media (orientation: portrait) {
     #clock { top: calc(max(8px, env(safe-area-inset-top)) + 96px); }
@@ -523,15 +556,17 @@
 
   /* left column layout: landscape = map+fps beside the buttons; portrait = buttons under the map */
   #leftCol { display: grid; grid-template-areas: "map btns" "fps btns"; grid-template-columns: auto auto; column-gap: 8px; row-gap: 4px; }
+  [dir=ltr] #leftCol { grid-template-areas: "btns map" "btns fps"; }
   #miniWrap { grid-area: map; } .ibtns { grid-area: btns; }
   #fps { grid-area: fps; position: static; width: auto; white-space: pre; justify-self: center; font-size: 11px; line-height: 1.35; padding: 2px 7px; }
   #fps.good { color: #7cf0a0; } #fps.mid { color: #ffd35a; } #fps.bad { color: #ff7a6b; }
   @media (orientation: portrait) {
     #leftCol { grid-template-areas: "map fps" "btns btns"; grid-template-columns: auto 1fr; }
+    [dir=ltr] #leftCol { grid-template-areas: "fps map" "btns btns"; }
     #fps { justify-self: start; align-self: start; }
     #mini { width: 72px; height: 72px; }
     .ibtns { grid-template-columns: repeat(4, 40px); gap: 4px; }
-    .ib { width: 40px; height: 40px; border-radius: 10px; } .ib svg { width: 17px; height: 17px; } .ib span { font-size: 8px; }
+    .ib { width: 40px; height: 40px; border-radius: 10px; } .ib svg { width: 17px; height: 17px; } .ib span { font-size: 9px; }
     #vit { width: 156px; }
     #obj { top: calc(max(8px, env(safe-area-inset-top)) + 84px); max-width: 160px; }
     #clock { top: calc(max(8px, env(safe-area-inset-top)) + 172px); }
@@ -659,7 +694,7 @@
 <div class="overlay" id="start">
   <div class="menuCard">
     <div style="flex:1.2">
-      <div class="logo"><span>FR</span>SURVIVAL 2.0</div>
+      <div class="logo"><span>FR</span>SURVIVAL 3.0</div>
       <p id="tSub" style="font-size:14px;line-height:1.65;margin:10px 0;"></p>
       <p id="tHow" class="how"></p>
     </div>
@@ -682,6 +717,10 @@
   <button class="big" id="btnAgain"></button>
 </div>
 
-<script src="game.bundle.js"></script>
+<div class="overlay" id="travelLoad" style="z-index:20;background:rgba(5,8,16,0.92);">
+  <div style="font-size:18px;font-weight:800;color:var(--accent);" id="travelLoadText">جاري تجهيز المنطقة...</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

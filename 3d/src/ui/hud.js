@@ -10,18 +10,21 @@ import { getActiveQuest } from '../progression/quests.js';
 import { getRegionSpec } from '../world/regions.js';
 import { itemIconSvg, buildIconHtml } from './icons.js';
 import { drawMap, legendHtml } from './minimap.js';
+import { bindHudStoreToDom, pushHudSnapshot } from './store.js';
 
 export const $ = (id) => document.getElementById(id);
 
 export function onTap(el, fn) {
   if (!el) return;
-  let down = false;
-  el.addEventListener('pointerdown', (e) => { down = true; e.stopPropagation(); });
+  let down = false, sx = 0, sy = 0;
+  el.addEventListener('pointerdown', (e) => { down = true; sx = e.clientX; sy = e.clientY; e.stopPropagation(); });
+  el.addEventListener('pointercancel', () => { down = false; });
   el.addEventListener('pointerleave', () => { down = false; });
   el.addEventListener('pointerup', (e) => {
     if (!down) return;
     down = false;
     e.stopPropagation();
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 16) return;
     e.preventDefault();
     if (!el.disabled) fn(e);
   });
@@ -71,7 +74,12 @@ export function renderSlots(onSelectWeapon, onUseQuick) {
       div.className = 'slot' + (d.active ? ' on' : '') + (w ? '' : ' empty');
       const pct = w && wDef ? clamp((w.dur || wDef.dur) / (w.max || wDef.dur), 0, 1) : 0;
       const ammoBadge = wDef && (wDef.ammoType || wDef.altAmmo)
-        ? `<span class="ct">${bagCount(wDef.ammoType || wDef.altAmmo)}</span>`
+        ? (() => {
+            const p = wDef.ammoType ? bagCount(wDef.ammoType) : 0;
+            const a = wDef.altAmmo ? bagCount(wDef.altAmmo) : 0;
+            const total = p + a;
+            return `<span class="ct">${total}</span>`;
+          })()
         : '';
       div.innerHTML = `<span class="k">${d.k}</span>${w ? itemIconSvg(w.id, 'sm') : '<span style="opacity:.4;font-size:10px">' + tr('فارغ', 'Empty') + '</span>'}${ammoBadge}<div class="db"><i style="transform:scaleX(${pct})"></i></div>`;
       div.addEventListener('pointerdown', (e) => {
@@ -105,7 +113,8 @@ export function renderBuildBar(onPlace, onRotate, onExit, onSelectPiece) {
   const lang = getLang();
   const pieces = [
     'wall', 'door', 'window', 'floor', 'spikes', 'chest_wood', 'locker_iron',
-    'oven', 'carpentry', 'smelter', 'chem', 'garden', 'rain_collector', 'dog_house',
+    'cooler', 'gunrack', 'water_barrel', 'oven', 'carpentry', 'smelter', 'chem',
+    'garden', 'rain_collector', 'dog_house',
   ];
   const selDef = BUILD_CATALOG[S.buildPiece] || BUILD_CATALOG.wall;
   const selCan = hasAllCost(selDef.cost || {});
@@ -152,99 +161,65 @@ export function renderBuildBar(onPlace, onRotate, onExit, onSelectPiece) {
 }
 
 export function updateHudVitals() {
-  const hpEl = $('hpNum'), hpFill = $('hpFill');
-  if (hpEl) hpEl.textContent = Math.ceil(S.hp);
-  if (hpFill) hpFill.style.transform = `scaleX(${clamp(S.hp / S.maxHp, 0, 1)})`;
-
-  const maxSt = getEffectiveMaxStamina();
-  const stEl = $('stamNum'), stFill = $('stamFill');
-  if (stEl) stEl.textContent = Math.ceil(S.stamina);
-  if (stFill) stFill.style.transform = `scaleX(${clamp(S.stamina / maxSt, 0, 1)})`;
-
+  bindHudStoreToDom($);
   const cap = getBagCapacity();
-  const bagEl = $('nBag');
-  if (bagEl) { bagEl.textContent = `${S.bag.length}/${cap}`; const bb = $('btnBag'); if (bb) bb.classList.toggle('full', S.bag.length >= cap); }
-  const vit = $('vit'); if (vit) vit.classList.toggle('low', S.hp / S.maxHp < 0.3);
-
-  for (const [id, v] of [['nHunger', S.hunger], ['nThirst', S.thirst], ['nEnergy', S.energy]]) {
-    const el = $(id);
-    if (!el) continue;
-    el.querySelector('i').style.transform = `scaleY(${clamp(v / 100, 0, 1)})`;
-    el.classList.toggle('low', v < 22);
+  const badges = [];
+  badges.push(`<span class="badge good">${tr('م', 'Lv')}${S.level}</span>`);
+  if (S.companion.rescued) {
+    badges.push(`<span class="badge dog">${S.companion.name}: ${S.companion.mode === 'guard' ? tr('حراسة', 'Guard') : tr('معك', 'Follow')}</span>`);
   }
+  const inj = S.injuries;
+  if (inj.bleed > 0) badges.push(`<span class="badge inj" data-inj="bleed">${T().injuries.bleed} ⓘ</span>`);
+  if (inj.infect > 0) badges.push(`<span class="badge inj" data-inj="infect">${T().injuries.infect} ⓘ</span>`);
+  if (inj.sprain > 0) badges.push(`<span class="badge inj" data-inj="sprain">${T().injuries.sprain} ⓘ</span>`);
+  if (inj.poison > 0) badges.push(`<span class="badge inj" data-inj="poison">${T().injuries.poison} ⓘ</span>`);
+  const q = getActiveQuest();
+  const objHtml = q ? `<b>${tr('ف', 'Ch')}${q.ch}:</b> ${q[getLang()]}` : tr('كل المهام مكتملة! استكشف وواجه الأحداث الطارئة', 'All chapters done! Conquer events & raids');
 
-  // Injury & Companion & Level badges
-  const bEl = $('statusBadges');
-  if (bEl) {
-    const badges = [];
-    badges.push(`<span class="badge good">${tr('م', 'Lv')}${S.level}</span>`);
-    if (S.companion.rescued) {
-      badges.push(`<span class="badge dog">${S.companion.name}: ${S.companion.mode === 'guard' ? tr('حراسة', 'Guard') : tr('معك', 'Follow')}</span>`);
-    }
-    const inj = S.injuries;
-    if (inj.bleed > 0) badges.push(`<span class="badge inj" data-inj="bleed">${T().injuries.bleed} ⓘ</span>`);
-    if (inj.infect > 0) badges.push(`<span class="badge inj" data-inj="infect">${T().injuries.infect} ⓘ</span>`);
-    if (inj.sprain > 0) badges.push(`<span class="badge inj" data-inj="sprain">${T().injuries.sprain} ⓘ</span>`);
-    if (inj.poison > 0) badges.push(`<span class="badge inj" data-inj="poison">${T().injuries.poison} ⓘ</span>`);
-    const html = badges.join('');
-    if (bEl._h !== html) { bEl._h = html; bEl.innerHTML = html; } // only touch the DOM when it changes, so taps land
-  }
-
-  // Objective Pill
-  const objEl = $('obj'), objS = $('objS');
-  if (objEl && objS) {
-    const q = getActiveQuest();
-    objS.innerHTML = q ? `<b>${tr('ف', 'Ch')}${q.ch}:</b> ${q[getLang()]}` : tr('كل المهام مكتملة! استكشف وواجه الأحداث الطارئة', 'All chapters done! Conquer events & raids');
-  }
-
-  // Crouch & Build buttons
-  const crBtn = $('btnCrouch');
-  if (crBtn) crBtn.classList.toggle('on', !!S.crouching);
-  const bBtn = $('btnBuild');
-  if (bBtn) {
-    bBtn.style.display = S.regionId === 'camp' && S.floorId === 'surface' ? '' : 'none';
-    bBtn.classList.toggle('on', !!S.buildMode);
-  }
+  pushHudSnapshot({
+    hp: S.hp,
+    maxHp: S.maxHp,
+    stamina: S.stamina,
+    maxStamina: getEffectiveMaxStamina(),
+    hunger: S.hunger,
+    thirst: S.thirst,
+    energy: S.energy,
+    bagCount: S.bag.length,
+    bagCap: cap,
+    level: S.level,
+    lowHp: S.hp / S.maxHp < 0.3,
+    tired: !!S.exhausted,
+    badgesHtml: badges.join(''),
+    objHtml,
+    crouching: !!S.crouching,
+    showBuildBtn: S.regionId === 'camp' && S.floorId === 'surface',
+    buildMode: !!S.buildMode,
+  });
 }
 
 const pad2 = (n) => String(n).padStart(2, '0');
 let miniT = 0;
 
 export function updateHudFrame(dt, player, input, RES, containers, zombies, wildlife, dogRuntime, NDEF) {
+  bindHudStoreToDom($);
   const spec = getRegionSpec(S.regionId, S.floorId, S.events.find((e) => e.id === S.regionId));
-  if ($('regTitle')) $('regTitle').textContent = spec[getLang()];
-
   const h = S.clockH;
-  if ($('clockTime')) $('clockTime').textContent = pad2(Math.floor(h)) + ':' + pad2(Math.floor((h % 1) * 60));
-  if ($('dayNo')) $('dayNo').textContent = S.day;
-  if ($('phase')) $('phase').textContent = T().phase[S.phase];
-  if ($('weatherTag')) $('weatherTag').textContent = S.floorId !== 'surface' ? tr('تحت الأرض', 'Underground') : T().weather[S.weather.kind];
-  if ($('noiseFill')) $('noiseFill').style.transform = `scaleX(${clamp(S.noiseLvl / 38, 0, 1)})`;
-
-  const rt = $('raidTag');
-  if (rt) {
-    if (S.raidActive) {
-      rt.textContent = tr(`غارة! ${S.raidWaveLeft}`, `RAID! ${S.raidWaveLeft}`);
-      rt.style.background = 'rgba(255,60,60,0.5)';
-    } else {
-      const daysLeft = Math.max(0, S.raidNextDay - S.day);
-      rt.textContent = tr(`غارة: ${daysLeft}ي`, `Raid: ${daysLeft}d`);
-      rt.style.background = daysLeft === 0 ? 'rgba(255,130,30,0.4)' : 'rgba(255,255,255,0.08)';
-    }
-  }
-
-  // Boss HP Bar
+  const daysLeft = Math.max(0, S.raidNextDay - S.day);
   const boss = zombies.find((z) => z.def.boss && z.state !== 'dead' && !z.hiddenInRoom && player && Math.hypot(z.x - player.x, z.z - player.z) < 28);
-  const bb = $('bossBar');
-  if (bb) {
-    if (boss) {
-      bb.style.display = 'block';
-      $('bossName').textContent = boss.def[getLang()];
-      $('bossFill').style.transform = `scaleX(${clamp(boss.hp / boss.maxHp, 0, 1)})`;
-    } else {
-      bb.style.display = 'none';
-    }
-  }
+
+  pushHudSnapshot({
+    regionTitle: spec[getLang()],
+    clockTime: pad2(Math.floor(h)) + ':' + pad2(Math.floor((h % 1) * 60)),
+    day: S.day,
+    phase: T().phase[S.phase],
+    weatherTag: S.floorId !== 'surface' ? tr('تحت الأرض', 'Underground') : T().weather[S.weather.kind],
+    noiseRatio: clamp(S.noiseLvl / 38, 0, 1),
+    raidTag: S.raidActive ? tr(`غارة! ${S.raidWaveLeft}`, `RAID! ${S.raidWaveLeft}`) : tr(`غارة: ${daysLeft}ي`, `Raid: ${daysLeft}d`),
+    raidState: S.raidActive ? 'active' : daysLeft === 0 ? 'today' : 'idle',
+    bossVisible: !!boss,
+    bossName: boss ? boss.def[getLang()] : '',
+    bossRatio: boss ? clamp(boss.hp / boss.maxHp, 0, 1) : 0,
+  });
 
   miniT -= dt;
   if (miniT <= 0 && player) {

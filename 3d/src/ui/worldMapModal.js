@@ -2,6 +2,8 @@
 import { S } from '../core/state.js';
 import { getLang, tr } from '../core/i18n.js';
 import { itemName } from '../inventory/items.js';
+import { bagCount } from '../inventory/containers.js';
+import { contributePickupPart } from '../base/projects.js';
 import { REGIONS, EVENT_TEMPLATES } from '../world/regions.js';
 import { itemIconSvg } from './icons.js';
 
@@ -48,9 +50,13 @@ export function canAccessRegion(reg) {
 }
 
 export function pWorldMap() {
+  // Prune expired events automatically so dead event IDs never linger in state
+  if (S.events.some((e) => e.expiresH <= S.totalH)) {
+    S.events = S.events.filter((e) => e.expiresH > S.totalH);
+  }
   if (!selectedRegionKey) selectedRegionKey = S.regionId;
   const regList = Object.values(REGIONS);
-  const activeEvs = S.events.filter((e) => e.expiresH > S.totalH);
+  const activeEvs = S.events;
 
   const curReg = REGIONS[S.regionId] || activeEvs.find((e) => e.id === S.regionId) || REGIONS.camp;
   const curPos = curReg.pos || { x: curReg.x ?? 50, y: curReg.y ?? 50 };
@@ -59,15 +65,16 @@ export function pWorldMap() {
   const basePaths = ROUTE_LINKS.map(([aId, bId]) => {
     const a = REGIONS[aId], b = REGIONS[bId];
     if (!a || !b) return '';
-    return `<line x1="${a.pos.x}" y1="${a.pos.y}" x2="${b.pos.x}" y2="${b.pos.y}" class="wmap-trail"/>`;
+    return `<line x1="${a.pos.x}" y1="${a.pos.y}" x2="${b.pos.x}" y2="${b.pos.y}" class="wmap-trail" vector-effect="non-scaling-stroke"/>`;
   }).join('');
 
   const evObj = activeEvs.find((e) => e.id === selectedRegionKey);
+  if (!evObj && !REGIONS[selectedRegionKey]) selectedRegionKey = S.regionId;
   const sel = evObj ? EVENT_TEMPLATES[evObj.templateId] : REGIONS[selectedRegionKey] || REGIONS.camp;
   const selPos = evObj ? { x: evObj.x, y: evObj.y } : (sel.pos || { x: 50, y: 50 });
 
   const activeRoute = selectedRegionKey !== S.regionId
-    ? `<line x1="${curPos.x}" y1="${curPos.y}" x2="${selPos.x}" y2="${selPos.y}" class="wmap-route-active"/>`
+    ? `<line x1="${curPos.x}" y1="${curPos.y}" x2="${selPos.x}" y2="${selPos.y}" class="wmap-route-active" vector-effect="non-scaling-stroke"/>`
     : '';
 
   const nodesHtml = regList.map((r) => {
@@ -94,7 +101,10 @@ export function pWorldMap() {
   }).join('');
 
   const acc = evObj ? { ok: true, why: '' } : canAccessRegion(sel);
-  const hasPickup = S.projects.pickup.stage >= 2 && S.projects.pickup.fuel >= 15;
+  const pickupReady = S.projects.pickup.stage >= 2;
+  const hasPickupFuel = pickupReady && S.projects.pickup.fuel >= 15;
+  const gasCount = bagCount('gas_can');
+  const canRefuel = pickupReady && S.projects.pickup.fuel < 100 && gasCount > 0;
   const canWalk = sel.travelHoursWalk < 24;
   const isHere = S.regionId === selectedRegionKey;
 
@@ -107,11 +117,14 @@ export function pWorldMap() {
     if (canWalk) {
       actionHtml += `<button class="cbtn go" data-a="travelTo" data-i="${selectedRegionKey}" data-j="walk">${tr(`سفر مشياً (${sel.travelHoursWalk} ساعة)`, `Travel on Foot (${sel.travelHoursWalk}h)`)}</button>`;
     }
-    if (hasPickup) {
-      actionHtml += `<button class="cbtn go" data-a="travelTo" data-i="${selectedRegionKey}" data-j="drive">${tr(`سفر بالبيك أب (${sel.travelHoursDrive} ساعة · وقود -15%)`, `Drive Pickup (${sel.travelHoursDrive}h · -15% Fuel)`)}</button>`;
+    if (hasPickupFuel) {
+      actionHtml += `<button class="cbtn go" data-a="travelTo" data-i="${selectedRegionKey}" data-j="drive">${tr(`سفر بالبيك أب (${sel.travelHoursDrive} ساعة · وقود ${Math.round(S.projects.pickup.fuel)}%)`, `Drive Pickup (${sel.travelHoursDrive}h · Fuel ${Math.round(S.projects.pickup.fuel)}%)`)}</button>`;
     } else if (!canWalk) {
       actionHtml = `<div class="no">${tr('بعيدة جداً عن المشي — تحتاج سيارة البيك أب بالوقود!', 'Too far on foot — requires fueled Pickup Truck!')}</div>`;
     }
+  }
+  if (canRefuel) {
+    actionHtml += `<button class="cbtn" data-a="refuelPickup">${tr(`⛽ تزويد وقود (+50% · لديك ${gasCount})`, `⛽ Refuel (+50% · ${gasCount} left)`)}</button>`;
   }
 
   const lootKey = evObj ? evObj.templateId : sel.id;
@@ -126,7 +139,7 @@ export function pWorldMap() {
     </div>
     <div class="it" style="flex-direction:column;align-items:stretch;gap:6px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <div><b>${sel[getLang()]}</b> ${sel.skulls ? `· 💀 ${sel.skulls}/5` : `· ${tr('منطقة آمنة نسبياً', 'Homestead')}`}</div>
+        <div><b>${sel[getLang()]}</b> ${sel.skulls ? `· 💀 ${sel.skulls}/5` : `· ${tr('منطقة آمنة نسبياً', 'Homestead')}`}${pickupReady ? ` · ⛽ ${Math.round(S.projects.pickup.fuel)}%` : ''}</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">${lootChips}</div>
       </div>
       <div class="sub" style="margin:0;">${sel.id === 'camp' ? tr('ساحة البناء الحر، المشاريع، والتخزين الدائم.', 'Free grid building, Pickup/Radio projects & safe storage.') : tr('استكشف المباني غرفة بغرفة واجمع الغنائم والموارد النادرة.', 'Breach buildings room by room & scavenge rare resources.')}</div>
@@ -140,14 +153,34 @@ export function registerWorldMapActions(PA, deps) {
   PA.selMapNode = (id) => {
     selectedRegionKey = id;
   };
+  PA.refuelPickup = () => {
+    if (contributePickupPart('gas_can')) {
+      if (toast) toast(tr(`تم تزويد البيك أب بالوقود (${Math.round(S.projects.pickup.fuel)}%)`, `Pickup refueled (${Math.round(S.projects.pickup.fuel)}%)`), 'rare');
+    } else if (toast) {
+      toast(tr('لا يمكن التزويد الآن', 'Cannot refuel right now'), 'bad');
+    }
+  };
   PA.travelTo = (id, mode) => {
     if (id === S.regionId) return;
+    const evObj = S.events.find((e) => e.id === id && e.expiresH > S.totalH);
+    const targetReg = evObj ? EVENT_TEMPLATES[evObj.templateId] : REGIONS[id];
+    if (!targetReg) return;
+    if (!evObj) {
+      const acc = canAccessRegion(targetReg);
+      if (!acc.ok) {
+        if (toast) toast(acc.why || tr('المنطقة مقفلة', 'Region locked'), 'bad');
+        return;
+      }
+    }
     if (mode === 'drive') {
       if (S.projects.pickup.stage < 2 || S.projects.pickup.fuel < 15) {
         if (toast) toast(tr('البيك أب يحتاج وقوداً أو إكمالاً', 'Pickup needs fuel or repair'), 'bad');
         return;
       }
-      S.projects.pickup.fuel -= 15;
+      S.projects.pickup.fuel = Math.max(0, S.projects.pickup.fuel - 15);
+    } else if (targetReg.travelHoursWalk >= 24) {
+      if (toast) toast(tr('المنطقة بعيدة جداً عن المشي', 'Too far to travel on foot'), 'bad');
+      return;
     }
     closePanelFn();
     onTravel(id, mode);

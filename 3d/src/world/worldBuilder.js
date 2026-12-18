@@ -17,6 +17,9 @@ import { createZombie, clearAllZombies } from '../ai/zombies.js';
 import { spawnAnimal, clearWildlife } from '../ai/wildlife.js';
 import { spawnCompanionForRegion, clearCompanionMesh } from '../ai/companion.js';
 import { clearProjectiles, clearGasClouds, clearDecals } from '../combat/combat.js';
+import { disposePhysicsWorld, rebuildPhysicsRegion } from '../physics/physicsWorld.js';
+import { disposeNavMesh, rebuildNavMeshForRegion } from '../ai/navMesh.js';
+import { clearEcsWorld, ecsWorld } from '../core/ecs.js';
 
 // Spatial hash grid for fast collision checks
 export const colliders = [];
@@ -187,7 +190,7 @@ export function addContainer(kind, x, z, yaw = 0, opts = {}) {
   if (!K) return null;
   const gy = groundY(x, z);
   let obj = null, col = null;
-  const pn = opts.propOverride || (K.prop ? firstProp(K.prop) : null);
+  const pn = opts.noMesh ? null : (opts.propOverride || (K.prop ? firstProp(K.prop) : null));
   if (pn && ensureProp(pn)) {
     obj = propMesh(pn);
     obj.position.set(x, gy, z);
@@ -220,7 +223,7 @@ export function setLooted(c, on) {
   c.prog = 0;
   c.noised = false;
   if (c.obj) setGrey(c.obj, on);
-  if (on) c.respH = (S.play / (600 / 24)) + (c.K.resp || 0) * (0.9 + Math.random() * 0.25);
+  if (on) c.respH = S.totalH + (c.K.resp || 0) * (0.9 + Math.random() * 0.25);
   else { c.revealed = false; c.items = null; }
 }
 
@@ -335,6 +338,9 @@ export function disposeWorld() {
   clearProjectiles();
   clearGasClouds();
   clearDecals();
+  disposePhysicsWorld();
+  disposeNavMesh();
+  clearEcsWorld();
 
   for (const ch of chunks.values()) {
     if (ch.group) {
@@ -358,7 +364,11 @@ export function disposeWorld() {
   }
   clutterMeshes.length = 0;
 
-  for (const o of dynObjects) scene.remove(o);
+  for (const o of dynObjects) {
+    scene.remove(o);
+    if (o.userData && o.userData.disposeGeo && o.geometry) o.geometry.dispose();
+    if (o.userData && o.userData.disposeMat && o.material) o.material.dispose();
+  }
   dynObjects.length = 0;
 
   containers.length = 0;
@@ -377,10 +387,12 @@ export function captureRegionDelta() {
   if (!activeSpec) return;
   const key = `${S.regionId}|${S.floorId}`;
   const fixedConts = containers.filter((c) => !c.dyn);
+  const prevDelta = S.regionDeltas[key] || {};
   const delta = {
     cont: fixedConts.map((c) => (c.looted ? [1, c.respH] : c.revealed ? [2, c.items] : 0)),
     res: RES.map((n) => (n.st === 'full' && !n.parentGone ? 0 : [n.st, n.respH, n.sapH, n.uses, n.nextH])),
     corpses: containers.filter((c) => c.dyn && c.kind === 'corpse').map((c) => ({ x: c.x, z: c.z, items: c.items || c.fixed, exp: c.expH })),
+    cleared: !!prevDelta.cleared,
     buildings: {},
     notesRead: [...S.quests.notesRead],
   };
@@ -449,7 +461,7 @@ function populateAmbientGroundClutter(spec, rng) {
     for (const wb of spec.waterBodies || []) {
       if (wb.shape === 'stream') {
         const dx = x - wb.x, dz = z - wb.z;
-        const c = Math.cos(-(wb.yaw || 0)), s = Math.sin(-(wb.yaw || 0));
+        const c = Math.cos(wb.yaw || 0), s = Math.sin(wb.yaw || 0);
         if (Math.abs(dx * c - dz * s) < wb.w * 0.56 && Math.abs(dx * s + dz * c) < wb.d * 0.52) return true;
       } else if (Math.hypot(x - wb.x, z - wb.z) < wb.r * 1.05) {
         return true;
@@ -584,7 +596,8 @@ function populateAmbientGroundClutter(spec, rng) {
     im.instanceMatrix.needsUpdate = true;
     im.castShadow = false;
     im.receiveShadow = propName.includes('Dune') || propName.includes('Mound') || propName.includes('Rock');
-    im.frustumCulled = false;
+    im.computeBoundingSphere();
+    im.frustumCulled = true;
     scene.add(im);
     clutterMeshes.push(im);
   }
@@ -608,8 +621,10 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
     spots.push({ x: 0, z: 0, r: 23 }); // keep buildable homestead clean!
     rebuildBaseVisuals(addCollider);
     spawnProjectSites(addCollider, WORLD_SITES);
+    const campLampProp = firstProp(['Prop_Lamp', 'Prop_Lantern_Hanging', 'Prop_StreetLamp', 'Prop_Lantern', 'Prop_Torch_Stand']);
     for (const [x, z] of [[-12, 0], [14, -3], [0, 18], [-10, -18]]) {
-      placeStatic('Prop_Lamp', x, z, 0, 1, { spacing: 1.5 });
+      if (campLampProp) placeStatic(campLampProp, x, z, 0, 1, { spacing: 1.5 });
+      lampPos.push({ pos: new THREE.Vector3(x, groundY(x, z) + 2.4, z), color: 0xffc678, intensity: 48, dist: 16 });
     }
   } else {
     spots.push({ x: spec.spawn.x, z: spec.spawn.z, r: 5 });
@@ -633,6 +648,7 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
     dynObjects.push(sign);
     const halo = createGlowSprite(0x5fe08a, 4.2, 0.55);
     halo.position.set(ex.x, gy + 2.3, ex.z);
+    halo.userData.disposeMat = true;
     scene.add(halo);
     dynObjects.push(halo);
     spots.push({ x: ex.x, z: ex.z, r: 3.5 });
@@ -648,6 +664,7 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
     dynObjects.push(pm);
     const halo = createGlowSprite(0xffb347, 4.5, 0.55);
     halo.position.set(pt.x, gy + 2.0, pt.z);
+    halo.userData.disposeMat = true;
     scene.add(halo);
     dynObjects.push(halo);
     spots.push({ x: pt.x, z: pt.z, r: 4.0 });
@@ -674,11 +691,13 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
     spots.push({ x: bSpec.x, z: bSpec.z, r: 7.5 });
   }
 
-  // Vehicles
+  // Vehicles (place trunk loot marker beside the vehicle without spawning a floating cabinet inside!)
   for (const vSpec of spec.vehicles || []) {
     if (ensureProp(vSpec.prop)) {
       placeStatic(vSpec.prop, vSpec.x, vSpec.z, vSpec.yaw || 0, 1, { spacing: 3.2 });
-      addContainer(vSpec.loot || 'car', vSpec.x, vSpec.z, vSpec.yaw || 0);
+      const lx = vSpec.x + Math.sin(vSpec.yaw || 0) * -2.2;
+      const lz = vSpec.z + Math.cos(vSpec.yaw || 0) * -2.2;
+      addContainer(vSpec.loot || 'car', lx, lz, vSpec.yaw || 0, { noMesh: (vSpec.loot || 'car') === 'car' });
     }
   }
 
@@ -698,6 +717,8 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
   if (spec.note && !S.quests.notesRead.includes(spec.note.id)) {
     const nMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.35), new THREE.MeshStandardMaterial({ color: 0xf4e3b8 }));
     nMesh.position.set(spec.note.x, groundY(spec.note.x, spec.note.z) + 0.08, spec.note.z);
+    nMesh.userData.disposeGeo = true;
+    nMesh.userData.disposeMat = true;
     scene.add(nMesh);
     dynObjects.push(nMesh);
     WORLD_SITES.push({ kind: 'note', x: spec.note.x, z: spec.note.z, r: 2.0, note: spec.note, mesh: nMesh });
@@ -752,12 +773,22 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
   finalizeRes();
 
   // Restore saved container/resource/corpse deltas for this region!
+  const nowH = S.totalH;
   const fixedConts = containers.filter((c) => !c.dyn);
   (delta.cont || []).forEach((st, i) => {
     const c = fixedConts[i];
     if (!c || !st) return;
-    if (st[0] === 1) { setLooted(c, true); c.respH = st[1]; }
-    else if (st[0] === 2) { c.revealed = true; c.items = st[1]; }
+    if (st[0] === 1) {
+      if (c.respawn && st[1] > 0 && nowH >= st[1]) {
+        setLooted(c, false);
+      } else {
+        setLooted(c, true);
+        c.respH = st[1];
+      }
+    } else if (st[0] === 2) {
+      c.revealed = true;
+      c.items = st[1];
+    }
   });
   (delta.res || []).forEach((r, i) => {
     const n = RES[i];
@@ -767,17 +798,29 @@ export function buildRegionWorld(regionId, floorId = 'surface', eventObj = null,
   });
   flushRes();
   for (const cp of delta.corpses || []) {
+    if (cp.exp > 0 && nowH >= cp.exp) continue;
     const c = addContainer('corpse', cp.x, cp.z, 0.5, { dyn: true, respawn: false, fixed: cp.items });
     c.expH = cp.exp;
   }
 
-  // Spawn region zombies & wildlife & companion dog
+  // Spawn region zombies & wildlife & companion dog (skip defeated bosses!)
   for (const zSpec of spec.zombies || []) {
-    createZombie(zSpec.type, zSpec.x, zSpec.z, zSpec.type.includes('boss') ? 'idle' : 'wander', sfx);
+    if (zSpec.type.includes('boss') && S.bossKillIds.includes(zSpec.type)) continue;
+    const zb = createZombie(zSpec.type, zSpec.x, zSpec.z, zSpec.type.includes('boss') ? 'idle' : 'wander', sfx);
+    if (zb) ecsWorld.add({ kind: 'zombie', zombie: zb });
   }
   for (const [aType, ax, az] of spec.wildlife || []) {
-    spawnAnimal(aType, ax, az);
+    const an = spawnAnimal(aType, ax, az);
+    if (an) ecsWorld.add({ kind: 'animal', animal: an });
   }
+  for (const c of containers) {
+    ecsWorld.add({ kind: 'container', container: c });
+  }
+
+  // Build Rapier3D static BVH & Recast/Detour NavMesh after all buildings, props & base walls are placed!
+  rebuildPhysicsRegion(spec, colliders, enterableBuildings, BASE_RUNTIME.walls);
+  rebuildNavMeshForRegion(spec, colliders, enterableBuildings, BASE_RUNTIME.walls);
+
   if (player) {
     player.x = spec.spawn.x;
     player.z = spec.spawn.z;

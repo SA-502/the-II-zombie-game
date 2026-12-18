@@ -121,6 +121,12 @@ export function smartReceiveEquipment(entry, toastFn = null, onGearChange = null
   if (!entry) return false;
   const d = WDEF[entry.id];
   const ad = ADEF[entry.id];
+  const withDur = d
+    ? { ...entry, t: 'weapon', n: 1, dur: entry.dur ?? d.dur, max: entry.max ?? d.dur }
+    : ad
+      ? { ...entry, t: ad.slot === 'pack' ? 'pack' : 'armor', n: 1, dur: entry.dur ?? ad.dur, max: entry.max ?? ad.dur }
+      : entry;
+  const trackGot = () => { S.quests.got[entry.id] = (S.quests.got[entry.id] || 0) + 1; };
 
   if (ad) {
     if (ad.slot === 'pack') {
@@ -129,13 +135,15 @@ export function smartReceiveEquipment(entry, toastFn = null, onGearChange = null
         if (cur) S.bag.push(cur);
         S.equip.pack = { t: 'pack', id: entry.id, n: 1 };
         getBagCapacity();
+        trackGot();
         if (onGearChange) onGearChange();
         if (toastFn) toastFn(tr(`جهّزت: ${itemName(entry.id)}`, `Equipped: ${itemName(entry.id)}`), 'rare');
         return true;
       }
     } else if (ad.slot === 'head' || ad.slot === 'armor') {
       if (!S.equip[ad.slot]) {
-        S.equip[ad.slot] = { t: 'armor', id: entry.id, n: 1, dur: entry.dur ?? ad.dur, max: entry.max ?? ad.dur };
+        S.equip[ad.slot] = withDur;
+        trackGot();
         if (onGearChange) onGearChange();
         return true;
       }
@@ -149,25 +157,30 @@ export function smartReceiveEquipment(entry, toastFn = null, onGearChange = null
     if (!cur || tier > curTier) {
       if (cur && S.bag.length < getBagCapacity()) S.bag.push(cur);
       else if (cur) return false;
-      S.toolbelt[cls] = { t: 'weapon', id: entry.id, n: 1, dur: entry.dur ?? d.dur, max: entry.max ?? d.dur };
+      S.toolbelt[cls] = withDur;
+      trackGot();
       return true;
     }
   }
 
   if (d) {
     if (!S.equip.primary) {
-      S.equip.primary = { t: 'weapon', id: entry.id, n: 1, dur: entry.dur ?? d.dur, max: entry.max ?? d.dur };
+      S.equip.primary = withDur;
+      trackGot();
       if (onGearChange) onGearChange();
       return true;
     }
     if (!S.equip.secondary) {
-      S.equip.secondary = { t: 'weapon', id: entry.id, n: 1, dur: entry.dur ?? d.dur, max: entry.max ?? d.dur };
+      S.equip.secondary = withDur;
+      trackGot();
       if (onGearChange) onGearChange();
       return true;
     }
   }
 
-  return listAddEntry(S.bag, getBagCapacity(), entry) > 0;
+  const ok = listAddEntry(S.bag, getBagCapacity(), withDur) > 0;
+  if (ok) trackGot();
+  return ok;
 }
 
 export function activeWeaponObj() {
@@ -203,7 +216,7 @@ export function bestToolFor(cls) {
 }
 
 export function wearEquipmentItem(item, n = 1, toastFn = null, onBreak = null) {
-  if (!item || !item.dur) return;
+  if (!item || item.dur == null) return;
   item.dur -= n;
   if (item.dur <= 0) {
     const nm = itemName(item.id);
@@ -223,22 +236,31 @@ export function wearEquipmentItem(item, n = 1, toastFn = null, onBreak = null) {
   }
 }
 
+let lastSpoilH = null;
+export function resetSpoilClock() { lastSpoilH = null; }
+
 export function spoilCheck(toastFn = null) {
-  const lists = [S.bag];
-  for (const ch of S.baseGrid.chests || []) {
-    lists.push({ items: ch.items, mult: ch.kind === 'cooler' ? 0.25 : 1.0 });
-  }
-  for (let i = 0; i < lists.length; i++) {
-    const arr = Array.isArray(lists[i]) ? lists[i] : lists[i].items;
-    const isBag = Array.isArray(lists[i]);
+  const nowH = S.totalH;
+  const dh = lastSpoilH == null ? 0 : Math.max(0, Math.min(24, nowH - lastSpoilH));
+  lastSpoilH = nowH;
+
+  const checkArr = (arr, mult, isBag) => {
     for (const s of arr) {
-      if (s && s.ex != null && S.totalH >= s.ex) {
+      if (!s || s.ex == null) continue;
+      // Cooler slows spoilage to 25% speed (extends remaining shelf life by 0.75 * elapsed hours)
+      if (mult < 1 && dh > 0) s.ex += dh * (1 - mult);
+      if (nowH >= s.ex) {
         const was = s.id;
         s.id = 'rotten';
         delete s.ex;
         if (isBag && toastFn) toastFn(tr(`فسد الطعام: ${itemName(was)}`, `Spoiled: ${itemName(was)}`), 'bad');
       }
     }
+  };
+
+  checkArr(S.bag, 1.0, true);
+  for (const ch of S.baseGrid.chests || []) {
+    checkArr(ch.items, ch.kind === 'cooler' ? 0.25 : 1.0, false);
   }
 }
 

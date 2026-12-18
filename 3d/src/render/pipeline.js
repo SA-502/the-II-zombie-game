@@ -1,9 +1,11 @@
 // Three.js renderer, camera, true dark-night lighting, glow halos, and 60 FPS governor
 import * as THREE from 'three';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { clamp, lerp, smooth, angDiff } from '../core/utils.js';
 import { IS_TOUCH_ENV, Q, SET } from '../core/config.js';
 import { S, phaseOf } from '../core/state.js';
 import { SEE } from '../assets/loader.js';
+import { setPostQuality, resizePost } from './post.js';
 
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({
@@ -25,6 +27,57 @@ scene.background = new THREE.Color(0x04070e);
 scene.fog = new THREE.FogExp2(0x04070e, 0.018);
 
 export const camera = new THREE.PerspectiveCamera(47, 1, 0.5, 260);
+
+// Procedural atmospheric sky dome & PMREM IBL reflections (baked lazily once per phase shift!)
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+const skyDome = new Sky();
+skyDome.scale.setScalar(220);
+skyDome.material.uniforms.turbidity.value = 6.5;
+skyDome.material.uniforms.rayleigh.value = 1.65;
+skyDome.material.uniforms.mieCoefficient.value = 0.004;
+skyDome.material.uniforms.mieDirectionalG.value = 0.82;
+const skySunVec = new THREE.Vector3(0.4, 0.35, 0.5);
+skyDome.material.uniforms.sunPosition.value.copy(skySunVec);
+scene.add(skyDome);
+let lastIblKey = '';
+let envRT = null;
+const iblScene = new THREE.Scene();
+const iblGradMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x9fbcd4) },
+    uBot: { value: new THREE.Color(0x524634) },
+    uSunCol: { value: new THREE.Color(0xffeacc) },
+    uSunDir: { value: new THREE.Vector3(0.4, 0.5, 0.3) },
+    uGain: { value: 0.48 },
+  },
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uTop;
+    uniform vec3 uBot;
+    uniform vec3 uSunCol;
+    uniform vec3 uSunDir;
+    uniform float uGain;
+    varying vec3 vDir;
+    void main() {
+      float h = smoothstep(-0.35, 0.55, vDir.y);
+      vec3 col = mix(uBot, uTop, h);
+      float sunAmt = pow(max(dot(normalize(vDir), normalize(uSunDir)), 0.0), 18.0);
+      col += uSunCol * sunAmt * 0.55;
+      gl_FragColor = vec4(col * uGain, 1.0);
+    }
+  `,
+});
+const iblSphere = new THREE.Mesh(new THREE.SphereGeometry(20, 16, 10), iblGradMat);
+iblScene.add(iblSphere);
 
 export const hemi = new THREE.HemisphereLight(0x283558, 0x0d1018, 0.22);
 scene.add(hemi);
@@ -80,10 +133,29 @@ export const SKY = {
   underground: false,
 };
 
+function bakeIblForPhase(key, sunVec, gain, envInt) {
+  if (lastIblKey === key) return;
+  lastIblKey = key;
+  try {
+    iblGradMat.uniforms.uTop.value.copy(SKY.hs);
+    iblGradMat.uniforms.uBot.value.copy(SKY.hg);
+    iblGradMat.uniforms.uSunCol.value.copy(SKY.sc);
+    iblGradMat.uniforms.uSunDir.value.copy(sunVec);
+    iblGradMat.uniforms.uGain.value = gain;
+    const next = pmrem.fromScene(iblScene, 0.04);
+    if (envRT) envRT.dispose();
+    envRT = next;
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = envInt;
+  } catch (e) { /* safe fallback if headless GPU drops PMREM */ }
+}
+
+const _forestTint = new THREE.Color(0x5b6e66);
 export function applySky(h, regionSpec = null, floorId = 'surface') {
   if (floorId !== 'surface') {
     SKY.underground = true;
     SKY.dark = 1.0;
+    skyDome.visible = false;
     const isBunker = floorId.startsWith('bunker');
     SKY.bg.setHex(isBunker ? 0x05090c : 0x060506);
     scene.background.copy(SKY.bg);
@@ -93,6 +165,8 @@ export function applySky(h, regionSpec = null, floorId = 'surface') {
     hemi.groundColor.setHex(0x0a0b0e);
     hemi.intensity = 0.24;
     sun.intensity = 0.14;
+    scene.environment = null;
+    lastIblKey = 'under';
     renderer.toneMappingExposure = 1.1;
     return;
   }
@@ -111,10 +185,11 @@ export function applySky(h, regionSpec = null, floorId = 'surface') {
   SKY.sc.copy(a.sc).lerp(b.sc, s);
 
   let fogMul = 1.0;
-  if (regionSpec && regionSpec.biome === 'forest') {
-    SKY.bg.lerp(new THREE.Color(0x5b6e66), 0.22 * (1 - a.dark));
+  const rBiome = regionSpec ? (regionSpec.terrainBiome || regionSpec.biome) : '';
+  if (rBiome === 'forest') {
+    SKY.bg.lerp(_forestTint, 0.22 * (1 - a.dark));
     fogMul = 1.45;
-  } else if (regionSpec && regionSpec.biome === 'quarry') {
+  } else if (rBiome === 'quarry') {
     fogMul = 1.15;
   }
 
@@ -131,6 +206,23 @@ export function applySky(h, regionSpec = null, floorId = 'surface') {
 
   const ang = h >= 6 && h < 18 ? ((h - 6) / 12) * Math.PI : (((h + 6) % 24) / 12) * Math.PI;
   sunOff.set(-Math.cos(ang) * 26, 14 + Math.sin(ang) * 22, 12);
+
+  // Sync Sky dome & bake IBL once per sky phase bucket
+  const isNight = SKY.dark > 0.72;
+  skyDome.visible = !isNight;
+  const elev = isNight ? -0.18 : Math.max(0.06, Math.sin(ang) * 0.65);
+  const phi = THREE.MathUtils.degToRad(90 - elev * 90);
+  const theta = THREE.MathUtils.degToRad(-90 + (h / 24) * 360);
+  skySunVec.setFromSphericalCoords(1, phi, theta);
+  const turb = rBiome === 'forest' ? 4.5 : 8.0;
+  const rayleigh = SKY.dark > 0.3 ? 2.4 : 1.4;
+  skyDome.material.uniforms.sunPosition.value.copy(skySunVec);
+  skyDome.material.uniforms.turbidity.value = turb;
+  skyDome.material.uniforms.rayleigh.value = rayleigh;
+  const gain = isNight ? 0.14 : SKY.dark > 0.3 ? 0.36 : 0.48;
+  const envInt = isNight ? 0.08 : SKY.dark > 0.3 ? 0.18 : 0.24;
+  const bucket = `${Math.floor(h / 2)}_${rBiome || 'std'}_${isNight ? 'n' : 'd'}`;
+  bakeIblForPhase(bucket, skySunVec, gain, envInt);
 }
 
 // Radial & glow textures
@@ -254,6 +346,7 @@ export function updateCamera(dt, player, input) {
   sun.target.position.copy(camFocus);
 }
 
+const MAX_ACTIVE_LAMPS = IS_TOUCH_ENV ? 2 : 4;
 let lampT = 0;
 export function updateLights(dt, player, fireMesh, heldId) {
   lampT -= dt;
@@ -263,7 +356,7 @@ export function updateLights(dt, player, fireMesh, heldId) {
       .map((l) => ({ l, d: (l.pos.x - player.x) ** 2 + (l.pos.z - player.z) ** 2 }))
       .sort((a, b) => a.d - b.d);
     for (let i = 0; i < lampLights.length; i++) {
-      const s = sorted[i];
+      const s = i < MAX_ACTIVE_LAMPS ? sorted[i] : null;
       if (s && s.d < 34 * 34) {
         lampLights[i].position.copy(s.l.pos);
         lampLights[i].color.setHex(s.l.color || 0xffc678);
@@ -327,7 +420,9 @@ export function setShadows(on) {
   renderer.shadowMap.enabled = on;
   sun.castShadow = on;
   scene.traverse((o) => {
-    if (o.material) o.material.needsUpdate = true;
+    if (!o.material) return;
+    if (Array.isArray(o.material)) o.material.forEach((m) => { if (m) m.needsUpdate = true; });
+    else o.material.needsUpdate = true;
   });
 }
 
@@ -349,11 +444,13 @@ export function applyQuality() {
     qLevel = 0;
   }
   renderer.setPixelRatio(pixelRatio);
+  setPostQuality(SET.quality, renderer);
   resizeRenderer();
 }
 
 export function resizeRenderer() {
   renderer.setSize(innerWidth, innerHeight, false);
+  resizePost(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }

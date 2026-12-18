@@ -18,9 +18,17 @@ export const WDEF_ANIMAL = {
   wolf: { hp: 14, speed: 5.5, walk: 2.2, r: 0.45, sight: 15, dmg: 12, predator: true, xp: 30, drops: [['meat_raw', 2], ['thick_hide', 2]] },
 };
 
+function disposeRigGeos(root) {
+  if (!root) return;
+  root.traverse((o) => {
+    if (o.isMesh && o.geometry) o.geometry.dispose();
+  });
+}
+
 export function clearWildlife() {
   for (const w of wildlife) {
     scene.remove(w.rig.root);
+    disposeRigGeos(w.rig.root);
     scene.remove(w.blob);
   }
   wildlife.length = 0;
@@ -75,10 +83,13 @@ export function damageAnimal(w, dmg, dx, dz, deps = {}) {
     w.rig.root.position.y = groundY(w.x, w.z) + 0.15;
     addDecal(w.x, w.z, 0.9);
     if (addXpFn) addXpFn(w.def.xp);
+    let lost = false;
     for (const [id, n] of w.def.drops) {
       const a = bagAdd(id, n);
       if (a > 0 && toast) toast(`+${a} ${itemName(id)}`, 'rare');
+      if (a < n) lost = true;
     }
+    if (lost && toast) toast(tr('حقيبتك ممتلئة! ضاعت بعض الغنائم', 'Bag full! Some loot could not fit'), 'bad');
     return;
   }
 
@@ -100,6 +111,7 @@ export function updateWildlife(dt, player, bounds, pushOutFn, deps = {}) {
       w.deadT += dt;
       if (w.deadT > 5) {
         scene.remove(w.rig.root);
+        disposeRigGeos(w.rig.root);
         scene.remove(w.blob);
         wildlife.splice(i, 1);
       }

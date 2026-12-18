@@ -159,18 +159,36 @@ export function registerJournalActions(PA, deps) {
   PA.craftRecipe = (id) => {
     const r = RECIPES.find((q) => q.id === id);
     if (!r || !hasBlueprint(r.bp) || !stationOk(r.st).ok || !hasAllCost(r.cost)) return;
-    payCost(r.cost);
+    // Check space BEFORE paying cost so materials are never deleted on a full bag!
+    if (r.out.t === 'item') {
+      const cap = S.bagCap || 16;
+      const canStack = S.bag.some((s) => s && (!s.t || s.t === 'item') && s.id === r.out.id);
+      if (!canStack && S.bag.length >= cap) {
+        if (toast) toast(tr('الشنطة ممتلئة — فرّغ خانة أولاً', 'Bag is full — free a slot first'), 'bad');
+        return;
+      }
+    }
+    if (r.out.t === 'item') {
+      payCost(r.cost);
+      const a = bagAdd(r.out.id, r.out.n || 1);
+      if (a > 0 && toast) toast(`+${a} ${itemName(r.out.id)}`, 'rare');
+    } else {
+      const prevBag = S.bag.map((x) => ({ ...x }));
+      payCost(r.cost);
+      const entry = { t: r.out.t, id: r.out.id, n: 1 };
+      const ok = smartReceiveEquipment(entry, toast, onGearChanged);
+      if (!ok) {
+        // Restore bag on unexpected overflow
+        S.bag.length = 0;
+        for (const p of prevBag) S.bag.push(p);
+        if (toast) toast(tr('الشنطة ممتلئة — فرّغ خانة أولاً', 'Bag is full — free a slot first'), 'bad');
+        return;
+      }
+    }
     if (r.st === 'fire' || r.st === 'oven') {
       const fire = S.baseGrid.stations.find((q) => q.kind === 'campfire');
       if (fire) fire.fuel = Math.max(0, fire.fuel - 0.5);
       if (onBaseChanged) onBaseChanged();
-    }
-    if (r.out.t === 'item') {
-      const a = bagAdd(r.out.id, r.out.n || 1);
-      if (a > 0 && toast) toast(`+${a} ${itemName(r.out.id)}`, 'rare');
-    } else {
-      const entry = { t: r.out.t, id: r.out.id, n: 1 };
-      smartReceiveEquipment(entry, toast, onGearChanged);
     }
     if (sfx && sfx.craft) sfx.craft();
     if (onGearChanged) onGearChanged();

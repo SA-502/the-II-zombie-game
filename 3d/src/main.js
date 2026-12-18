@@ -1,6 +1,7 @@
 // FR Survival 2.0 — Main Game Loop & Orchestrator
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import nipplejs from 'nipplejs';
 import { clamp, lerp, angDiff, pick, rand, irand, clampWorldPos } from './core/utils.js';
 import {
   Q, IS_TOUCH_ENV, DAY_LEN, START_H, SD, SET, DEFSET, CFG,
@@ -9,7 +10,7 @@ import {
 import { getLang, tr, T, HEAD_NAMES } from './core/i18n.js';
 import { S, look, saveLook, resetStateValues, phaseOf, syncBaseMirror } from './core/state.js';
 import {
-  SAVE_KEY, rawSave, hasSave, clearSave, savedDay, migrateLegacySave, createSaveSnapshot, applyAwayCredit,
+  SAVE_KEY, rawSave, hasSave, clearSave, savedDay, migrateLegacySave, normalizeSaveData, createSaveSnapshot, applyAwayCredit,
 } from './core/save.js';
 import { A, MAT_LIT, MAT_GLOW, loadAssets, awaitExtendedAssets, buildPlayerProto, propMesh, ensureProp } from './assets/loader.js';
 import { registerProceduralModels } from './assets/procModels.js';
@@ -18,32 +19,37 @@ import {
   updateCamera, resetCamFocus, updateLights, applyQuality, resizeRenderer, stepQualityGovernor,
 } from './render/pipeline.js';
 import { updateTerrainWater, groundY } from './render/terrain.js';
-import { updateVision, enterableBuildings } from './render/vision.js';
-import { setWeather, updateWeather } from './render/weather.js';
+import { initPostProcessing, renderFrame, postStats } from './render/post.js';
+import { initVfx, setCampfireVfx, updateVfx, clearTempVfx } from './render/vfx.js';
+import { updateVision, enterableBuildings, isPointInRoom, invalidateVision, setExternalLosFn } from './render/vision.js';
+import { setWeather, updateWeather, resetWeatherTimers } from './render/weather.js';
 import { unlockAudio, setMasterVolume, bindAudioRefs, sfx, updateAudio, audioStats } from './audio/soundscape.js';
 import { ITEM, WDEF, ADEF, RECIPES, CKIND, rollLoot, itemName } from './inventory/items.js';
 import {
   getBagCapacity, bagCount, bagAdd, bagTake, hasAllCost, payCost, smartReceiveEquipment,
-  activeWeaponObj, bestToolFor, wearEquipmentItem, spoilCheck, chestCapacity,
+  activeWeaponObj, bestToolFor, wearEquipmentItem, spoilCheck, resetSpoilClock, chestCapacity,
 } from './inventory/containers.js';
 import { toggleDoor, breakDoor, breachCrackedWall, vaultWindow } from './buildings/interiors.js';
 import {
-  BASE_RUNTIME, rebuildBaseVisuals, updateBuildGhost, placeBuildPiece, toggleBaseDoor,
+  BASE_RUNTIME, rebuildBaseVisuals, updateBuildGhost, placeBuildPiece, toggleBaseDoor, upgradeWallAt, demolishWallAt,
 } from './base/gridBuilder.js';
 import { scanRadioSignal } from './base/projects.js';
-import { updateSiegeRaids, startSiegeRaid } from './base/raids.js';
+import { updateSiegeRaids, startSiegeRaid, resetRaidState } from './base/raids.js';
 import { applyIncomingPlayerDamage, updateInjuries, getEffectiveMaxStamina, getSprintMultiplier } from './combat/injuries.js';
 import {
   burst, updateParts, addDecal, updateDecals, updateGasClouds, updateSlash,
-  updateProjectiles, triggerDodge, useActiveWeapon, shove,
+  updateProjectiles, triggerDodge, useActiveWeapon, shove, cancelCombatTimers, setExternalProjectileRayFn,
 } from './combat/combat.js';
 import { bindItemSources } from './ui/itemSources.js';
-import { zombies, createZombie, removeZombie, damageZombie, makeNoise, updateZombies, updateAlerts, newGroupId, setTakedownMark } from './ai/zombies.js';
+import { zombies, createZombie, removeZombie, damageZombie, makeNoise, updateZombies, updateAlerts, newGroupId, setTakedownMark, resetZombieState, setExternalNavStepFn } from './ai/zombies.js';
 import { wildlife, damageAnimal, updateWildlife } from './ai/wildlife.js';
 import { dogRuntime, rescueCompanionDog, updateCompanion, spawnCompanionForRegion } from './ai/companion.js';
+import { initPhysics, rebuildPhysicsRegion, raycastPhysics, physicsStats } from './physics/physicsWorld.js';
+import { initNavMesh, rebuildNavMeshForRegion, getNavStep, resetNavBudget, navMeshStats } from './ai/navMesh.js';
+import { ecsStats } from './core/ecs.js';
 import { NDEF, REGIONS, EVENT_TEMPLATES, getRegionSpec } from './world/regions.js';
 import {
-  activeSpec, addCollider, nearColliders, pushOut, RES, containers, barrels,
+  activeSpec, colliders, addCollider, nearColliders, pushOut, RES, containers, barrels,
   WORLD_SITES, setRes, flushRes, setLooted, removeContainer, addContainer,
   captureRegionDelta, buildRegionWorld,
 } from './world/worldBuilder.js';
@@ -181,6 +187,14 @@ function makePlayer() {
 function rebuildPlayer() {
   const st = player ? { x: player.x, z: player.z, yaw: player.yaw } : null;
   if (player) {
+    if (player.mixer) player.mixer.uncacheRoot(player.obj);
+    const seenSkel = new Set();
+    player.obj.traverse((o) => {
+      if (o.isSkinnedMesh && o.skeleton && !seenSkel.has(o.skeleton)) {
+        seenSkel.add(o.skeleton);
+        o.skeleton.dispose();
+      }
+    });
     scene.remove(player.obj);
     scene.remove(player.blob);
   }
@@ -312,6 +326,10 @@ function onGearChanged() {
 function onBaseChanged() {
   syncBaseMirror();
   rebuildBaseVisuals(addCollider);
+  if (S.regionId === 'camp' && S.floorId === 'surface' && activeSpec) {
+    rebuildPhysicsRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls);
+    rebuildNavMeshForRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls);
+  }
   updateHudVitals();
 }
 
@@ -329,50 +347,85 @@ function spawnTimedWorldEvent() {
   });
 }
 
+function setTravelLoading(on, label = '') {
+  const el = $('travelLoad');
+  if (!el) return;
+  el.classList.toggle('show', on);
+  const t = $('travelLoadText');
+  if (t && label) t.textContent = label;
+}
+
 // ---- Travel & Floor Transitions
 async function travelToRegion(regionId, mode = 'walk') {
   if (!S.running || S.sleep) return;
   captureRegionDelta();
-
-  await awaitExtendedAssets();
-  const ev = S.events.find((e) => e.id === regionId);
-  const spec = getRegionSpec(regionId, 'surface', ev);
-  const hours = mode === 'drive' ? (spec.travelHoursDrive || 0.5) : (spec.travelHoursWalk || 1.5);
-  if (hours > 0) {
-    advanceClock(hours);
-    S.hunger = Math.max(15, S.hunger - CFG.hungerH * hours * 0.45);
-    S.thirst = Math.max(15, S.thirst - CFG.thirstH * hours * 0.45);
+  setTravelLoading(true, tr('جارٍ الانتقال للمنطقة...', 'Traveling...'));
+  try {
+    await new Promise((r) => setTimeout(r, 16));
+    await awaitExtendedAssets();
+    const ev = S.events.find((e) => e.id === regionId);
+    const spec = getRegionSpec(regionId, 'surface', ev);
+    const hours = mode === 'drive' ? (spec.travelHoursDrive || 0.5) : (spec.travelHoursWalk || 1.5);
+    if (hours > 0) {
+      advanceClock(hours);
+      S.hunger = Math.max(15, S.hunger - CFG.hungerH * hours * 0.45);
+      S.thirst = Math.max(15, S.thirst - CFG.thirstH * hours * 0.45);
+    }
+    S.buildMode = false;
+    if (regionId !== 'camp') {
+      S.raidActive = false;
+      S.raidWaveLeft = 0;
+    }
+    cancelCombatTimers();
+    clearTempVfx();
+    invalidateVision();
+    buildRegionWorld(regionId, 'surface', ev, player, sfx);
+    applySky(S.clockH, spec, 'surface');
+    resetCamFocus(player.x, player.z);
+    const py = groundY(player.x, player.z);
+    player.obj.position.set(player.x, py, player.z);
+    player.blob.position.set(player.x, py + 0.03, player.z);
+    renderBuildBar(onPlaceBuild, onRotateBuild, toggleBuildMode, selectBuildPiece);
+    updateHudVitals();
+    banner(spec[getLang()], 2200);
+    saveGame(false, true);
+  } finally {
+    setTravelLoading(false);
   }
-  S.buildMode = false;
-  if (regionId !== 'camp') {
-    S.raidActive = false;
-    S.raidWaveLeft = 0;
-  }
-  buildRegionWorld(regionId, 'surface', ev, player, sfx);
-  applySky(S.clockH, spec, 'surface');
-  resetCamFocus(player.x, player.z);
-  const py = groundY(player.x, player.z);
-  player.obj.position.set(player.x, py, player.z);
-  player.blob.position.set(player.x, py + 0.03, player.z);
-  renderBuildBar(onPlaceBuild, onRotateBuild, toggleBuildMode, selectBuildPiece);
-  updateHudVitals();
-  banner(spec[getLang()], 2200);
-  saveGame();
 }
 
 async function enterFloor(floorId) {
+  const prevFloor = S.floorId;
   captureRegionDelta();
-  await awaitExtendedAssets();
-  const spec = getRegionSpec(S.regionId, floorId);
-  buildRegionWorld(S.regionId, floorId, null, player, sfx);
-  applySky(S.clockH, spec, floorId);
-  resetCamFocus(player.x, player.z);
-  const py = groundY(player.x, player.z);
-  player.obj.position.set(player.x, py, player.z);
-  player.blob.position.set(player.x, py + 0.03, player.z);
-  updateHudVitals();
-  banner(spec[getLang()], 2200);
-  saveGame();
+  setTravelLoading(true, tr('جارٍ الانتقال للطابق...', 'Entering floor...'));
+  try {
+    await new Promise((r) => setTimeout(r, 16));
+    await awaitExtendedAssets();
+    const spec = getRegionSpec(S.regionId, floorId);
+    cancelCombatTimers();
+    clearTempVfx();
+    invalidateVision();
+    buildRegionWorld(S.regionId, floorId, null, player, sfx);
+    // When returning up to a parent floor/surface, spawn beside the portal we came from instead of the far region entrance!
+    if (prevFloor !== 'surface' && spec.portals) {
+      const retPortal = spec.portals.find((pt) => pt.targetFloor === prevFloor);
+      if (retPortal && player) {
+        player.x = retPortal.x;
+        player.z = retPortal.z + 3.2;
+        pushOut(player, player.r);
+      }
+    }
+    applySky(S.clockH, spec, floorId);
+    resetCamFocus(player.x, player.z);
+    const py = groundY(player.x, player.z);
+    player.obj.position.set(player.x, py, player.z);
+    player.blob.position.set(player.x, py + 0.03, player.z);
+    updateHudVitals();
+    banner(spec[getLang()], 2200);
+    saveGame(false, true);
+  } finally {
+    setTravelLoading(false);
+  }
 }
 
 // ---- Consumables
@@ -395,8 +448,7 @@ function useItem(id) {
   if (u.hp > 0) {
     S.healT = u.time || 0.7;
     S.healDur = S.healT;
-    S.healFrom = S.hp;
-    S.healTo = Math.min(S.maxHp, S.hp + u.hp);
+    S.healAmt = u.hp;
     $('healBar').style.display = 'block';
     sfx.heal();
   } else if (u.hp < 0) {
@@ -482,13 +534,14 @@ function finishGather(q) {
   if (g.tool) wearEquipmentItem(g.tool, 1, toast, onGearChanged);
   if (g.sting && Math.random() < g.sting[0]) combatDeps.hurtPlayerFn(g.sting[1], 'bee');
 
-  const ph = S.play / (DAY_LEN / 24);
+  const ph = S.totalH;
   if (nd.uses) {
     n.uses--;
     if (n.nextH <= ph || n.nextH === 0) n.nextH = ph + nd.every;
     return;
   }
   if (nd.stages && n.st === 'full' && n.names.s2) {
+    n.respH = ph + nd.resp * rand(0.9, 1.15);
     setRes(n, 's2'); flushRes(); burst(n.x, 0.8, n.z, 10, 0x9a9a96, 3, 3); return;
   }
   n.respH = ph + nd.resp * rand(0.9, 1.15);
@@ -537,6 +590,9 @@ function nearestAct() {
   for (const s of WORLD_SITES) test(s.kind, s, s.x, s.z, s.r);
   if (S.regionId === 'camp' && S.floorId === 'surface') {
     for (const s of BASE_RUNTIME.sites) test(s.kind, s, s.x, s.z, s.r);
+    if (S.buildMode) {
+      for (const wObj of BASE_RUNTIME.walls) test('base_wall', wObj, wObj.wx, wObj.wz, 2.2);
+    }
   }
 
   for (const b of enterableBuildings) {
@@ -555,7 +611,7 @@ function nearestAct() {
     if (!c.looted && !c.locked && (!c.obj || c.obj.visible)) test('cont', c, c.x, c.z, c.sr);
   }
   for (const n of RES) {
-    if (n.st === 'full' && !n.parentGone) test('res', n, n.x, n.z, n.rr);
+    if ((n.st === 'full' || n.st === 's2') && !n.parentGone) test('res', n, n.x, n.z, n.rr);
   }
 
   return best;
@@ -595,6 +651,7 @@ function actLabel(a) {
       return [`${vb} ${n.nd[getLang()]}`, g.ok ? `${g.s.toFixed(1)}${tr('ث', 's')}` : g.why];
     }
     case 'base_door': return [a.ref.door.w.open ? tr('أغلق باب القاعدة', 'Close Gate') : tr('افتح باب القاعدة', 'Open Gate'), ''];
+    case 'base_wall': return [tr(`إدارة الجدار (م${a.ref.w.tier})`, `Manage Wall (T${a.ref.w.tier})`), tr('ترقية أو هدم 50%', 'Upgrade / Demolish')];
     case 'base_chest': return [a.ref.chest.label || tr('صندوق التخزين', 'Chest'), `${a.ref.chest.items.length}/${chestCapacity(a.ref.chest.kind)}`];
     case 'fire': return [tr('نار المخيم', 'Campfire'), ''];
     case 'bench': return [tr('الورشة الرئيسية', 'Workbench'), ''];
@@ -615,6 +672,33 @@ function actLabel(a) {
   }
   return ['', ''];
 }
+
+function openBaseWallModal(wObj) {
+  P.target = wObj;
+  openPanel(() => {
+    const w = wObj.w;
+    const canUpg = w.tier < 3;
+    return `<h2>${tr(`جدار دفاعي — المستوى ${w.tier}`, `Defensive Wall — Tier ${w.tier}`)}</h2>
+      <div class="sub">${tr(`المتانة: ${Math.ceil(w.hp)}/${w.maxHp}`, `Integrity: ${Math.ceil(w.hp)}/${w.maxHp}`)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        ${canUpg ? `<button class="cbtn go" data-a="upgWall">${tr(`ترقية للمستوى ${w.tier + 1}`, `Upgrade to Tier ${w.tier + 1}`)}</button>` : ''}
+        <button class="cbtn" data-a="demoWall" style="color:#ff8a7a;">${tr('هدم (استرجاع 50%)', 'Demolish (50% refund)')}</button>
+      </div>
+      <div class="cardfoot"><button class="cbtn" data-a="close">${tr('إغلاق', 'Close')}</button></div>`;
+  }, wObj);
+}
+PA.upgWall = () => {
+  if (P.target && upgradeWallAt(P.target, addCollider, toast, sfx)) {
+    if (activeSpec) { rebuildPhysicsRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls); rebuildNavMeshForRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls); }
+    closePanel();
+  } else toast(tr('المواد غير كافية للترقية', 'Not enough materials'), 'bad');
+};
+PA.demoWall = () => {
+  if (P.target && demolishWallAt(P.target, addCollider, toast, sfx)) {
+    if (activeSpec) { rebuildPhysicsRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls); rebuildNavMeshForRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls); }
+    closePanel();
+  }
+};
 
 function doAct() {
   if (!S.running || S.over || S.sleep || P.fn || !S.act) return;
@@ -721,6 +805,9 @@ function doAct() {
       toggleBaseDoor(a.ref.door);
       sfx.door();
       break;
+    case 'base_wall':
+      openBaseWallModal(a.ref);
+      break;
     case 'base_chest': {
       const ch = a.ref.chest;
       openLootContext(ch.label || tr('صندوق القاعدة', 'Chest'), ch.items, chestCapacity(ch.kind), 'base_chest', ch);
@@ -825,8 +912,9 @@ function updateSearch(dt) {
 }
 
 // ---- Clock, Needs, Sleep, Death, Respawn
-function advanceClock(hours) {
+function advanceClock(hours, syncPlay = true) {
   S.totalH += hours;
+  if (syncPlay) S.play += hours * (DAY_LEN / 24);
   S.clockH = (S.startH + S.totalH) % 24;
   const ph = phaseOf(S.clockH);
   if (ph !== S.phase) {
@@ -978,7 +1066,7 @@ function saveGame(manual = false, force = false) {
 async function loadGame() {
   let raw;
   try { raw = JSON.parse(rawSave()); } catch (e) { return false; }
-  const sv = migrateLegacySave(raw);
+  const sv = normalizeSaveData(migrateLegacySave(raw));
   if (!sv) return false;
 
   resetStateValues();
@@ -988,14 +1076,17 @@ async function loadGame() {
   S.skillPoints = sv.player.skillPoints || 0;
   S.perks = sv.player.perks || [];
   S.blueprints = sv.player.blueprints || S.blueprints;
-  S.hp = sv.player.hp ?? 100;
+  S.maxHp = sv.player.maxHp ?? 100;
+  S.hp = sv.player.hp ?? S.maxHp;
   S.stamina = sv.player.stamina ?? 100;
   S.hunger = sv.player.hunger ?? 80;
   S.thirst = sv.player.thirst ?? 75;
   S.energy = sv.player.energy ?? 90;
+  S.stewBuffT = sv.player.stewBuffT || 0;
   S.injuries = sv.player.injuries || S.injuries;
   S.bag = sv.player.bag || [];
   S.equip = sv.player.equip || S.equip;
+  S.activeHand = sv.player.activeHand || 'primary';
   S.toolbelt = sv.player.toolbelt || S.toolbelt;
   S.unlockedRegions = sv.unlockedRegions || S.unlockedRegions;
   S.baseGrid = sv.baseGrid || S.baseGrid;
@@ -1003,11 +1094,30 @@ async function loadGame() {
   S.companion = sv.companion || S.companion;
   S.quests = sv.quests || S.quests;
   S.regionDeltas = sv.regionDeltas || {};
-  S.events = sv.worldEvents || [];
+  S.events = (sv.worldEvents || []).filter((e) => e.expiresH > ((sv.clock && sv.clock.totalH) || 0));
   S.totalH = (sv.clock && sv.clock.totalH) || 0;
   S.startH = (sv.clock && sv.clock.startH) ?? START_H;
   S.play = (sv.clock && sv.clock.play) || 0;
+  S.sleptDay = (sv.clock && sv.clock.sleptDay) || 0;
   S.raidNextDay = (sv.clock && sv.clock.raidNextDay) || CFG.raidIntervalDays;
+  S.raidActive = !!(sv.clock && sv.clock.raidActive);
+  S.raidWaveLeft = (sv.clock && sv.clock.raidWaveLeft) || 0;
+  S.raidKills = (sv.clock && sv.clock.raidKills) || 0;
+  if (sv.weather) S.weather = { ...S.weather, ...sv.weather };
+
+  // Prevent double-death softlock if player closed tab while on death screen
+  let deadOnLoad = false;
+  if (S.hp <= 0) {
+    deadOnLoad = true;
+    S.hp = Math.round(S.maxHp * 0.65);
+    S.hunger = Math.max(S.hunger, 65);
+    S.thirst = Math.max(S.thirst, 65);
+    S.energy = Math.max(S.energy, 70);
+    S.injuries = { bleed: 0, infect: 0, sprain: 0, poison: 0 };
+    if (!S.equip.primary) S.equip.primary = { t: 'weapon', id: 'stick', n: 1, dur: WDEF.stick.dur, max: WDEF.stick.dur };
+    S.raidActive = false;
+    S.raidWaveLeft = 0;
+  }
 
   const awayMin = Math.max(0, (Date.now() - (sv.savedAt || Date.now())) / 60000);
   const credit = Math.min(6, awayMin * 0.2);
@@ -1019,11 +1129,11 @@ async function loadGame() {
   getBagCapacity();
   syncBaseMirror();
 
-  const targetRegion = sv.activeRegion || 'camp';
-  const targetFloor = sv.activeFloor || 'surface';
+  const targetRegion = deadOnLoad ? 'camp' : (sv.activeRegion || 'camp');
+  const targetFloor = deadOnLoad ? 'surface' : (sv.activeFloor || 'surface');
   if (targetRegion !== 'camp') await awaitExtendedAssets();
   buildRegionWorld(targetRegion, targetFloor, S.events.find((e) => e.id === targetRegion), player, sfx);
-  if (sv.player.x != null) {
+  if (!deadOnLoad && sv.player.x != null) {
     player.x = sv.player.x;
     player.z = sv.player.z;
     player.yaw = sv.player.yaw || 0;
@@ -1047,7 +1157,10 @@ function toggleBuildMode() {
   updateHudVitals();
 }
 function onPlaceBuild() {
-  placeBuildPiece(player, input, addCollider, toast, sfx);
+  if (placeBuildPiece(player, input, addCollider, toast, sfx) && activeSpec) {
+    rebuildPhysicsRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls);
+    rebuildNavMeshForRegion(activeSpec, colliders, enterableBuildings, BASE_RUNTIME.walls);
+  }
   renderBuildBar(onPlaceBuild, onRotateBuild, toggleBuildMode, selectBuildPiece);
   updateHudVitals();
 }
@@ -1304,12 +1417,15 @@ function updatePlayer(dt) {
   if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) p.flash.intensity = 0; }
 
   if (S.healT > 0) {
-    S.healT -= dt;
-    const k = 1 - Math.max(0, S.healT) / S.healDur;
-    S.hp = lerp(S.healFrom, S.healTo, k);
+    const step = Math.min(S.healT, dt);
+    S.healT -= step;
+    if (S.healDur > 0 && S.healAmt > 0 && S.hp > 0) {
+      S.hp = Math.min(S.maxHp, S.hp + (S.healAmt / S.healDur) * step);
+    }
+    const k = 1 - Math.max(0, S.healT) / Math.max(0.01, S.healDur);
     $('healFill').style.transform = `scaleX(${k})`;
     updateHudVitals();
-    if (S.healT <= 0) $('healBar').style.display = 'none';
+    if (S.healT <= 0) { $('healBar').style.display = 'none'; S.healAmt = 0; }
   }
 }
 
@@ -1406,9 +1522,12 @@ $('setCard').addEventListener('input', (e) => {
 
 function renderCustom() {
   const sw = (k, list) => list.map((c, i) => `<span class="sw ${look[k] === i ? 'on' : ''}" style="background:${c || '#7b8075'}" data-k="${k}" data-v="${i}"></span>`).join('');
+  const beards = [['none', tr('بدون', 'None')], ['stubble', tr('خفيفة', 'Stubble')], ['beard', tr('كاملة', 'Full')]];
   $('custom').innerHTML = `<div class="swrow"><span>${tr('البشرة', 'Skin')}</span>${sw('skin', SKINS)}</div>
     <div class="swrow"><span>${tr('الجاكيت', 'Jacket')}</span>${sw('jacket', JACKETS)}</div>
     <div class="swrow"><span>${tr('البنطال', 'Pants')}</span>${sw('pants', PANTS)}</div>
+    <div class="swrow"><span>${tr('الشعر', 'Hair')}</span>${sw('hair', HAIRS)}</div>
+    <div class="swrow"><span>${tr('اللحية', 'Beard')}</span>${beards.map(([b, l]) => `<button class="hbtn ${(look.beard || 'stubble') === b ? 'on' : ''}" data-bd="${b}">${l}</button>`).join('')}</div>
     <div class="swrow"><span>${tr('الرأس', 'Head')}</span>${HEADS.map((h) => `<button class="hbtn ${look.head === h ? 'on' : ''}" data-h="${h}">${HEAD_NAMES[h][getLang() === 'ar' ? 0 : 1]}</button>`).join('')}</div>
     <div class="swrow"><button class="hbtn on" data-done>${tr('تم', 'Done')}</button></div>`;
 }
@@ -1427,9 +1546,10 @@ function closeCustom() {
   if (!S.running) $('start').classList.remove('hidden');
   saveLook();
 }
-bindDelegatedTap($('custom'), '[data-k], [data-h], [data-done]', (t) => {
+bindDelegatedTap($('custom'), '[data-k], [data-h], [data-bd], [data-done]', (t) => {
   if (t.dataset.k) { look[t.dataset.k] = +t.dataset.v; rebuildPlayer(); renderCustom(); }
   else if (t.dataset.h) { look.head = t.dataset.h; rebuildPlayer(); renderCustom(); }
+  else if (t.dataset.bd) { look.beard = t.dataset.bd; rebuildPlayer(); renderCustom(); }
   else if ('done' in t.dataset) closeCustom();
 });
 
@@ -1438,7 +1558,7 @@ registerInventoryActions(PA, { useItemFn: useItem, onGearChanged, sfx, toast, cl
 registerWorldMapActions(PA, { onTravel: travelToRegion, closePanelFn: closePanel, toast });
 registerJournalActions(PA, { sfx, toast, onGearChanged, onBaseChanged });
 registerBaseActions(PA, {
-  onBaseChanged, onGearChanged, sfx, toast, openPanelFn: openPanel, closePanelFn: closePanel,
+  onBaseChanged, onGearChanged, onHudChange: updateHudVitals, sfx, toast, openPanelFn: openPanel, closePanelFn: closePanel,
   sleepFn: startSleep, saveFn: saveGame, spawnEventFn: spawnTimedWorldEvent, addColliderFn: addCollider,
   openTrunkFn: () => openLootContext(tr('حوض البيك أب', 'Pickup Truck Trunk'), S.projects.pickup.trunk, 12, 'trunk', S.projects.pickup),
   openDogBagFn: () => openLootContext(tr(`سرج ${S.companion.name}`, `${S.companion.name} Saddlebag`), S.companion.bag, 4, 'dog', S.companion),
@@ -1456,6 +1576,12 @@ async function startGame(mode = 'new') {
   } else {
     clearSave();
     resetStateValues();
+    resetRaidState();
+    resetSpoilClock();
+    cancelCombatTimers();
+    invalidateVision();
+    resetWeatherTimers();
+    resetZombieState();
     buildRegionWorld('camp', 'surface', null, player, sfx);
     applySky(START_H, activeSpec, 'surface');
     onGearChanged();
@@ -1521,35 +1647,61 @@ canvasEl.addEventListener('pointermove', mouseAim);
 canvasEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; unlockAudio(); if (!interactive() || P.fn) return; mouseAim(e); input.firing = true; });
 addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') input.firing = false; });
 
-function bindStick(zoneId, stickId, onMove, onEnd) {
-  const zone = $(zoneId), st = $(stickId), knob = st.firstElementChild;
-  let id = null, ox = 0, oy = 0;
-  const R = 52;
-  zone.addEventListener('pointerdown', (e) => {
-    if (id !== null) return;
-    id = e.pointerId; ox = e.clientX; oy = e.clientY; try { zone.setPointerCapture(id); } catch (err) { /* synthetic or lost pointer */ } unlockAudio();
-    st.style.display = 'block'; st.style.left = ox + 'px'; st.style.top = oy + 'px';
-    knob.style.transform = 'translate(0,0)'; onMove(0, 0);
+function bindNippleSticks() {
+  const zL = $('zoneL'), zR = $('zoneR');
+  if (!zL || !zR || !IS_TOUCH_ENV) return;
+
+  const opts = (zone, color) => ({
+    zone,
+    mode: 'dynamic',
+    color,
+    size: 108,
+    multitouch: true,
+    catchDistance: 80,
+    restOpacity: 0.65,
+    fadeTime: 180,
   });
-  zone.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== id) return;
-    let dx = e.clientX - ox, dy = e.clientY - oy;
-    const l = Math.hypot(dx, dy);
-    if (l > R) { dx = (dx / l) * R; dy = (dy / l) * R; }
-    knob.style.transform = `translate(${dx}px,${dy}px)`;
-    onMove(dx / R, dy / R);
-  });
-  const end = (e) => { if (e.pointerId !== id) return; id = null; st.style.display = 'none'; onEnd(); };
-  zone.addEventListener('pointerup', end);
-  zone.addEventListener('pointercancel', end);
+
+  try {
+    const joyL = nipplejs.create(opts(zL, '#a8d5ff'));
+    joyL.on('start', () => { unlockAudio(); });
+    joyL.on('move', (_evt, data) => {
+      if (!data || !data.vector) return;
+      const force = Math.min(1, data.force || 0);
+      // nipplejs vector.y is +up, world screen z is +down
+      input.mx = data.vector.x * force;
+      input.mz = -data.vector.y * force;
+    });
+    joyL.on('end', () => { input.mx = 0; input.mz = 0; });
+
+    const joyR = nipplejs.create(opts(zR, '#ff9a3c'));
+    joyR.on('start', () => { unlockAudio(); });
+    joyR.on('move', (_evt, data) => {
+      if (!data || !data.vector) return;
+      const force = Math.min(1, data.force || 0);
+      const x = data.vector.x * force;
+      const y = -data.vector.y * force;
+      if (S.buildMode && S.buildCur) {
+        input.bx = x; input.bz = y; input.firing = false;
+        return;
+      }
+      const l = Math.hypot(x, y);
+      if (l > 0.25) {
+        input.ax = x / l; input.az = y / l;
+        input.firing = !P.fn;
+        input.manualAimT = 0.35;
+        input.aimAt = S.t;
+      } else {
+        input.firing = false;
+      }
+    });
+    joyR.on('end', () => { input.firing = false; input.bx = 0; input.bz = 0; });
+  } catch (err) {
+    // Graceful fallback to raw pointer stick if nipplejs hits an unexpected browser env
+    console.warn('nipplejs fallback:', err);
+  }
 }
-bindStick('zoneL', 'stickL', (x, y) => { input.mx = x; input.mz = y; }, () => { input.mx = 0; input.mz = 0; });
-bindStick('zoneR', 'stickR', (x, y) => {
-  if (S.buildMode && S.buildCur) { input.bx = x; input.bz = y; input.firing = false; return; } // steer the build cursor
-  const l = Math.hypot(x, y);
-  if (l > 0.25) { input.ax = x / l; input.az = y / l; input.firing = !P.fn; input.manualAimT = 0.35; input.aimAt = S.t; }
-  else input.firing = false;
-}, () => { input.firing = false; input.bx = 0; input.bz = 0; });
+bindNippleSticks();
 
 onTap($('btnStart'), () => { if (A.ready) startGame('new'); });
 onTap($('btnContinue'), () => { if (A.ready) startGame('continue'); });
@@ -1608,13 +1760,14 @@ let fpsAcc = 0, fpsN = 0, fpsShow = 0;
 // frame cap: phones default to 30 fps - half the GPU work, much less heat, same game speed (everything runs on dt)
 let lastFrameMs = 0;
 export function fpsCap() { const c = SET.fpsCap; return c === 'auto' || !c ? (IS_TOUCH_ENV ? 30 : 60) : Number(c); }
-function frame(now) {
+function frame(now = performance.now()) {
   requestAnimationFrame(frame);
+  if (contextLost) return;
   const cap = fpsCap();
   if (cap < 60 && now - lastFrameMs < 1000 / cap - 3) return;
   lastFrameMs = now;
   const rawDt = Math.min(clock.getDelta(), 0.05);
-  S.t += rawDt;
+  if (S.running && !S.paused) S.t += rawDt;
 
   if (S.hitStop > 0) {
     S.hitStop -= rawDt;
@@ -1624,13 +1777,13 @@ function frame(now) {
   let dt = rawDt;
   if (S.slowT > 0) { S.slowT -= rawDt; dt = rawDt * 0.35; } // takedown slow-mo
 
-  try { updateAudio(S.running && !S.paused ? dt : 0, player, zombies); } catch (e) { if (!frame.audioErr) { frame.audioErr = 1; console.error('audio', e); } } // sound must never freeze the game
+  try { updateAudio(S.running && !S.paused ? dt : 0, player, zombies); } catch (e) { if (!frame.audioErr) { frame.audioErr = 1; console.error('audio', e); } }
 
   if (S.running && player && !S.paused) {
     if (S.sleep) {
       const hrs = Math.min(S.sleep.left, dt * CFG.sleepSpeed);
       S.sleep.left -= hrs;
-      advanceClock(hrs);
+      advanceClock(hrs, true);
       updateNeeds(dt, hrs);
       if (S.sleep.left <= 0.001) {
         S.sleep = null;
@@ -1638,34 +1791,35 @@ function frame(now) {
         for (const z of [...zombies]) if (z.state !== 'dead' && Math.hypot(z.x, z.z) < 22) removeZombie(z);
         banner(T().phaseMsg[S.phase], 2200);
         sfx.dawn();
-        saveGame();
+        saveGame(false, true);
       }
     } else {
       const hours = dt * SD;
       S.play += dt;
-      advanceClock(hours);
+      advanceClock(hours, false);
       updatePlayer(dt);
       updateSearch(dt);
       spoilCheck(toast);
       updateNeeds(dt, hours);
 
-      // Update resource & container respawns
-      const ph = S.play / (DAY_LEN / 24);
+      // Update resource & container respawns on unified S.totalH clock
+      const ph = S.totalH;
       let resChanged = false;
       for (const n of RES) {
         if (n.nd.uses) {
           if (n.uses < n.nd.uses && ph >= n.nextH) { n.uses++; n.nextH = ph + n.nd.every; }
-        } else if ((n.st === 'gone' || n.st === 'down') && ph >= n.respH && Math.hypot(n.x - player.x, n.z - player.z) > 6) {
+        } else if ((n.st === 'gone' || n.st === 'down' || n.st === 's2') && n.respH > 0 && ph >= n.respH && Math.hypot(n.x - player.x, n.z - player.z) > 6) {
           setRes(n, 'full'); resChanged = true;
         }
       }
       if (resChanged) flushRes();
 
       updateVision(dt, player, zombies);
-      const curRoomToxic = !!(S.activeBuilding && S.activeBuilding.rooms.find((r) => r.revealed && r.poison && Math.hypot(player.x - S.activeBuilding.x, player.z - S.activeBuilding.z) < 8));
+      const curRoomToxic = !!(S.activeBuilding && S.activeBuilding.rooms.some((r) => r.revealed && r.poison && isPointInRoom(player.x, player.z, S.activeBuilding, r)));
       const inGas = updateGasClouds(dt, player) || curRoomToxic;
       updateInjuries(dt, player, inGas, toast, die);
 
+      resetNavBudget();
       updateZombies(dt, player, activeSpec ? activeSpec.bounds : null, pushOut, enterableBuildings, {
         ...combatDeps,
         spawnZombieFn: (t, x, z, st) => createZombie(t, x, z, st, sfx),
@@ -1680,7 +1834,8 @@ function frame(now) {
         addContainer,
         (xp) => addXp(xp, toast, sfx),
         banner, toast, sfx,
-        () => rebuildBaseVisuals(addCollider)
+        () => rebuildBaseVisuals(addCollider),
+        combatDeps.damageZombieFn
       );
       updateWeather(dt, player, activeSpec, sfx, toast);
       updateTerrainWater(S.t, S.weather.kind);
@@ -1715,7 +1870,20 @@ function frame(now) {
       S.saveT -= dt;
       if (S.saveT <= 0) saveGame();
     }
+    if (S.hurtT > 0) {
+      S.hurtT -= dt;
+      if (S.hurtT <= 0) $('hurt').style.opacity = '0';
+    }
+    updateParts(dt);
+    updateDecals(dt);
+    updateAlerts(dt);
+    updateNoiseRings(dt);
+    updateSlash(dt, player);
+    const fireObj = S.baseGrid.stations.find((q) => q.kind === 'campfire');
+    setCampfireVfx(S.regionId === 'camp' && S.floorId === 'surface' && fireObj && fireObj.built && fireObj.fuel > 0, 0, groundY(0, 0), 0);
+    updateVfx(dt);
   } else if (player && S.custom) {
+    S.t += rawDt;
     setPlayerAnim(player, 'Idle', 1);
     updatePlayerAnim(player, dt);
     player.mixer.update(dt);
@@ -1725,24 +1893,14 @@ function frame(now) {
     player.blob.position.set(player.x, 0.03, player.z);
   }
 
-  if (S.hurtT > 0) {
-    S.hurtT -= dt;
-    if (S.hurtT <= 0) $('hurt').style.opacity = '0';
-  }
-  updateParts(dt);
-  updateDecals(dt);
-  updateAlerts(dt);
-  updateNoiseRings(dt);
-  updateSlash(dt, player);
-
   if (player) {
     updateCamera(dt, player, input);
     updateLights(dt, player, BASE_RUNTIME.fireMesh, activeWeaponObj().id);
     updateHudFrame(dt, player, input, RES, containers, zombies, wildlife, dogRuntime, NDEF);
   }
 
-  renderer.render(scene, camera);
-  fpsAcc += dt;
+  renderFrame(renderer, scene, camera, rawDt, SKY.dark);
+  fpsAcc += rawDt;
   fpsN++;
   if (fpsAcc >= 1.5) {
     fpsShow = fpsN / fpsAcc;
@@ -1758,80 +1916,122 @@ function frame(now) {
   }
 }
 
-if (Q.has('debug')) $('fps').style.display = 'block';
+let contextLost = false;
+canvasEl.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  contextLost = true;
+  saveGame(false, true);
+  toast(tr('تم إيقاف الرسوميات مؤقتاً...', 'Graphics context paused...'), 'bad');
+}, false);
+canvasEl.addEventListener('webglcontextrestored', () => {
+  contextLost = false;
+  resizeRenderer();
+  applyQuality();
+  invalidateVision();
+}, false);
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
-addEventListener('pagehide', () => saveGame());
+if (SET.lefty) document.body.classList.add('lefty');
+if (SET.fps || Q.has('debug')) $('fps').style.display = 'block';
 
-// ---- Comprehensive Automation & Debug API (window.__gw)
-window.__gw = {
-  S, zombies, wildlife, dogRuntime, containers, RES, enterableBuildings, BASE_RUNTIME, WORLD_SITES,
-  get player() { return player; },
-  input, camera, renderer, scene, WDEF, ITEM, ADEF, REGIONS,
-  audio: audioStats,
-  travel: (id, mode = 'walk') => travelToRegion(id, mode),
-  enterFloor: (fid) => enterFloor(fid),
-  setHour: (h) => { S.startH = h; S.totalH = 0; S.clockH = h; S.phase = phaseOf(h); applySky(h, activeSpec, S.floorId); },
-  setWeather: (k) => setWeather(k, toast, 160),
-  startRaid: () => startSiegeRaid((t, x, z, st) => createZombie(t, x, z, st, sfx), banner, sfx),
-  spawn: (n = 3, type = 'walker', st = 'chase', dist = 8) => {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.28;
-      createZombie(type, player.x + Math.cos(a) * dist, player.z + Math.sin(a) * dist, st, sfx);
-    }
-  },
-  tp: (x, z) => { player.x = x; player.z = z; pushOut(player, player.r); },
-  item: (id, n = 1) => { const a = bagAdd(id, n); updateHudVitals(); return a; },
-  give: (id) => smartReceiveEquipment({ t: WDEF[id] ? 'weapon' : ADEF[id] && ADEF[id].slot === 'pack' ? 'pack' : 'armor', id, n: 1 }, toast, onGearChanged),
-  rescueDog: () => { S.companion.rescued = true; spawnCompanionForRegion(S.regionId, S.floorId, player); updateHudVitals(); },
-  shove: () => doShove(), struggle: () => struggle(), takedown: () => doTakedown(takedownTarget()), tdTarget: () => takedownTarget(),
-  unlockAll: () => {
-    S.level = 20; S.skillPoints = 10;
-    S.unlockedRegions = Object.keys(REGIONS);
-    S.projects.pickup.stage = 2; S.projects.pickup.fuel = 100;
-    S.projects.radio.stage = 1;
-    onBaseChanged();
-    updateHudVitals();
-  },
-  buildPiece: (piece) => { S.buildPiece = piece; return placeBuildPiece(player, input, addCollider, toast, sfx); },
-  toggleBuild: () => toggleBuildMode(),
-  act: () => { S.act = nearestAct(); if (S.act) doAct(); },
-  open: (name) => {
-    const map = { bag: pBagModal, journal: pJournalModal, map: pWorldMap, fire: pFireSite, bench: pBenchSite, tent: pTentSite, pickup: pPickupProject, radio: pRadioProject, dog: pDogHouse };
-    if (map[name]) openPanel(map[name]);
-  },
-  closePanel,
-  save: () => saveGame(true, true),
-  load: () => loadGame(),
-  die,
-  respawn,
-  stats: () => ({
-    fps: Math.round(fpsShow),
-    calls: renderer.info.render.calls,
-    tris: renderer.info.render.triangles,
-    zombies: zombies.length,
-    wildlife: wildlife.length,
-    hp: S.hp,
-    stamina: S.stamina,
-    day: S.day,
-    hour: S.clockH,
-    region: S.regionId,
-    floor: S.floorId,
-    inside: S.insideBuilding,
-    bag: S.bag.length,
-    bagCap: S.bagCap,
-    level: S.level,
-  }),
-};
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(false, true); });
+addEventListener('pagehide', () => saveGame(false, true));
+addEventListener('blur', () => { keys.clear(); input.firing = false; input.sprint = false; input.mx = 0; input.mz = 0; });
+
+// ---- Automation & Debug API (gated behind ?debug or DEV mode)
+const DEBUG_ON = Q.has('debug') || (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
+if (DEBUG_ON) {
+  window.__gw = {
+    S, zombies, wildlife, dogRuntime, containers, RES, enterableBuildings, BASE_RUNTIME, WORLD_SITES,
+    get player() { return player; },
+    input, camera, renderer, scene, WDEF, ITEM, ADEF, REGIONS,
+    audio: audioStats,
+    travel: (id, mode = 'walk') => travelToRegion(id, mode),
+    enterFloor: (fid) => enterFloor(fid),
+    setHour: (h) => { S.startH = h; S.totalH = 0; S.clockH = h; S.phase = phaseOf(h); applySky(h, activeSpec, S.floorId); },
+    setWeather: (k) => setWeather(k, toast, 160),
+    startRaid: () => startSiegeRaid((t, x, z, st) => createZombie(t, x, z, st, sfx), banner, sfx),
+    spawn: (n = 3, type = 'walker', st = 'chase', dist = 8) => {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.28;
+        createZombie(type, player.x + Math.cos(a) * dist, player.z + Math.sin(a) * dist, st, sfx);
+      }
+    },
+    tp: (x, z) => { player.x = x; player.z = z; pushOut(player, player.r); },
+    item: (id, n = 1) => { const a = bagAdd(id, n); updateHudVitals(); return a; },
+    give: (id) => smartReceiveEquipment({ t: WDEF[id] ? 'weapon' : ADEF[id] && ADEF[id].slot === 'pack' ? 'pack' : 'armor', id, n: 1 }, toast, onGearChanged),
+    rescueDog: () => { S.companion.rescued = true; spawnCompanionForRegion(S.regionId, S.floorId, player); updateHudVitals(); },
+    shove: () => doShove(), struggle: () => struggle(), takedown: () => doTakedown(takedownTarget()), tdTarget: () => takedownTarget(),
+    unlockAll: () => {
+      S.level = 20; S.skillPoints = 10;
+      S.unlockedRegions = Object.keys(REGIONS);
+      S.projects.pickup.stage = 2; S.projects.pickup.fuel = 100;
+      S.projects.radio.stage = 1;
+      onBaseChanged();
+      updateHudVitals();
+    },
+    buildPiece: (piece) => { S.buildPiece = piece; return placeBuildPiece(player, input, addCollider, toast, sfx); },
+    toggleBuild: () => toggleBuildMode(),
+    act: () => { S.act = nearestAct(); if (S.act) doAct(); },
+    open: (name) => {
+      const map = { bag: pBagModal, journal: pJournalModal, map: pWorldMap, fire: pFireSite, bench: pBenchSite, tent: pTentSite, pickup: pPickupProject, radio: pRadioProject, dog: pDogHouse };
+      if (map[name]) openPanel(map[name]);
+    },
+    closePanel,
+    save: () => saveGame(true, true),
+    load: () => loadGame(),
+    die,
+    respawn,
+    physics: physicsStats,
+    nav: navMeshStats,
+    ecs: ecsStats,
+    raycast: (x1, z1, x2, z2, y = 1.1) => raycastPhysics(x1, z1, x2, z2, y),
+    stats: () => ({
+      fps: Math.round(fpsShow),
+      calls: renderer.info.render.calls,
+      tris: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      zombies: zombies.length,
+      wildlife: wildlife.length,
+      hp: S.hp,
+      stamina: S.stamina,
+      day: S.day,
+      hour: S.clockH,
+      region: S.regionId,
+      floor: S.floorId,
+      inside: S.insideBuilding,
+      bag: S.bag.length,
+      bagCap: S.bagCap,
+      level: S.level,
+      physics: physicsStats(),
+      nav: navMeshStats(),
+      ecs: ecsStats(),
+      post: postStats(),
+    }),
+  };
+}
 
 (async function boot() {
   applyLang();
   $('btnStart').disabled = true;
   try {
-    await loadAssets((pct) => {
-      if (!A.ready) $('btnStart').textContent = `${T().loading} ${pct}%`;
-    });
+    const [, physOk, navOk] = await Promise.all([
+      loadAssets((pct) => {
+        if (!A.ready) $('btnStart').textContent = `${T().loading} ${pct}%`;
+      }),
+      initPhysics(),
+      initNavMesh(),
+    ]);
+    if (physOk) {
+      setExternalProjectileRayFn((x1, _y1, z1, x2, _y2, z2) => !!raycastPhysics(x1, z1, x2, z2, 1.05));
+      setExternalLosFn((x1, z1, x2, z2) => !!raycastPhysics(x1, z1, x2, z2, 1.2));
+    }
+    if (navOk) {
+      setExternalNavStepFn(getNavStep);
+    }
     registerProceduralModels(A);
+    initPostProcessing(renderer, scene, camera);
+    initVfx();
     player = makePlayer();
     buildRegionWorld('camp', 'surface', null, player, sfx);
     applySky(START_H, activeSpec, 'surface');
@@ -1844,5 +2044,5 @@ window.__gw = {
     console.error(err);
     $('btnStart').textContent = 'Error: ' + (err && err.message ? err.message : err);
   }
-  frame();
+  frame(performance.now());
 })();

@@ -92,7 +92,7 @@ export function groundY(x, z) {
     let wd = 999;
     if (wb.shape === 'stream') {
       const dx = x - wb.x, dz = z - wb.z;
-      const c = Math.cos(-(wb.yaw || 0)), s = Math.sin(-(wb.yaw || 0));
+      const c = Math.cos(wb.yaw || 0), s = Math.sin(wb.yaw || 0);
       const lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c);
       wd = Math.max(lx - wb.w * 0.45, lz - wb.d * 0.45);
     } else {
@@ -170,7 +170,6 @@ export function buildTerrain(spec) {
   const texRoad = loadGroundTile(cfg.road);
   const texRock = loadGroundTile('rock');
   const tileMeters = biome === 'bunker' ? 5.5 : 8.5;
-  texBase.repeat.set(sizeM / tileMeters, sizeM / tileMeters);
 
   // Build 512x512 regional RGBA splat map:
   // R = secondary biome (grass/meadow/rock), G = asphalt/concrete road, B = worn dirt trail / camp dust, A = road lane lines
@@ -401,23 +400,70 @@ diffuseColor.rgb *= surf;`
   groundMesh.castShadow = false;
   scene.add(groundMesh);
 
-  // Add animated reflective shallow water planes for Wadi stream & oasis ponds
+  // Add animated Fresnel + multi-wave ripple oasis water planes for Wadi stream & ponds
   for (const wb of spec.waterBodies || []) {
     const wGeo = wb.shape === 'stream'
-      ? new THREE.PlaneGeometry(wb.w, wb.d)
-      : new THREE.CircleGeometry(wb.r, 24);
+      ? new THREE.PlaneGeometry(wb.w, wb.d, 16, 24)
+      : new THREE.CircleGeometry(wb.r, 32);
     wGeo.rotateX(-Math.PI / 2);
-    const wMat = new THREE.MeshStandardMaterial({
-      color: 0x2f6c88,
-      roughness: 0.16,
-      metalness: 0.48,
+    const wMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.86,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uDeep: { value: new THREE.Color(0x16445a) },
+        uShallow: { value: new THREE.Color(0x3b9aa8) },
+        uSky: { value: new THREE.Color(0xa6cce0) },
+        uSunDir: { value: new THREE.Vector3(0.4, 0.72, 0.5).normalize() },
+        uStorm: { value: 0 },
+      },
+      vertexShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          p.y += sin(p.x * 1.15 + uTime * 1.8) * 0.025 + cos(p.z * 0.95 - uTime * 1.4) * 0.02;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uDeep;
+        uniform vec3 uShallow;
+        uniform vec3 uSky;
+        uniform vec3 uSunDir;
+        uniform float uStorm;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vec2 wp = vWorldPos.xz;
+          float w1 = sin(wp.x * 1.7 + uTime * 2.1 + cos(wp.y * 1.3 - uTime * 1.4));
+          float w2 = cos(wp.y * 2.3 - uTime * 1.7 + sin(wp.x * 1.9 + uTime * 1.2));
+          float wave = (w1 + w2) * 0.5;
+          vec3 N = normalize(vec3(w1 * 0.08, 1.0, w2 * 0.08));
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+          float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+          float foam = smoothstep(0.11, 0.015, edge + wave * 0.025);
+          vec3 base = mix(uShallow, uDeep, smoothstep(0.0, 0.32, edge));
+          vec3 col = mix(base, uSky, clamp(fres * 0.72, 0.08, 0.75));
+          vec3 H = normalize(uSunDir + V);
+          float spec = pow(max(dot(N, H), 0.0), 48.0) * (1.0 - uStorm * 0.65);
+          col += vec3(1.0, 0.96, 0.85) * spec * 0.85;
+          col = mix(col, vec3(0.86, 0.93, 0.95), foam * 0.42);
+          float alpha = mix(0.62, 0.88, smoothstep(0.0, 0.14, edge));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
     });
     const m = new THREE.Mesh(wGeo, wMat);
-    m.position.set(wb.x, 0.03, wb.z);
+    m.position.set(wb.x, 0.04, wb.z);
     if (wb.yaw) m.rotation.y = wb.yaw;
-    m.receiveShadow = true;
+    m.userData.isShaderWater = true;
     scene.add(m);
     waterMeshes.push(m);
   }
@@ -428,8 +474,14 @@ export function updateTerrainWater(t, weatherKind) {
     const wantRough = weatherKind === 'thunderstorm' ? 0.45 : (activeTerrainSpec && activeTerrainSpec.terrainBiome === 'bunker' ? 0.74 : 0.94);
     groundMesh.material.roughness += (wantRough - groundMesh.material.roughness) * 0.02;
   }
+  const storm = weatherKind === 'thunderstorm' ? 1 : 0;
   for (let i = 0; i < waterMeshes.length; i++) {
-    waterMeshes[i].position.y = 0.03 + Math.sin(t * 2.1 + i) * 0.012;
+    const m = waterMeshes[i];
+    m.position.y = 0.04 + Math.sin(t * 2.1 + i) * 0.012;
+    if (m.userData.isShaderWater && m.material.uniforms) {
+      m.material.uniforms.uTime.value = t;
+      m.material.uniforms.uStorm.value = storm;
+    }
   }
 }
 
@@ -443,7 +495,7 @@ export function surfaceAt(x, z, insideBuilding, buildings) {
   for (const wb of activeTerrainSpec.waterBodies || []) {
     if (wb.shape === 'stream') {
       const dx = x - wb.x, dz = z - wb.z;
-      const c = Math.cos(-(wb.yaw || 0)), s = Math.sin(-(wb.yaw || 0));
+      const c = Math.cos(wb.yaw || 0), s = Math.sin(wb.yaw || 0);
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
       if (Math.abs(lx) < wb.w * 0.48 && Math.abs(lz) < wb.d * 0.48) return 'step_water';
     } else if (Math.hypot(x - wb.x, z - wb.z) < wb.r * 0.92) {

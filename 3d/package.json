@@ -1,15 +1,39 @@
 {
   "name": "gravewave-3d-prototype",
   "private": true,
-  "version": "0.1.0",
-  "description": "Top-down 3D prototype for Gravewave. Models are made in Blender (see ../tools/blender3d) and exported as GLB.",
+  "type": "module",
+  "version": "3.0.0",
+  "description": "FR Survival 3.0 — Top-down 3D survival game built with Three.js, Rapier3D, Recast NavMesh, Postprocessing, Quarks, Vite & PWA.",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2019 --outfile=game.bundle.js"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "node ../tools/check_3d_world.js",
+    "build:legacy": "esbuild src/main.js --bundle --minify --format=iife --target=es2019 --outfile=game.bundle.js"
   },
   "dependencies": {
-    "three": "0.187.0"
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@recast-navigation/three": "^0.44.0",
+    "howler": "^2.2.4",
+    "miniplex": "^2.0.0",
+    "nipplejs": "^1.0.4",
+    "postprocessing": "^6.39.6",
+    "recast-navigation": "^0.44.0",
+    "three": "0.187.0",
+    "three-mesh-bvh": "^0.10.1",
+    "three.quarks": "^0.18.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "@gltf-transform/cli": "^4.5.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -8,6 +8,11 @@ import { BASE_RUNTIME } from './gridBuilder.js';
 let raidSpawnTimer = 0;
 let raidWarned = false;
 
+export function resetRaidState() {
+  raidSpawnTimer = 0;
+  raidWarned = false;
+}
+
 export function startSiegeRaid(createZombieFn, bannerFn, sfx) {
   if (S.raidActive || S.regionId !== 'camp' || S.floorId !== 'surface') return;
   const waveSize = Math.min(22, 6 + Math.floor(S.day * 1.1));
@@ -20,8 +25,32 @@ export function startSiegeRaid(createZombieFn, bannerFn, sfx) {
   S.shake = 0.45;
 }
 
-export function updateSiegeRaids(dt, player, zombies, createZombieFn, addContainerFn, addXpFn, bannerFn, toastFn, sfx, onWallsChanged) {
+export function updateSiegeRaids(dt, player, zombies, createZombieFn, addContainerFn, addXpFn, bannerFn, toastFn, sfx, onWallsChanged, damageZombieFn = null) {
   if (S.regionId !== 'camp' || S.floorId !== 'surface') return;
+
+  // Spike traps are always active at camp (even against ambient wanderers!)
+  for (const trp of BASE_RUNTIME.traps) {
+    const src = trp.ref || trp;
+    if (src.hp <= 0) continue;
+    for (let i = zombies.length - 1; i >= 0; i--) {
+      const z = zombies[i];
+      if (!z || z.state === 'dead' || z.state === 'rising') continue;
+      if (Math.hypot(z.x - trp.wx, z.z - trp.wz) < 1.25) {
+        z.trapSlowT = 0.8;
+        z.trapTick = (z.trapTick || 0) - dt;
+        if (z.trapTick <= 0) {
+          z.trapTick = 0.7;
+          src.hp = Math.max(0, src.hp - 4);
+          trp.hp = src.hp;
+          if (damageZombieFn) damageZombieFn(z, 2.8, z.x - trp.wx, z.z - trp.wz, { silent: true, knock: 0.08 });
+          else {
+            z.hp -= 2.8;
+            if (z.hp <= 0 && z.killMe) z.killMe();
+          }
+        }
+      }
+    }
+  }
 
   // 12-hour advance warning on raid day
   const hoursUntilRaid = (S.raidNextDay - S.day) * 24 + (CFG.raidHour - S.clockH);
@@ -57,24 +86,6 @@ export function updateSiegeRaids(dt, player, zombies, createZombieFn, addContain
       z.raider = true;
       z.horde = true;
       S.raidWaveLeft--;
-    }
-  }
-
-  // Traps hurt and slow nearby raiders / zombies
-  for (const trp of BASE_RUNTIME.traps) {
-    if (trp.hp <= 0) continue;
-    for (const z of zombies) {
-      if (z.state === 'dead' || z.state === 'rising') continue;
-      if (Math.hypot(z.x - trp.wx, z.z - trp.wz) < 1.25) {
-        z.trapSlowT = 0.8;
-        z.trapTick = (z.trapTick || 0) - dt;
-        if (z.trapTick <= 0) {
-          z.trapTick = 0.7;
-          z.hp -= 2.2;
-          trp.hp = Math.max(0, trp.hp - 4);
-          if (z.hp <= 0 && z.killMe) z.killMe();
-        }
-      }
     }
   }
 

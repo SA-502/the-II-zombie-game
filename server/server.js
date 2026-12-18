@@ -11,6 +11,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT) || 8080;
@@ -18,8 +19,10 @@ const PORT = Number(process.env.PORT) || 8080;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.webp': 'image/webp',
@@ -29,8 +32,13 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.ogg': 'audio/ogg',
   '.glb': 'model/gltf-binary',
   '.glz': 'application/octet-stream',
+  '.ktx2': 'image/ktx2',
+  '.hdr': 'application/octet-stream',
+  '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 };
 // only the game itself is public; never the server code, docs, tools or git metadata
@@ -54,31 +62,79 @@ function resolve(urlPath) {
   if (!full.startsWith(ROOT + path.sep)) return null; // path traversal
   const rel = path.relative(ROOT, full);
   if (rel.split(path.sep).some((part) => part.startsWith('.'))) return null; // dotfiles, .git
+  const posixRel = rel.split(path.sep).join('/');
   const top = rel.includes(path.sep) ? rel.split(path.sep)[0] : '';
-  // the optional 3D map: only its page, bundle, icons, textures, models and audio (never its source, package files or node_modules)
+  // the optional 3D game: serves built 3d/dist/ assets first when present, plus shared models/audio/icons/textures
   if (top === '3d') {
-    if (!/^3d\/(index\.html|game\.bundle\.js|icons\/[\w-]+\.(webp|png)|textures\/[\w-]+\.(webp|png|jpg)|models\/[\w-]+\.(glb|glz|json)|audio\/[\w-]+\.(mp3|json))$/.test(rel.split(path.sep).join('/'))) return null;
+    const allowed3d = /^3d\/(index\.html|game\.bundle\.js|sw\.js|registerSW\.js|workbox-[\w.-]+\.js|manifest\.webmanifest|assets\/[\w.-]+\.(js|mjs|css|wasm|map|webp|png|jpg|svg|json|woff2|mp3|glb)|icons\/[\w.-]+\.(webp|png|svg|ico)|textures\/[\w.-]+\.(webp|png|jpg|ktx2|hdr)|models\/[\w.-]+\.(glb|glz|json|bin)|audio\/(?:sprites\/)?[\w.-]+\.(mp3|m4a|ogg|json))$/;
+    if (!allowed3d.test(posixRel)) return null;
+    const sub = posixRel.slice(3); // after "3d/"
+    const distCand = path.resolve(ROOT, '3d', 'dist', sub);
+    if (distCand.startsWith(path.join(ROOT, '3d', 'dist') + path.sep) && fs.existsSync(distCand)) {
+      if (!TYPES[path.extname(distCand).toLowerCase()]) return null;
+      return distCand;
+    }
   } else if (!PUBLIC_DIRS.has(top)) return null;
   if (!TYPES[path.extname(full).toLowerCase()]) return null;
   return full;
 }
 
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.wasm', '.txt']);
+
 const server = http.createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
-  if (req.url === '/healthz') return send(res, 200, 'ok');
-  const file = resolve(req.url);
+  const cleanUrl = (req.url || '/').split('?')[0];
+  if (cleanUrl === '/healthz') return send(res, 200, 'ok');
+  const file = resolve(req.url || '/');
   if (!file) return send(res, 404, 'Not found');
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found');
     const ext = path.extname(file).toLowerCase();
-    const isMedia = ['.png', '.webp', '.jpg', '.jpeg', '.svg', '.ico', '.woff2', '.mp3', '.glb', '.glz'].includes(ext);
-    res.writeHead(200, {
+    const isHashed = file.includes(`${path.sep}assets${path.sep}`) && /\-[\w]{6,}\.(js|css|wasm|webp|png)$/.test(file);
+    const isMedia = ['.png', '.webp', '.jpg', '.jpeg', '.svg', '.ico', '.woff2', '.mp3', '.m4a', '.ogg', '.glb', '.glz', '.ktx2', '.hdr', '.wasm'].includes(ext);
+    const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const cacheControl = isHashed ? 'public, max-age=31536000, immutable' : isMedia ? 'public, max-age=86400' : 'no-cache';
+
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': cacheControl });
+      return res.end();
+    }
+
+    const baseHeaders = {
       'Content-Type': TYPES[ext],
-      'Content-Length': st.size,
-      // code updates must show up at once; images and sounds can be cached for an hour
-      'Cache-Control': isMedia ? 'public, max-age=3600' : 'no-cache',
+      ETag: etag,
+      'Cache-Control': cacheControl,
+      'Accept-Ranges': 'bytes',
       'X-Content-Type-Options': 'nosniff',
-    });
+    };
+
+    // Byte-range requests (critical for iOS Safari audio streaming/seeking)
+    const range = req.headers.range;
+    if (range && !COMPRESSIBLE.has(ext)) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (m) {
+        const start = m[1] ? parseInt(m[1], 10) : 0;
+        const end = m[2] ? Math.min(st.size - 1, parseInt(m[2], 10)) : st.size - 1;
+        if (start <= end && start < st.size) {
+          res.writeHead(206, {
+            ...baseHeaders,
+            'Content-Range': `bytes ${start}-${end}/${st.size}`,
+            'Content-Length': end - start + 1,
+          });
+          if (req.method === 'HEAD') return res.end();
+          return fs.createReadStream(file, { start, end }).pipe(res);
+        }
+      }
+    }
+
+    // Built-in gzip for compressible assets (helps LAN/home play and WASM downloads)
+    const ae = String(req.headers['accept-encoding'] || '');
+    if (COMPRESSIBLE.has(ext) && st.size > 1024 && /\bgzip\b/.test(ae) && req.method === 'GET') {
+      res.writeHead(200, { ...baseHeaders, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+      return fs.createReadStream(file).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+    }
+
+    res.writeHead(200, { ...baseHeaders, 'Content-Length': st.size });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   });
